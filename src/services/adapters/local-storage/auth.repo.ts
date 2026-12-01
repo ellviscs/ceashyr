@@ -73,7 +73,8 @@ export function loginSync(email: string, password: string): LoginResult {
     return {
       ok: false,
       error:
-        auth.error || "Email atau kata sandi salah! Periksa kembali akun Anda.",
+        auth.error ||
+        "Email atau kata sandi tidak sesuai. Periksa kembali akun Anda.",
     };
   }
 

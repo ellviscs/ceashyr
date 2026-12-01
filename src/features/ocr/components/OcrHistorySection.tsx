@@ -17,25 +17,28 @@ export function OcrHistorySection({ reports }: OcrHistorySectionProps) {
 
   return (
     <SurfaceCard as="section" className="p-5 md:p-6 space-y-3">
-      <h2 className="text-base font-bold text-ceashyr-ink">
-        Riwayat Rekap Digital Tersimpan ({reports.length} Laporan)
+      <h2 className="text-base font-medium text-ceashyr-ink">
+        Riwayat rekap digital ({reports.length} laporan)
       </h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {reports.map((rep) => (
           <div
             key={rep.id}
-            className="rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 space-y-1"
+            className="rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 space-y-1.5"
           >
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-ceashyr-ink">{rep.code}</span>
-              <span className="font-bold text-ceashyr-orange">
+            <div className="flex items-center justify-between font-mono tabular-nums text-xs">
+              <span className="font-medium text-ceashyr-ink">{rep.code}</span>
+              <span className="font-medium text-ceashyr-orange">
                 {formatRupiah(rep.totalAmount, true)}
               </span>
             </div>
-            <p className="text-[11px] text-ceashyr-muted truncate">
-              {rep.fileName} • {rep.totalItems} pcs
+            <p className="text-xs text-ceashyr-secondary truncate">
+              {rep.fileName} ·{" "}
+              <span className="font-mono tabular-nums">
+                {rep.totalItems} pcs
+              </span>
             </p>
-            <p className="text-[11px] text-ceashyr-muted">
+            <p className="font-mono tabular-nums text-[11px] text-ceashyr-muted">
               {formatDateTimeId(rep.createdAt)}
             </p>
           </div>

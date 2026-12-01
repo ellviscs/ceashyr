@@ -8,8 +8,40 @@ interface IconProps {
 }
 
 /**
- * Avatar kontak default lingkaran dengan siluet orang (#E86339 di latar #FDECE6).
- * Diekstrak dari Figma node `1331:5701`, memakai clipPath ID unik per instance.
+ * Mark brand Ceashyr datar berbasis meja kasir & nota kantin (#3A4C3C).
+ */
+export function CeashyrBrandMark({ className = "w-7 h-7" }: { className?: string }) {
+  return (
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 28 28"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="28" height="28" rx="8" fill="#3A4C3C" />
+      <path
+        d="M8.5 7.5H19.5V20.5L17 18.75L14 20.5L11 18.75L8.5 20.5V7.5Z"
+        stroke="#FDFBF7"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M11.5 11.5H16.5M11.5 14.5H14.5"
+        stroke="#C8D6C9"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Avatar kontak default lingkaran dengan siluet orang (#C84B24 di latar #F9EAE4).
+ * Memakai clipPath ID unik per instance agar tidak bentrok antara sidebar desktop dan header mobile.
  */
 export function AvatarSilhouetteIcon({ className }: { className?: string }) {
   const clipId = useId();
@@ -19,8 +51,8 @@ export function AvatarSilhouetteIcon({ className }: { className?: string }) {
 
   return (
     <svg
-      width="44"
-      height="44"
+      width="36"
+      height="36"
       viewBox="0 0 44 44"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -28,14 +60,14 @@ export function AvatarSilhouetteIcon({ className }: { className?: string }) {
       aria-hidden="true"
     >
       <g clipPath={`url(#${clipId})`}>
-        <rect width="44" height="44" rx="22" fill="#FDECE6" />
+        <rect width="44" height="44" rx="22" fill="#F9EAE4" />
         <path
           d="M22 23C25.866 23 29 19.866 29 16C29 12.134 25.866 9 22 9C18.134 9 15 12.134 15 16C15 19.866 18.134 23 22 23Z"
-          fill="#E86339"
+          fill="#C84B24"
         />
         <path
           d="M8.5 44V39.5C8.5 32.5 14.5 27.5 22 27.5C29.5 27.5 35.5 32.5 35.5 39.5V44H8.5Z"
-          fill="#E86339"
+          fill="#C84B24"
         />
       </g>
       <rect
@@ -44,7 +76,8 @@ export function AvatarSilhouetteIcon({ className }: { className?: string }) {
         width="42.5"
         height="42.5"
         rx="21.25"
-        stroke="#E86339"
+        stroke="#C84B24"
+        strokeOpacity="0.35"
         strokeWidth="1.5"
       />
       <defs>
@@ -57,70 +90,47 @@ export function AvatarSilhouetteIcon({ className }: { className?: string }) {
 }
 
 /**
- * Ikon Beranda / Dashboard (khusus Ketua KWU). Figma node `1331:5707`.
+ * Ikon Beranda / Dashboard (18px, stroke 1.5).
  */
-export function DashboardGridIcon({ active = false, className }: IconProps) {
-  const stroke = active ? "#E86339" : "#1F2024";
+export function DashboardGridIcon({
+  active = false,
+  className = "w-[18px] h-[18px]",
+}: IconProps) {
   return (
     <svg
-      width="20"
-      height="20"
+      width="18"
+      height="18"
       viewBox="0 0 20 20"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
+      className={`${active ? "text-ceashyr-orange" : "text-current"} ${className}`.trim()}
       aria-hidden="true"
     >
       <path
-        d="M7.08333 2.5H3.75C3.05964 2.5 2.5 3.05964 2.5 3.75V7.08333C2.5 7.77369 3.05964 8.33333 3.75 8.33333H7.08333C7.77369 8.33333 8.33333 7.77369 8.33333 7.08333V3.75C8.33333 3.05964 7.77369 2.5 7.08333 2.5Z"
-        stroke={stroke}
-        strokeWidth="1.66667"
-      />
-      <path
-        d="M16.2503 2.5H12.917C12.2266 2.5 11.667 3.05964 11.667 3.75V7.08333C11.667 7.77369 12.2266 8.33333 12.917 8.33333H16.2503C16.9407 8.33333 17.5003 7.77369 17.5003 7.08333V3.75C17.5003 3.05964 16.9407 2.5 16.2503 2.5Z"
-        stroke={stroke}
-        strokeWidth="1.66667"
-      />
-      <path
-        d="M7.08333 11.6667H3.75C3.05964 11.6667 2.5 12.2263 2.5 12.9167V16.25C2.5 16.9403 3.05964 17.5 3.75 17.5H7.08333C7.77369 17.5 8.33333 16.9403 8.33333 16.25V12.9167C8.33333 12.2263 7.77369 11.6667 7.08333 11.6667Z"
-        stroke={stroke}
-        strokeWidth="1.66667"
-      />
-      <path
-        d="M16.2503 11.6667H12.917C12.2266 11.6667 11.667 12.2263 11.667 12.9167V16.25C11.667 16.9403 12.2266 17.5 12.917 17.5H16.2503C16.9407 17.5 17.5003 16.9403 17.5003 16.25V12.9167C17.5003 12.2263 16.9407 11.6667 16.2503 11.6667Z"
-        stroke={stroke}
-        strokeWidth="1.66667"
-      />
-    </svg>
-  );
-}
-
-/**
- * Ikon Katalog / Kelola Produk (kubus 3D). Figma node `1331:5713`.
- */
-export function ProductCubeIcon({ active = false, className }: IconProps) {
-  const stroke = active ? "#E86339" : "#1F2024";
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 20 20"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <path
-        d="M17.5 6.66666C17.4997 6.37438 17.4225 6.08733 17.2763 5.83429C17.13 5.58125 16.9198 5.37112 16.6667 5.22499L10.8333 1.89166C10.58 1.74538 10.2926 1.66837 10 1.66837C9.70744 1.66837 9.42003 1.74538 9.16667 1.89166L3.33333 5.22499C3.08022 5.37112 2.86998 5.58125 2.72372 5.83429C2.57745 6.08733 2.5003 6.37438 2.5 6.66666V13.3333C2.5003 13.6256 2.57745 13.9126 2.72372 14.1657C2.86998 14.4187 3.08022 14.6289 3.33333 14.775L9.16667 18.1083C9.42003 18.2546 9.70744 18.3316 10 18.3316C10.2926 18.3316 10.58 18.2546 10.8333 18.1083L16.6667 14.775C16.9198 14.6289 17.13 14.4187 17.2763 14.1657C17.4225 13.9126 17.4997 13.6256 17.5 13.3333V6.66666Z"
-        stroke={stroke}
-        strokeWidth="1.66667"
+        d="M7.083 2.5H3.75C3.06 2.5 2.5 3.06 2.5 3.75V7.083C2.5 7.774 3.06 8.333 3.75 8.333H7.083C7.774 8.333 8.333 7.774 8.333 7.083V3.75C8.333 3.06 7.774 2.5 7.083 2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M2.75 5.83334L10 10M10 10L17.25 5.83334M10 10V18.3333"
-        stroke={stroke}
-        strokeWidth="1.66667"
+        d="M16.25 2.5H12.917C12.227 2.5 11.667 3.06 11.667 3.75V7.083C11.667 7.774 12.227 8.333 12.917 8.333H16.25C16.941 8.333 17.5 7.774 17.5 7.083V3.75C17.5 3.06 16.941 2.5 16.25 2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7.083 11.667H3.75C3.06 11.667 2.5 12.226 2.5 12.917V16.25C2.5 16.94 3.06 17.5 3.75 17.5H7.083C7.774 17.5 8.333 16.94 8.333 16.25V12.917C8.333 12.226 7.774 11.667 7.083 11.667Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M16.25 11.667H12.917C12.227 11.667 11.667 12.226 11.667 12.917V16.25C11.667 16.94 12.227 17.5 12.917 17.5H16.25C16.941 17.5 17.5 16.94 17.5 16.25V12.917C17.5 12.226 16.941 11.667 16.25 11.667Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -129,34 +139,33 @@ export function ProductCubeIcon({ active = false, className }: IconProps) {
 }
 
 /**
- * Ikon Kasir / Pencatatan Penjualan (keranjang). Figma node `1331:5717`.
+ * Ikon Katalog / Kelola Produk (kubus 3D, stroke 1.5).
  */
-export function CashierCartIcon({ active = false, className }: IconProps) {
-  const stroke = active ? "#E86339" : "#1F2024";
+export function ProductCubeIcon({
+  active = false,
+  className = "w-[18px] h-[18px]",
+}: IconProps) {
   return (
     <svg
-      width="20"
-      height="20"
+      width="18"
+      height="18"
       viewBox="0 0 20 20"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
+      className={`${active ? "text-ceashyr-orange" : "text-current"} ${className}`.trim()}
       aria-hidden="true"
     >
       <path
-        d="M6.66699 18.75C7.35735 18.75 7.91699 18.1904 7.91699 17.5C7.91699 16.8096 7.35735 16.25 6.66699 16.25C5.97664 16.25 5.41699 16.8096 5.41699 17.5C5.41699 18.1904 5.97664 18.75 6.66699 18.75Z"
-        stroke={stroke}
-        strokeWidth="1.66667"
+        d="M17.5 6.667C17.5 6.374 17.423 6.087 17.276 5.834C17.13 5.581 16.92 5.371 16.667 5.225L10.833 1.892C10.58 1.745 10.293 1.668 10 1.668C9.707 1.668 9.42 1.745 9.167 1.892L3.333 5.225C3.08 5.371 2.87 5.581 2.724 5.834C2.577 6.087 2.5 6.374 2.5 6.667V13.333C2.5 13.626 2.577 13.913 2.724 14.166C2.87 14.419 3.08 14.629 3.333 14.775L9.167 18.108C9.42 18.255 9.707 18.332 10 18.332C10.293 18.332 10.58 18.255 10.833 18.108L16.667 14.775C16.92 14.629 17.13 14.419 17.276 14.166C17.423 13.913 17.5 13.626 17.5 13.333V6.667Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
       <path
-        d="M15.833 18.75C16.5234 18.75 17.083 18.1904 17.083 17.5C17.083 16.8096 16.5234 16.25 15.833 16.25C15.1427 16.25 14.583 16.8096 14.583 17.5C14.583 18.1904 15.1427 18.75 15.833 18.75Z"
-        stroke={stroke}
-        strokeWidth="1.66667"
-      />
-      <path
-        d="M1.70801 1.70833H3.37467L5.59134 12.0583C5.67266 12.4374 5.88357 12.7762 6.18777 13.0165C6.49197 13.2569 6.87043 13.3836 7.25801 13.375H15.408C15.7873 13.3744 16.1551 13.2444 16.4505 13.0065C16.746 12.7686 16.9515 12.4371 17.033 12.0667L18.408 5.87499H4.26634"
-        stroke={stroke}
-        strokeWidth="1.66667"
+        d="M2.75 5.833L10 10M10 10L17.25 5.833M10 10V18.333"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -165,83 +174,114 @@ export function CashierCartIcon({ active = false, className }: IconProps) {
 }
 
 /**
- * Ikon Rekap Kertas / OCR (kamera). Figma node `1331:5722`.
+ * Ikon Kasir / Pencatatan Penjualan (keranjang, stroke 1.5).
  */
-export function PaperOcrCameraIcon({ active = false, className }: IconProps) {
-  const stroke = active ? "#E86339" : "#1F2024";
+export function CashierCartIcon({
+  active = false,
+  className = "w-[18px] h-[18px]",
+}: IconProps) {
   return (
     <svg
-      width="20"
-      height="20"
+      width="18"
+      height="18"
       viewBox="0 0 20 20"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
+      className={`${active ? "text-ceashyr-orange" : "text-current"} ${className}`.trim()}
       aria-hidden="true"
     >
+      <circle cx="6.667" cy="17.5" r="1.25" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="15.833" cy="17.5" r="1.25" stroke="currentColor" strokeWidth="1.5" />
       <path
-        d="M12.0837 3.33333H7.91699L5.83366 5.83333H3.33366C2.89163 5.83333 2.46771 6.00892 2.15515 6.32148C1.84259 6.63404 1.66699 7.05797 1.66699 7.49999V15C1.66699 15.442 1.84259 15.8659 2.15515 16.1785C2.46771 16.4911 2.89163 16.6667 3.33366 16.6667H16.667C17.109 16.6667 17.5329 16.4911 17.8455 16.1785C18.1581 15.8659 18.3337 15.442 18.3337 15V7.49999C18.3337 7.05797 18.1581 6.63404 17.8455 6.32148C17.5329 6.00892 17.109 5.83333 16.667 5.83333H14.167L12.0837 3.33333Z"
-        stroke={stroke}
-        strokeWidth="1.66667"
+        d="M1.708 1.708H3.375L5.591 12.058C5.673 12.437 5.884 12.776 6.188 13.017C6.492 13.257 6.87 13.384 7.258 13.375H15.408C15.787 13.374 16.155 13.244 16.45 13.007C16.746 12.769 16.952 12.437 17.033 12.067L18.408 5.875H4.266"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
-      />
-      <path
-        d="M10 13.3333C11.3807 13.3333 12.5 12.214 12.5 10.8333C12.5 9.45262 11.3807 8.33333 10 8.33333C8.61929 8.33333 7.5 9.45262 7.5 10.8333C7.5 12.214 8.61929 13.3333 10 13.3333Z"
-        stroke={stroke}
-        strokeWidth="1.66667"
       />
     </svg>
   );
 }
 
 /**
- * Ikon Laporan Penjualan (khusus Ketua KWU — US-15).
+ * Ikon Rekap Kertas / OCR (kamera, stroke 1.5).
  */
-export function SalesReportIcon({ active = false, className }: IconProps) {
-  const stroke = active ? "#E86339" : "#1F2024";
+export function PaperOcrCameraIcon({
+  active = false,
+  className = "w-[18px] h-[18px]",
+}: IconProps) {
   return (
     <svg
-      width="20"
-      height="20"
+      width="18"
+      height="18"
       viewBox="0 0 20 20"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
+      className={`${active ? "text-ceashyr-orange" : "text-current"} ${className}`.trim()}
       aria-hidden="true"
     >
       <path
-        d="M12.5 2.5H5C4.55797 2.5 4.13405 2.67559 3.82149 2.98816C3.50893 3.30072 3.33333 3.72464 3.33333 4.16667V15.8333C3.33333 16.2754 3.50893 16.6993 3.82149 17.0118C4.13405 17.3244 4.55797 17.5 5 17.5H15C15.442 17.5 15.866 17.3244 16.1785 17.0118C16.4911 16.6993 16.6667 16.2754 16.6667 15.8333V6.66667L12.5 2.5Z"
-        stroke={stroke}
-        strokeWidth="1.66667"
+        d="M12.084 3.333H7.917L5.834 5.833H3.334C2.892 5.833 2.468 6.009 2.155 6.321C1.843 6.634 1.667 7.058 1.667 7.5V15C1.667 15.442 1.843 15.866 2.155 16.179C2.468 16.491 2.892 16.667 3.334 16.667H16.667C17.109 16.667 17.533 16.491 17.845 16.179C18.158 15.866 18.334 15.442 18.334 15V7.5C18.334 7.058 18.158 6.634 17.845 6.321C17.533 6.009 17.109 5.833 16.667 5.833H14.167L12.084 3.333Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="10" cy="10.833" r="2.5" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+/**
+ * Ikon Laporan Penjualan (khusus Ketua KWU — US-15, stroke 1.5).
+ */
+export function SalesReportIcon({
+  active = false,
+  className = "w-[18px] h-[18px]",
+}: IconProps) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`${active ? "text-ceashyr-orange" : "text-current"} ${className}`.trim()}
+      aria-hidden="true"
+    >
+      <path
+        d="M12.5 2.5H5C4.558 2.5 4.134 2.676 3.821 2.988C3.509 3.301 3.333 3.725 3.333 4.167V15.833C3.333 16.275 3.509 16.699 3.821 17.012C4.134 17.324 4.558 17.5 5 17.5H15C15.442 17.5 15.866 17.324 16.179 17.012C16.491 16.699 16.667 16.275 16.667 15.833V6.667L12.5 2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M12.5 2.5V6.66667H16.6667"
-        stroke={stroke}
-        strokeWidth="1.66667"
+        d="M12.5 2.5V6.667H16.667"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M6.66667 14.1667V11.6667M10 14.1667V9.16667M13.3333 14.1667V10.8333"
-        stroke={stroke}
-        strokeWidth="1.66667"
+        d="M6.667 14.167V11.667M10 14.167V9.167M13.333 14.167V10.833"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
 }
 
 /**
- * Ikon Logout (tombol gelap di bawah sidebar). Figma node `1331:5726`.
+ * Ikon Logout (stroke 1.5).
  */
-export function LogoutDoorIcon({ className }: { className?: string }) {
+export function LogoutDoorIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
     <svg
-      width="20"
-      height="20"
+      width="16"
+      height="16"
       viewBox="0 0 20 20"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -249,26 +289,232 @@ export function LogoutDoorIcon({ className }: { className?: string }) {
       aria-hidden="true"
     >
       <path
-        d="M7.5 17.5H4.16667C3.72464 17.5 3.30072 17.3244 2.98816 17.0118C2.67559 16.6993 2.5 16.2754 2.5 15.8333V4.16667C2.5 3.72464 2.67559 3.30072 2.98816 2.98816C3.30072 2.67559 3.72464 2.5 4.16667 2.5H7.5"
-        stroke="white"
-        strokeWidth="1.66667"
+        d="M7.5 17.5H4.167C3.725 17.5 3.301 17.324 2.988 17.012C2.676 16.699 2.5 16.275 2.5 15.833V4.167C2.5 3.725 2.676 3.301 2.988 2.988C3.301 2.676 3.725 2.5 4.167 2.5H7.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M13.333 14.1667L17.4997 10L13.333 5.83334"
-        stroke="white"
-        strokeWidth="1.66667"
+        d="M13.333 14.167L17.5 10L13.333 5.833"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M17.5 10H7.5"
-        stroke="white"
-        strokeWidth="1.66667"
+        stroke="currentColor"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+export function DownloadIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M3.333 13.333V15.833C3.333 16.293 3.706 16.667 4.167 16.667H15.833C16.293 16.667 16.667 16.293 16.667 15.833V13.333M10 3.333V12.5M10 12.5L6.667 9.167M10 12.5L13.333 9.167"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function CalendarIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M3 8H17M7 2V5M13 2V5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ChevronLeftIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ChevronRightIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M7.5 15L12.5 10L7.5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M10 4.167V15.833M4.167 10H15.833" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function MinusIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M4.167 10H15.833" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function CheckIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M4.167 10.833L7.5 14.167L15.833 5.833" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function CloseIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function AlertTriangleIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M8.575 3.217L1.517 15A1.667 1.667 0 0 0 2.942 17.5H17.058A1.667 1.667 0 0 0 18.483 15L11.425 3.217A1.667 1.667 0 0 0 8.575 3.217Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M10 7.5V10.833M10 14.167H10.008" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function InfoIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M10 9.167V13.333M10 6.667H10.008" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ArrowRightIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M4.167 10H15.833M10.833 5L15.833 10L10.833 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ArrowLeftIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M15.833 10H4.167M9.167 5L4.167 10L9.167 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function EyeIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function EyeOffIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <line x1="2" y1="2" x2="22" y2="22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ImageIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <rect x="2.5" y="3.333" width="15" height="13.333" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="7.083" cy="7.917" r="1.25" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M17.5 12.5L13.333 8.333L5.833 15.833" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function FileTextIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M11.667 2.5H5C4.558 2.5 4.134 2.676 3.821 2.988C3.509 3.301 3.333 3.725 3.333 4.167V15.833C3.333 16.275 3.509 16.699 3.821 17.012C4.134 17.324 4.558 17.5 5 17.5H15C15.442 17.5 15.866 17.324 16.179 17.012C16.491 16.699 16.667 16.275 16.667 15.833V7.5L11.667 2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M11.667 2.5V7.5H16.667M7.5 10.833H12.5M7.5 13.75H10.833" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function LockIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <rect x="3.333" y="9.167" width="13.333" height="8.333" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M6.667 9.167V5.833A3.333 3.333 0 0 1 13.333 5.833V9.167" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function PencilIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M14.167 2.5A2.357 2.357 0 0 1 17.5 5.833L6.25 17.083L2.083 17.917L2.917 13.75L14.167 2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M12.083 4.583L15.417 7.917" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function SearchIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <circle cx="9.167" cy="9.167" r="5.833" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M16.667 16.667L13.333 13.333" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ListIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M4.167 5H15.833M4.167 10H15.833M4.167 15H15.833" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function GridIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <rect x="3" y="3" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="11" y="3" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="3" y="11" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="11" y="11" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
 }

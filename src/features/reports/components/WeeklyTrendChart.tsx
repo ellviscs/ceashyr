@@ -4,22 +4,22 @@ import React from "react";
 import type { SalesDailyBucket } from "@/types";
 
 function formatCompactChartAmount(amount: number): string {
-  if (amount <= 0) return "Rp0";
+  if (amount <= 0) return "Rp 0";
   if (amount >= 1_000_000) {
     const jt = (amount / 1_000_000)
       .toFixed(1)
       .replace(".", ",")
       .replace(/,0$/, "");
-    return `Rp${jt}jt`;
+    return `${jt}jt`;
   }
   if (amount >= 1000) {
     const rb = (amount / 1000)
       .toFixed(1)
       .replace(".", ",")
       .replace(/,0$/, "");
-    return `Rp${rb}k`;
+    return `${rb}rb`;
   }
-  return `Rp${amount}`;
+  return String(amount);
 }
 
 interface WeeklyTrendChartProps {
@@ -36,7 +36,7 @@ export function WeeklyTrendChart({ dailyBuckets }: WeeklyTrendChartProps) {
   );
 
   return (
-    <div className="rounded-2xl bg-ceashyr-field border border-ceashyr-border p-4">
+    <div className="rounded-xl bg-ceashyr-field border border-ceashyr-border p-4">
       <div className="grid grid-cols-7 gap-2 h-28 items-end pt-4">
         {dailyBuckets.map((day) => {
           const heightPx =
@@ -49,32 +49,34 @@ export function WeeklyTrendChart({ dailyBuckets }: WeeklyTrendChartProps) {
           return (
             <div
               key={day.dateKey}
-              className="flex flex-col items-center justify-end h-full gap-1"
+              className="flex flex-col items-center justify-end h-full gap-1.5"
             >
               <span
-                className={`text-[10px] font-bold ${
+                className={`font-mono tabular-nums text-[11px] ${
                   day.isPeak
-                    ? "text-ceashyr-orange"
+                    ? "font-medium text-ceashyr-orange"
                     : day.totalAmount > 0
-                      ? "text-ceashyr-ink"
-                      : "text-ceashyr-muted font-medium"
+                      ? "text-ceashyr-secondary"
+                      : "text-ceashyr-muted"
                 }`}
               >
                 {formatCompactChartAmount(day.totalAmount)}
               </span>
               <div
                 style={{ height: `${heightPx}px` }}
-                className={`w-6 sm:w-7 rounded-t-md rounded-b-sm transition-all ${
+                className={`w-7 sm:w-8 rounded-t-md rounded-b-sm transition-[height,background-color] duration-200 ease-ceashyr ${
                   day.totalAmount === 0
-                    ? "bg-ceashyr-border"
+                    ? "bg-ceashyr-border-strong"
                     : day.isPeak
                       ? "bg-ceashyr-orange"
                       : "bg-ceashyr-forest"
                 }`}
               />
               <span
-                className={`text-[11px] font-semibold ${
-                  day.isPeak ? "text-ceashyr-orange" : "text-ceashyr-muted"
+                className={`text-xs ${
+                  day.isPeak
+                    ? "font-medium text-ceashyr-orange"
+                    : "text-ceashyr-muted"
                 }`}
               >
                 {day.shortDayLabel}

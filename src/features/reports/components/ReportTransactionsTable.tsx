@@ -2,6 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
+import {
+  ArrowRightIcon,
+  FileTextIcon,
+} from "@/components/layout/SidebarIcons";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { formatRupiah, formatTimeId } from "@/lib/formatters";
 import type { SalesReportData } from "@/types";
@@ -32,104 +36,89 @@ export function ReportTransactionsTable({
   const isWeekly = report.periodType === "weekly";
 
   return (
-    <SurfaceCard as="section" className="lg:col-span-7 p-5 md:p-6 space-y-4">
+    <SurfaceCard as="section" className="lg:col-span-8 p-5 md:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-bold text-ceashyr-ink">
+        <h2 className="text-base font-medium text-ceashyr-ink">
           {isWeekly
-            ? "Tren & Rekap Penjualan Mingguan"
-            : `Rincian Transaksi Harian — ${report.totalTransactions} Nota`}
+            ? "Tren & rekap penjualan mingguan"
+            : `Rincian transaksi harian (${report.totalTransactions} nota)`}
         </h2>
 
         {isWeekly && !report.isEmpty ? (
-          <div className="inline-flex rounded-xl bg-ceashyr-field border border-ceashyr-border p-1 gap-1">
+          <div className="inline-flex rounded-lg bg-ceashyr-field border border-ceashyr-border p-1 gap-1">
             <button
               type="button"
               onClick={() => onWeeklyTabChange("daily_recap")}
-              className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition ${
+              className={`h-7 px-3 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
                 weeklyTab === "daily_recap"
-                  ? "bg-ceashyr-orange text-white"
+                  ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
                   : "text-ceashyr-muted hover:text-ceashyr-ink"
               }`}
             >
-              Rekap per Hari
+              Rekap per hari
             </button>
             <button
               type="button"
               onClick={() => onWeeklyTabChange("transactions")}
-              className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition ${
+              className={`h-7 px-3 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
                 weeklyTab === "transactions"
-                  ? "bg-ceashyr-orange text-white"
+                  ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
                   : "text-ceashyr-muted hover:text-ceashyr-ink"
               }`}
             >
-              Daftar {report.totalTransactions} Nota
+              Daftar {report.totalTransactions} nota
             </button>
           </div>
         ) : (
-          <span className="px-3 py-1 rounded-full bg-ceashyr-field border border-ceashyr-border text-[11px] font-semibold text-ceashyr-muted">
+          <span className="font-mono text-xs text-ceashyr-muted">
             {report.shortPeriodLabel}
           </span>
         )}
       </div>
 
       {report.isEmpty ? (
-        <div className="rounded-2xl border border-dashed border-ceashyr-border bg-ceashyr-field p-7 md:p-10 text-center space-y-3">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-ceashyr-amber-bg border border-ceashyr-amber-border flex items-center justify-center">
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M14 2H6C5.47 2 4.961 2.211 4.586 2.586C4.211 2.961 4 3.47 4 4V20C4 20.53 4.211 21.039 4.586 21.414C4.961 21.789 5.47 22 6 22H18C18.53 22 19.039 21.789 19.414 21.414C19.789 21.039 20 20.53 20 20V8L14 2Z"
-                stroke="#8A5111"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M14 2V8H20M9 14H15M9 18H13"
-                stroke="#8A5111"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
+        <div className="rounded-xl border border-dashed border-ceashyr-border-strong bg-ceashyr-field/50 p-7 md:p-10 text-center space-y-3">
+          <div className="w-11 h-11 mx-auto rounded-xl bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink flex items-center justify-center">
+            <FileTextIcon className="w-5 h-5" />
           </div>
 
-          <h3 className="text-sm md:text-base font-bold text-ceashyr-ink">
-            Belum Ada Transaksi pada Periode Ini
+          <h3 className="text-sm md:text-base font-medium text-ceashyr-ink">
+            Belum ada transaksi pada periode ini
           </h3>
-          <p className="text-xs text-ceashyr-muted max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-ceashyr-secondary max-w-md mx-auto leading-relaxed">
             Tidak ditemukan catatan penjualan pada{" "}
-            <strong>{report.periodTitle}</strong>. Pilih tanggal lain, beralih ke
-            periode mingguan, atau unduh Laporan Nihil untuk arsip KWU.
+            <strong className="font-medium text-ceashyr-ink">
+              {report.periodTitle}
+            </strong>
+            . Pilih tanggal lain, beralih ke periode mingguan, atau unduh
+            Laporan Nihil untuk arsip KWU.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-            <Link
-              href="/kasir"
-              className="px-4 py-2 rounded-xl bg-ceashyr-orange text-white text-xs font-semibold hover:brightness-105 transition"
-            >
-              Buka Halaman Kasir →
-            </Link>
+            {hasOutOfRangeActivity && latestActivityDateKey ? (
+              <button
+                type="button"
+                onClick={() => onJumpToDate(latestActivityDateKey)}
+                className="h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+              >
+                Buka tanggal data terakhir
+              </button>
+            ) : (
+              <Link
+                href="/kasir"
+                className="h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5"
+              >
+                <span>Buka halaman kasir</span>
+                <ArrowRightIcon className="w-3.5 h-3.5" />
+              </Link>
+            )}
             {!isWeekly && (
               <button
                 type="button"
                 onClick={onSwitchToWeekly}
-                className="px-4 py-2 rounded-xl bg-white border border-ceashyr-border text-ceashyr-ink text-xs font-semibold hover:bg-ceashyr-cream transition"
+                className="h-9 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
               >
-                Lihat Periode Mingguan
-              </button>
-            )}
-            {hasOutOfRangeActivity && latestActivityDateKey && (
-              <button
-                type="button"
-                onClick={() => onJumpToDate(latestActivityDateKey)}
-                className="px-4 py-2 rounded-xl bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink text-xs font-semibold hover:brightness-95 transition"
-              >
-                Buka Tanggal Data Terakhir
+                Lihat periode mingguan
               </button>
             )}
           </div>
@@ -143,17 +132,17 @@ export function ReportTransactionsTable({
               <table className="w-full border-collapse text-xs">
                 <thead>
                   <tr className="bg-ceashyr-field border-y border-ceashyr-border text-ceashyr-muted">
-                    <th className="text-left py-2.5 px-3 font-semibold">
-                      Hari / Tanggal
+                    <th className="text-left py-2.5 px-3 font-medium">
+                      Hari &amp; tanggal
                     </th>
-                    <th className="text-right py-2.5 px-3 font-semibold">
+                    <th className="text-right py-2.5 px-3 font-medium">
                       Transaksi
                     </th>
-                    <th className="text-right py-2.5 px-3 font-semibold">
-                      Item Terjual
+                    <th className="text-right py-2.5 px-3 font-medium">
+                      Item terjual
                     </th>
-                    <th className="text-right py-2.5 px-3 font-semibold">
-                      Total Pendapatan
+                    <th className="text-right py-2.5 px-3 font-medium">
+                      Total pendapatan
                     </th>
                   </tr>
                 </thead>
@@ -163,28 +152,28 @@ export function ReportTransactionsTable({
                     return (
                       <tr
                         key={day.dateKey}
-                        className={`border-b border-ceashyr-border ${
+                        className={`border-b border-ceashyr-border hover:bg-ceashyr-field/40 transition-colors duration-150 ease-ceashyr ${
                           isZero ? "text-ceashyr-muted" : "text-ceashyr-ink"
                         }`}
                       >
                         <td className="py-2.5 px-3">
-                          <span className={day.isPeak ? "font-bold" : ""}>
+                          <span className={day.isPeak ? "font-medium" : ""}>
                             {day.fullDateLabel}
                           </span>
                           {day.isPeak && (
-                            <span className="ml-2 px-2 py-0.5 rounded-full bg-ceashyr-peach text-ceashyr-orange text-[10px] font-bold">
+                            <span className="ml-2 px-2 py-0.5 rounded-md bg-ceashyr-peach text-ceashyr-peach-ink text-[11px] font-medium">
                               Tertinggi
                             </span>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums">
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                           {day.transactionCount} Nota
                         </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums">
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                           {day.totalItems} pcs
                         </td>
                         <td
-                          className={`py-2.5 px-3 text-right font-bold tabular-nums ${
+                          className={`py-2.5 px-3 text-right font-mono tabular-nums font-medium ${
                             day.isPeak ? "text-ceashyr-orange" : ""
                           }`}
                         >
@@ -193,17 +182,17 @@ export function ReportTransactionsTable({
                       </tr>
                     );
                   })}
-                  <tr className="bg-[#F4F7F3] border-t-2 border-ceashyr-forest font-bold text-ceashyr-ink">
+                  <tr className="bg-ceashyr-field border-t border-ceashyr-border-strong font-medium text-ceashyr-ink">
                     <td className="py-2.5 px-3">
-                      Total Mingguan ({report.weekLabel})
+                      Total mingguan ({report.weekLabel})
                     </td>
-                    <td className="py-2.5 px-3 text-right tabular-nums">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                       {report.totalTransactions} Nota
                     </td>
-                    <td className="py-2.5 px-3 text-right tabular-nums">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                       {report.totalItemsSold} pcs
                     </td>
-                    <td className="py-2.5 px-3 text-right text-ceashyr-orange tabular-nums">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-ceashyr-orange">
                       {formatRupiah(report.totalRevenue, true)}
                     </td>
                   </tr>
@@ -215,21 +204,15 @@ export function ReportTransactionsTable({
               <table className="w-full border-collapse text-xs">
                 <thead>
                   <tr className="bg-ceashyr-field border-y border-ceashyr-border text-ceashyr-muted">
-                    <th className="text-left py-2.5 px-2.5 font-semibold">
-                      No. Nota
+                    <th className="text-left py-2.5 px-3 font-medium">
+                      No. nota
                     </th>
-                    <th className="text-left py-2.5 px-2.5 font-semibold">
-                      Waktu
+                    <th className="text-left py-2.5 px-3 font-medium">Waktu</th>
+                    <th className="text-left py-2.5 px-3 font-medium">
+                      Rincian item
                     </th>
-                    <th className="text-left py-2.5 px-2.5 font-semibold">
-                      Rincian Item
-                    </th>
-                    <th className="text-right py-2.5 px-2.5 font-semibold">
-                      Qty
-                    </th>
-                    <th className="text-right py-2.5 px-2.5 font-semibold">
-                      Total
-                    </th>
+                    <th className="text-right py-2.5 px-3 font-medium">Qty</th>
+                    <th className="text-right py-2.5 px-3 font-medium">Total</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -240,41 +223,43 @@ export function ReportTransactionsTable({
                     return (
                       <tr
                         key={entry.id}
-                        className="border-b border-ceashyr-border text-ceashyr-ink"
+                        className="border-b border-ceashyr-border text-ceashyr-ink hover:bg-ceashyr-field/40 transition-colors duration-150 ease-ceashyr"
                       >
-                        <td className="py-2.5 px-2.5 whitespace-nowrap">
-                          <span className="inline-block px-2 py-0.5 rounded-md bg-ceashyr-peach text-ceashyr-orange font-bold text-[11px]">
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span className="inline-block px-2 py-0.5 rounded-md bg-ceashyr-field border border-ceashyr-border font-mono text-[11px] font-medium text-ceashyr-ink">
                             {entry.code}
                           </span>
                           {entry.source === "ocr" && (
-                            <span className="ml-1 inline-block px-1.5 py-0.5 rounded bg-ceashyr-green-soft text-ceashyr-green font-bold text-[10px]">
+                            <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-ceashyr-green-soft text-ceashyr-green font-mono text-[10px] font-medium">
                               OCR
                             </span>
                           )}
                         </td>
-                        <td className="py-2.5 px-2.5 whitespace-nowrap text-ceashyr-muted">
+                        <td className="py-2.5 px-3 whitespace-nowrap font-mono tabular-nums text-ceashyr-muted">
                           {isWeekly
                             ? `${entry.dateKey} ${formatTimeId(entry.createdAt)}`
                             : formatTimeId(entry.createdAt)}
                         </td>
-                        <td className="py-2.5 px-2.5">{itemsText}</td>
-                        <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
+                        <td className="py-2.5 px-3 text-ceashyr-secondary">
+                          {itemsText}
+                        </td>
+                        <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums">
                           {entry.totalItems} pcs
                         </td>
-                        <td className="py-2.5 px-2.5 text-right font-bold whitespace-nowrap tabular-nums">
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium whitespace-nowrap">
                           {formatRupiah(entry.totalAmount, true)}
                         </td>
                       </tr>
                     );
                   })}
-                  <tr className="bg-[#F4F7F3] border-t-2 border-ceashyr-forest font-bold text-ceashyr-ink">
-                    <td colSpan={3} className="py-2.5 px-2.5">
-                      Total Periode ({report.shortPeriodLabel})
+                  <tr className="bg-ceashyr-field border-t border-ceashyr-border-strong font-medium text-ceashyr-ink">
+                    <td colSpan={3} className="py-2.5 px-3">
+                      Total periode ({report.shortPeriodLabel})
                     </td>
-                    <td className="py-2.5 px-2.5 text-right tabular-nums">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                       {report.totalItemsSold} pcs
                     </td>
-                    <td className="py-2.5 px-2.5 text-right text-ceashyr-orange tabular-nums">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-ceashyr-orange">
                       {formatRupiah(report.totalRevenue, true)}
                     </td>
                   </tr>

@@ -3,13 +3,18 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { dataProvider } from "@/services";
+import {
+  AlertTriangleIcon,
+  CeashyrBrandMark,
+  EyeIcon,
+  EyeOffIcon,
+} from "@/components/layout/SidebarIcons";
 import { SEED_ACCOUNTS } from "@/constants/seed-data";
+import { dataProvider } from "@/services";
 import type { LoginValidationErrors } from "@/types";
 
 /**
- * Halaman Login Multi-Peran (US-04 — Tasks H-01 & H-02).
- * Referensi Figma: 1331:5580, 1331:5596, 1331:6664, 1331:6680, 1331:5786.
+ * Halaman Masuk Multi-Peran (Ketua KWU & Pengelola/Kasir — US-04).
  */
 export default function LoginPage() {
   const router = useRouter();
@@ -66,21 +71,34 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-ceashyr-mint relative overflow-x-hidden">
-      {/* Kolom Kiri: Kartu Login */}
+      {/* Kolom Kiri: Form Masuk */}
       <div className="w-full md:w-[49%] min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 py-10 relative z-10">
-        <div className="w-full max-w-[429px] rounded-[24px] bg-white shadow-ceashyr-card p-6 sm:p-9 border border-ceashyr-border">
-          <h1 className="text-2xl font-bold text-ceashyr-orange text-center mb-5">
-            Welcome!
+        <div className="w-full max-w-[420px] rounded-xl bg-ceashyr-cream shadow-ceashyr-float p-6 sm:p-8 border border-ceashyr-border">
+          <div className="flex items-center gap-2.5 mb-6">
+            <CeashyrBrandMark className="w-7 h-7 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold leading-none text-ceashyr-ink">
+                Ceashyr
+              </p>
+              <p className="text-xs text-ceashyr-muted mt-1">
+                Kantin KWU HIMATEKPAL ITS
+              </p>
+            </div>
+          </div>
+
+          <h1 className="text-2xl font-medium text-ceashyr-ink tracking-[-0.015em] mb-1">
+            Masuk ke akun kantin
           </h1>
+          <p className="text-xs text-ceashyr-secondary mb-5">
+            Gunakan akun Ketua KWU atau Pengelola Kasir untuk melanjutkan
+          </p>
 
           {authError && (
             <div
               role="alert"
-              className="mb-4 bg-ceashyr-red-soft border border-ceashyr-red text-ceashyr-red text-xs font-medium rounded-xl px-3.5 py-2.5 flex items-center gap-2"
+              className="mb-4 bg-ceashyr-red-soft border border-ceashyr-red/30 text-ceashyr-red text-xs font-medium rounded-lg px-3.5 py-2.5 flex items-center gap-2"
             >
-              <span className="w-4 h-4 rounded-full bg-ceashyr-red text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-                !
-              </span>
+              <AlertTriangleIcon className="w-4 h-4 shrink-0" />
               <span>{authError}</span>
             </div>
           )}
@@ -89,9 +107,9 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="login-email"
-                className="block text-xs font-semibold text-ceashyr-ink mb-1.5"
+                className="block text-xs font-medium text-ceashyr-ink mb-1.5"
               >
-                Email Address
+                Alamat email
               </label>
               <input
                 id="login-email"
@@ -99,18 +117,16 @@ export default function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => handleEmailChange(e.target.value)}
-                placeholder="Email Address"
-                className={`w-full h-11 px-3.5 rounded-xl border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors ${
+                placeholder="nama@gmail.com"
+                className={`w-full h-10 px-3.5 rounded-lg border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
                   fieldErrors.email
-                    ? "border-ceashyr-red bg-ceashyr-red-soft/40 focus:border-ceashyr-red"
-                    : "border-ceashyr-border bg-white focus:border-ceashyr-orange"
+                    ? "border-ceashyr-red bg-ceashyr-red-soft/50 focus:border-ceashyr-red"
+                    : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
                 }`}
               />
               {fieldErrors.email && (
                 <p className="mt-1.5 text-xs font-medium text-ceashyr-red flex items-center gap-1.5">
-                  <span className="w-3.5 h-3.5 rounded-full bg-ceashyr-red text-white text-[9px] font-bold inline-flex items-center justify-center shrink-0">
-                    !
-                  </span>
+                  <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>{fieldErrors.email}</span>
                 </p>
               )}
@@ -119,9 +135,9 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="login-password"
-                className="block text-xs font-semibold text-ceashyr-ink mb-1.5"
+                className="block text-xs font-medium text-ceashyr-ink mb-1.5"
               >
-                Password
+                Kata sandi
               </label>
               <div className="relative">
                 <input
@@ -130,11 +146,11 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => handlePasswordChange(e.target.value)}
-                  placeholder="Password"
-                  className={`w-full h-11 pl-3.5 pr-10 rounded-xl border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors ${
+                  placeholder="Kata sandi"
+                  className={`w-full h-10 pl-3.5 pr-10 rounded-lg border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
                     fieldErrors.password
-                      ? "border-ceashyr-red bg-ceashyr-red-soft/40 focus:border-ceashyr-red"
-                      : "border-ceashyr-border bg-white focus:border-ceashyr-orange"
+                      ? "border-ceashyr-red bg-ceashyr-red-soft/50 focus:border-ceashyr-red"
+                      : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
                   }`}
                 />
                 <button
@@ -145,47 +161,18 @@ export default function LoginPage() {
                       ? "Sembunyikan kata sandi"
                       : "Tampilkan kata sandi"
                   }
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ceashyr-muted hover:text-ceashyr-ink p-1"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ceashyr-muted hover:text-ceashyr-ink p-1 transition-colors duration-150 ease-ceashyr"
                 >
                   {showPassword ? (
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                      <line x1="1" y1="1" x2="23" y2="23" />
-                    </svg>
+                    <EyeOffIcon className="w-4 h-4" />
                   ) : (
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
+                    <EyeIcon className="w-4 h-4" />
                   )}
                 </button>
               </div>
               {fieldErrors.password && (
                 <p className="mt-1.5 text-xs font-medium text-ceashyr-red flex items-center gap-1.5">
-                  <span className="w-3.5 h-3.5 rounded-full bg-ceashyr-red text-white text-[9px] font-bold inline-flex items-center justify-center shrink-0">
-                    !
-                  </span>
+                  <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>{fieldErrors.password}</span>
                 </p>
               )}
@@ -194,62 +181,64 @@ export default function LoginPage() {
             <div className="flex justify-start">
               <Link
                 href="/register?tab=forgot"
-                className="text-xs font-medium text-blue-600 hover:underline"
+                className="text-xs font-medium text-ceashyr-secondary hover:text-ceashyr-ink underline underline-offset-4 transition-colors duration-150 ease-ceashyr"
               >
-                Forgot password?
+                Lupa kata sandi
               </Link>
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-11 rounded-xl bg-ceashyr-orange text-white text-sm font-semibold hover:brightness-105 active:scale-[0.99] transition disabled:opacity-60"
+              className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover active:scale-[0.99] transition-[background-color,transform] duration-150 ease-ceashyr disabled:opacity-60"
             >
-              {isSubmitting ? "Memproses..." : "Login"}
+              {isSubmitting ? "Memproses" : "Masuk"}
             </button>
           </form>
 
-          {/* Tombol cepat pengisian akun demo untuk QA & Tablet */}
-          <div className="mt-5 pt-4 border-t border-ceashyr-border space-y-2">
-            <p className="text-[11px] font-medium text-ceashyr-muted text-center">
-              Isi Cepat Akun Demo:
-            </p>
+          {/* Pintasan Akun Demo */}
+          <div className="mt-6 pt-4 border-t border-ceashyr-border space-y-2">
+            <p className="text-xs text-ceashyr-muted">Isi cepat akun demo</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => fillDemoAccount("ketua_kwu")}
-                className="py-2 px-3 rounded-xl bg-ceashyr-peach border border-ceashyr-orange/40 text-ceashyr-orange text-xs font-semibold hover:bg-ceashyr-peach/80 transition"
+                className="h-9 px-3 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/25 text-ceashyr-peach-ink text-xs font-medium hover:bg-ceashyr-peach/80 transition-colors duration-150 ease-ceashyr"
               >
-                Isi Akun Ketua KWU
+                Akun Ketua KWU
               </button>
               <button
                 type="button"
                 onClick={() => fillDemoAccount("pengelola")}
-                className="py-2 px-3 rounded-xl bg-ceashyr-field border border-ceashyr-border text-ceashyr-ink text-xs font-semibold hover:bg-ceashyr-mint/60 transition"
+                className="h-9 px-3 rounded-lg bg-ceashyr-field border border-ceashyr-border text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-border/40 transition-colors duration-150 ease-ceashyr"
               >
-                Isi Akun Pengelola/Kasir
+                Akun Pengelola
               </button>
             </div>
           </div>
 
           <p className="text-xs text-center text-ceashyr-muted mt-5">
-            Not a member?{" "}
+            Belum terdaftar?{" "}
             <Link
               href="/register"
-              className="text-blue-600 font-semibold hover:underline"
+              className="text-ceashyr-orange font-medium hover:underline underline-offset-4"
             >
-              Register now
+              Buat akun baru
             </Link>
           </p>
         </div>
       </div>
 
-      {/* Kolom Kanan: Ilustrasi Kantin Figma (1331:5581) */}
-      <div className="hidden md:block md:w-[51%] min-h-screen relative bg-ceashyr-cream">
+      {/* Kolom Kanan: Ilustrasi Kantin menyatu lembut ke latar kertas */}
+      <div className="hidden md:block md:w-[51%] min-h-screen relative bg-ceashyr-mint overflow-hidden">
         <img
           src="/images/login-canteen-illustration.png"
-          alt="Ilustrasi pengunjung kantin Ceashyr"
+          alt="Pengunjung menikmati makanan di meja kantin Ceashyr"
           className="w-full h-full object-cover object-right"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-28 bg-gradient-to-r from-[#F7F5F0] to-transparent"
         />
       </div>
     </div>

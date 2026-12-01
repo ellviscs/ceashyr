@@ -1,6 +1,11 @@
 "use client";
 
 import React from "react";
+import {
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "@/components/layout/SidebarIcons";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import type { ReportPeriodType } from "@/types";
 
@@ -35,10 +40,10 @@ export function ReportFilterBar({
   onIncludeOcrChange,
 }: ReportFilterBarProps) {
   const periodPillLabel = isEmpty
-    ? `Periode: Nihil • ${shortPeriodLabel}`
+    ? `Nihil · ${shortPeriodLabel}`
     : periodType === "daily"
-      ? `Periode: Harian • ${shortPeriodLabel}`
-      : `Periode: ${shortPeriodLabel}`;
+      ? `Harian · ${shortPeriodLabel}`
+      : shortPeriodLabel;
 
   return (
     <SurfaceCard
@@ -51,14 +56,14 @@ export function ReportFilterBar({
         <div
           role="group"
           aria-label="Pilih tipe periode"
-          className="inline-flex rounded-xl bg-ceashyr-field border border-ceashyr-border p-1 gap-1"
+          className="inline-flex rounded-lg bg-ceashyr-field border border-ceashyr-border p-1 gap-1"
         >
           <button
             type="button"
             onClick={() => onPeriodTypeChange("daily")}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`h-7 px-3 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
               periodType === "daily"
-                ? "bg-ceashyr-orange text-white"
+                ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
                 : "text-ceashyr-muted hover:text-ceashyr-ink"
             }`}
           >
@@ -67,9 +72,9 @@ export function ReportFilterBar({
           <button
             type="button"
             onClick={() => onPeriodTypeChange("weekly")}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`h-7 px-3 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
               periodType === "weekly"
-                ? "bg-ceashyr-orange text-white"
+                ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
                 : "text-ceashyr-muted hover:text-ceashyr-ink"
             }`}
           >
@@ -85,47 +90,22 @@ export function ReportFilterBar({
             aria-label={
               periodType === "daily" ? "Hari sebelumnya" : "Minggu sebelumnya"
             }
-            className="w-8 h-8 rounded-lg bg-white border border-ceashyr-border text-ceashyr-ink font-bold text-sm flex items-center justify-center hover:bg-ceashyr-field transition"
+            className="w-9 h-9 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-secondary hover:text-ceashyr-ink hover:bg-ceashyr-field flex items-center justify-center transition-colors duration-150 ease-ceashyr"
           >
-            ‹
+            <ChevronLeftIcon className="w-4 h-4" />
           </button>
 
-          <label className="relative inline-flex items-center gap-2 h-8 px-2.5 rounded-lg bg-ceashyr-field border border-ceashyr-border text-xs font-semibold text-ceashyr-ink">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 20 20"
-              fill="none"
-              aria-hidden="true"
-            >
-              <rect
-                x="3"
-                y="4"
-                width="14"
-                height="13"
-                rx="2"
-                stroke="#465947"
-                strokeWidth="1.6"
-              />
-              <path
-                d="M3 8H17M7 2V5M13 2V5"
-                stroke="#465947"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            </svg>
-            <input
-              type="date"
-              value={anchorDateKey}
-              aria-label="Pilih tanggal referensi laporan"
-              onChange={(e) => {
-                if (e.target.value) {
-                  onAnchorDateChange(e.target.value);
-                }
-              }}
-              className="bg-transparent text-xs font-semibold text-ceashyr-ink focus:outline-none cursor-pointer"
-            />
-          </label>
+          <input
+            type="date"
+            value={anchorDateKey}
+            aria-label="Pilih tanggal referensi laporan"
+            onChange={(e) => {
+              if (e.target.value) {
+                onAnchorDateChange(e.target.value);
+              }
+            }}
+            className="h-9 px-3 rounded-lg bg-ceashyr-field border border-ceashyr-border font-mono text-xs font-medium text-ceashyr-ink focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange cursor-pointer"
+          />
 
           <button
             type="button"
@@ -133,38 +113,38 @@ export function ReportFilterBar({
             aria-label={
               periodType === "daily" ? "Hari berikutnya" : "Minggu berikutnya"
             }
-            className="w-8 h-8 rounded-lg bg-white border border-ceashyr-border text-ceashyr-ink font-bold text-sm flex items-center justify-center hover:bg-ceashyr-field transition"
+            className="w-9 h-9 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-secondary hover:text-ceashyr-ink hover:bg-ceashyr-field flex items-center justify-center transition-colors duration-150 ease-ceashyr"
           >
-            ›
+            <ChevronRightIcon className="w-4 h-4" />
           </button>
 
           <button
             type="button"
             onClick={() => onAnchorDateChange(todayKey)}
-            className="h-8 px-3 rounded-full bg-ceashyr-peach border border-ceashyr-orange/40 text-ceashyr-orange text-[11px] font-semibold hover:bg-ceashyr-peach/80 transition whitespace-nowrap"
+            className="h-9 px-3 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-secondary hover:text-ceashyr-ink hover:bg-ceashyr-field text-xs font-medium transition-colors duration-150 ease-ceashyr whitespace-nowrap"
           >
-            {periodType === "daily" ? "Hari Ini" : "Minggu Ini"}
+            {periodType === "daily" ? "Hari ini" : "Minggu ini"}
           </button>
         </div>
 
         {/* Sumber Data */}
-        <div className="flex flex-wrap items-center gap-3 md:pl-3 md:border-l md:border-ceashyr-border text-xs font-medium text-ceashyr-ink">
+        <div className="flex flex-wrap items-center gap-3 md:pl-3 md:border-l md:border-ceashyr-border text-xs font-medium text-ceashyr-secondary">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3.5 h-3.5 rounded bg-ceashyr-green text-white text-[10px] font-bold inline-flex items-center justify-center">
-              ✓
+            <span className="w-4 h-4 rounded bg-ceashyr-green-soft text-ceashyr-green inline-flex items-center justify-center">
+              <CheckIcon className="w-3 h-3" />
             </span>
-            Transaksi Kasir (POS)
+            <span>Transaksi kasir (POS)</span>
           </span>
 
-          <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer select-none text-ceashyr-ink">
             <input
               type="checkbox"
               checked={includeOcrReports}
               onChange={(e) => onIncludeOcrChange(e.target.checked)}
-              className="w-3.5 h-3.5 accent-ceashyr-green rounded"
+              className="w-3.5 h-3.5 accent-ceashyr-forest rounded"
             />
             <span>
-              Gabungkan Rekap OCR
+              Gabungkan rekap OCR
               {savedOcrCount > 0 ? ` (${savedOcrCount})` : ""}
             </span>
           </label>
@@ -172,10 +152,10 @@ export function ReportFilterBar({
       </div>
 
       <span
-        className={`px-3 py-1 rounded-full border text-[11px] font-bold whitespace-nowrap ${
+        className={`px-2.5 py-1 rounded-md border font-mono text-xs font-medium whitespace-nowrap ${
           isEmpty
             ? "bg-ceashyr-amber-bg border-ceashyr-amber-border text-ceashyr-amber-ink"
-            : "bg-ceashyr-green-soft border-ceashyr-green/40 text-ceashyr-green"
+            : "bg-ceashyr-green-soft border-ceashyr-green/30 text-ceashyr-green"
         }`}
       >
         {periodPillLabel}

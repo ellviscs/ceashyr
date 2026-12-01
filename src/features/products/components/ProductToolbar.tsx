@@ -1,6 +1,13 @@
 "use client";
 
 import React from "react";
+import {
+  GridIcon,
+  ListIcon,
+  PencilIcon,
+  PlusIcon,
+  SearchIcon,
+} from "@/components/layout/SidebarIcons";
 import type { ProductCategoryFilter } from "@/types";
 
 export type ProductCatalogLayout = "grid" | "list";
@@ -23,12 +30,12 @@ const FILTER_OPTIONS: Array<{ key: ProductCategoryFilter; label: string }> = [
   { key: "all", label: "Semua" },
   { key: "makanan", label: "Makanan" },
   { key: "minuman", label: "Minuman" },
-  { key: "low_stock", label: "Stok Menipis" },
+  { key: "low_stock", label: "Stok menipis" },
 ];
 
 /**
- * Toolbar katalog produk mengikuti prototipe Figma `node-id=1527-2424`:
- * pencarian, pill filter kategori/stok menipis, switcher List/Grid, mode Edit, & Tambah Produk.
+ * Toolbar katalog produk: pencarian, filter kategori/stok menipis,
+ * switcher List/Grid, mode Edit, dan Tambah Produk.
  */
 export function ProductToolbar({
   searchQuery,
@@ -45,38 +52,17 @@ export function ProductToolbar({
 }: ProductToolbarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      {/* Pencarian & Filter Pills */}
+      {/* Pencarian & Filter */}
       <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
         <div className="relative flex-1 min-w-[180px] max-w-[260px]">
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 20 20"
-            fill="none"
-            aria-hidden="true"
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-ceashyr-muted pointer-events-none"
-          >
-            <circle
-              cx="9"
-              cy="9"
-              r="6"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            />
-            <path
-              d="M13.5 13.5L17 17"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
+          <SearchIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ceashyr-muted pointer-events-none" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Cari produk..."
             aria-label="Cari produk"
-            className="w-full h-9 pl-9 pr-3 rounded-full bg-white border border-ceashyr-border text-xs text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none focus:border-ceashyr-orange transition"
+            className="w-full h-9 pl-9 pr-3 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-xs text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
           />
         </div>
 
@@ -93,16 +79,16 @@ export function ProductToolbar({
                 key={opt.key}
                 type="button"
                 onClick={() => onCategoryChange(opt.key)}
-                className={`h-9 px-3.5 rounded-full border text-xs font-semibold transition inline-flex items-center gap-1.5 ${
+                className={`h-9 px-3 rounded-lg border text-xs font-medium transition-[background-color,border-color,color] duration-150 ease-ceashyr inline-flex items-center gap-1.5 ${
                   isActive
-                    ? "bg-ceashyr-peach border-ceashyr-orange text-ceashyr-orange"
-                    : "bg-white border-ceashyr-border text-ceashyr-ink hover:border-ceashyr-orange/50"
+                    ? "bg-ceashyr-peach border-ceashyr-orange/50 text-ceashyr-peach-ink"
+                    : "bg-ceashyr-cream border-ceashyr-border text-ceashyr-secondary hover:text-ceashyr-ink hover:border-ceashyr-border-strong"
                 }`}
               >
                 <span>{opt.label}</span>
                 {isLowStockPill && alertCount > 0 && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                    className={`px-1.5 py-0.5 rounded-md font-mono tabular-nums text-[10px] font-semibold leading-none ${
                       isActive
                         ? "bg-ceashyr-orange text-white"
                         : "bg-ceashyr-amber-bg text-ceashyr-amber-ink border border-ceashyr-amber-border"
@@ -122,90 +108,34 @@ export function ProductToolbar({
         <div
           role="group"
           aria-label="Mode tampilan daftar produk"
-          className="inline-flex items-center gap-1"
+          className="inline-flex items-center p-0.5 rounded-lg bg-ceashyr-field border border-ceashyr-border gap-0.5"
         >
           <button
             type="button"
             onClick={() => onLayoutChange("list")}
             aria-label="Tampilan daftar"
-            title="Tampilan List"
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition ${
+            title="Tampilan daftar"
+            className={`w-8 h-8 rounded-md flex items-center justify-center transition-[background-color,color] duration-150 ease-ceashyr ${
               layout === "list"
-                ? "bg-ceashyr-orange border-ceashyr-orange text-white"
-                : "bg-white border-ceashyr-border text-ceashyr-ink hover:bg-ceashyr-field"
+                ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
+                : "text-ceashyr-muted hover:text-ceashyr-ink"
             }`}
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 20 20"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M4 5H16M4 10H16M4 15H16"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
+            <ListIcon className="w-4 h-4" />
           </button>
 
           <button
             type="button"
             onClick={() => onLayoutChange("grid")}
             aria-label="Tampilan grid kartu"
-            title="Tampilan Grid"
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition ${
+            title="Tampilan grid"
+            className={`w-8 h-8 rounded-md flex items-center justify-center transition-[background-color,color] duration-150 ease-ceashyr ${
               layout === "grid"
-                ? "bg-ceashyr-orange border-ceashyr-orange text-white"
-                : "bg-white border-ceashyr-border text-ceashyr-ink hover:bg-ceashyr-field"
+                ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
+                : "text-ceashyr-muted hover:text-ceashyr-ink"
             }`}
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 20 20"
-              fill="none"
-              aria-hidden="true"
-            >
-              <rect
-                x="3"
-                y="3"
-                width="6"
-                height="6"
-                rx="1.2"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              />
-              <rect
-                x="11"
-                y="3"
-                width="6"
-                height="6"
-                rx="1.2"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              />
-              <rect
-                x="3"
-                y="11"
-                width="6"
-                height="6"
-                rx="1.2"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              />
-              <rect
-                x="11"
-                y="11"
-                width="6"
-                height="6"
-                rx="1.2"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              />
-            </svg>
+            <GridIcon className="w-4 h-4" />
           </button>
         </div>
 
@@ -215,22 +145,23 @@ export function ProductToolbar({
               type="button"
               onClick={onToggleEditMode}
               aria-pressed={isEditMode}
-              className={`h-9 px-3.5 rounded-full border text-xs font-semibold transition inline-flex items-center gap-1.5 ${
+              className={`h-9 px-3 rounded-lg border text-xs font-medium transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5 ${
                 isEditMode
-                  ? "bg-ceashyr-orange border-ceashyr-orange text-white"
-                  : "bg-white border-ceashyr-orange text-ceashyr-orange hover:bg-ceashyr-peach/50"
+                  ? "bg-ceashyr-forest border-ceashyr-forest text-white"
+                  : "bg-ceashyr-cream border-ceashyr-border-strong text-ceashyr-ink hover:bg-ceashyr-field"
               }`}
             >
-              <span aria-hidden="true">✎</span>
-              <span>{isEditMode ? "Selesai Edit" : "Edit"}</span>
+              <PencilIcon className="w-3.5 h-3.5" />
+              <span>{isEditMode ? "Selesai edit" : "Edit"}</span>
             </button>
 
             <button
               type="button"
               onClick={onAddProduct}
-              className="h-9 px-4 rounded-full bg-ceashyr-orange text-white text-xs font-semibold hover:brightness-105 transition"
+              className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5"
             >
-              + Tambah Produk
+              <PlusIcon className="w-3.5 h-3.5" />
+              <span>Tambah produk</span>
             </button>
           </>
         )}

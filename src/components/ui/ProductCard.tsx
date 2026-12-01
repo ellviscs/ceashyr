@@ -7,7 +7,7 @@ interface ProductCardProps {
   product: Product;
   selected?: boolean;
   badgeText?: string;
-  badgeVariant?: "orange" | "green" | "muted";
+  badgeVariant?: "orange" | "green" | "muted" | "amber";
   rightSubtleLabel?: string;
   onClick?: () => void;
   disabled?: boolean;
@@ -16,11 +16,12 @@ interface ProductCardProps {
 const BADGE_CLASSES = {
   orange: "bg-ceashyr-orange text-white",
   green: "bg-ceashyr-green text-white",
-  muted: "bg-ceashyr-muted text-white",
+  amber: "bg-ceashyr-amber-ink text-white",
+  muted: "bg-white/15 text-ceashyr-forest-sub",
 };
 
 /**
- * Kartu produk horizontal kotak sesuai desain `#465947` pada Figma `1331:4912`.
+ * Kartu produk papan kantin hijau hutan (#3A4C3C) dengan angka harga & stok tabular sejajar.
  * Menampilkan penanda otomatis `Habis` / `Menipis` saat stok mencapai atau di bawah `minStock`.
  */
 export function ProductCard({
@@ -36,30 +37,30 @@ export function ProductCard({
   const isNewHighlighted = product.isNew && !selected;
 
   let autoBadge: string | undefined;
-  let autoVariant: "orange" | "green" | "muted" = "orange";
+  let autoVariant: "orange" | "green" | "muted" | "amber" = "orange";
   if (product.isNew) {
-    autoBadge = "BARU";
+    autoBadge = "Baru";
     autoVariant = "green";
   } else if (stockStatus === "out") {
     autoBadge = "Habis";
     autoVariant = "muted";
   } else if (stockStatus === "low") {
     autoBadge = "Menipis";
-    autoVariant = "orange";
+    autoVariant = "amber";
   }
 
   const resolvedBadge = badgeText ?? autoBadge;
   const resolvedVariant = badgeVariant ?? (badgeText ? "orange" : autoVariant);
 
   const ringClass = selected
-    ? "ring-2 ring-ceashyr-orange border-2 border-ceashyr-orange"
+    ? "border-ceashyr-orange ring-1 ring-ceashyr-orange/35"
     : isNewHighlighted
-      ? "ring-2 ring-ceashyr-green border-2 border-ceashyr-green"
+      ? "border-ceashyr-green ring-1 ring-ceashyr-green/40"
       : stockStatus === "out"
-        ? "border-2 border-ceashyr-red"
+        ? "border-ceashyr-red"
         : stockStatus === "low"
-          ? "border-2 border-ceashyr-amber-border"
-          : "border border-transparent";
+          ? "border-ceashyr-amber-ink/70"
+          : "border-transparent";
 
   const Wrapper = onClick ? "button" : "div";
 
@@ -68,20 +69,20 @@ export function ProductCard({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       disabled={onClick ? disabled : undefined}
-      className={`w-full h-[148px] rounded-[16px] bg-ceashyr-forest px-5 py-[18px] flex flex-col justify-between text-left shadow-ceashyr-box transition-all ${ringClass} ${
+      className={`w-full h-36 rounded-xl bg-ceashyr-forest p-4 flex flex-col justify-between text-left border shadow-ceashyr-box transition-[background-color,box-shadow,border-color] duration-150 ease-ceashyr ${ringClass} ${
         onClick && !disabled
-          ? "cursor-pointer hover:brightness-110 active:scale-[0.99]"
+          ? "cursor-pointer hover:bg-ceashyr-forest-hover"
           : ""
       } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
     >
       <div className="flex items-start justify-between gap-2 w-full">
-        <span className="text-[15px] font-semibold text-white leading-snug line-clamp-2">
+        <span className="text-[15px] font-medium text-white leading-snug line-clamp-2">
           {product.name}
         </span>
 
         {resolvedBadge && (
           <span
-            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide ${
+            className={`shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium ${
               BADGE_CLASSES[resolvedVariant]
             }`}
           >
@@ -91,10 +92,10 @@ export function ProductCard({
       </div>
 
       <div className="flex items-center justify-between gap-2 w-full">
-        <span className="text-sm font-normal text-ceashyr-forest-sub">
-          {formatRupiah(product.price, false)}
+        <span className="font-mono tabular-nums text-sm text-ceashyr-forest-sub">
+          {formatRupiah(product.price, true)}
         </span>
-        <span className="text-[13px] font-semibold text-white">
+        <span className="font-mono tabular-nums text-xs font-medium text-white">
           {rightSubtleLabel ?? formatStockLabel(product.stock)}
         </span>
       </div>

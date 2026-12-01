@@ -2,6 +2,7 @@
 
 import React, { useRef } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { CheckIcon } from "@/components/layout/SidebarIcons";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { ClosingReceipt } from "@/features/pos/components/ClosingReceipt";
@@ -43,19 +44,26 @@ export default function KasirPage() {
       role={role}
       activeNav="kasir"
       email={email}
-      title="Kasir — Tutup Toko & Rekap Sisa Stok"
-      subtitle="Hitung penjualan harian otomatis dari selisih stok sistem dan sisa stok fisik sebelum toko ditutup (1× / hari)"
+      title="Kasir Tutup Toko"
+      subtitle="Hitung penjualan harian otomatis dari selisih stok sistem dan sisa stok fisik sebelum toko ditutup (1× per hari)"
       headerRightSlot={
         <span
-          className={`px-3.5 py-1.5 rounded-full border text-xs font-semibold ${
+          className={`h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-2 ${
             isAlreadyClosedToday
-              ? "bg-ceashyr-green-soft border-ceashyr-green text-ceashyr-green"
+              ? "bg-ceashyr-green-soft border-ceashyr-green/30 text-ceashyr-green"
               : "bg-ceashyr-amber-bg border-ceashyr-amber-border text-ceashyr-amber-ink"
           }`}
         >
-          {isAlreadyClosedToday
-            ? "Sudah Tutup Toko Hari Ini"
-            : "Belum Tutup Toko • 1× / Hari"}
+          <span
+            className={`w-2 h-2 rounded-full ${
+              isAlreadyClosedToday ? "bg-ceashyr-green" : "bg-ceashyr-amber-ink"
+            }`}
+          />
+          <span>
+            {isAlreadyClosedToday
+              ? "Sudah tutup toko hari ini"
+              : "Belum tutup toko · 1× / hari"}
+          </span>
         </span>
       }
     >
@@ -63,20 +71,27 @@ export default function KasirPage() {
         {/* Daftar Produk & Input Sisa Stok Fisik Hari Ini */}
         <SurfaceCard as="section" className="lg:col-span-8 p-5 md:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-ceashyr-ink">
+            <h2 className="text-base font-medium text-ceashyr-ink">
               {isAlreadyClosedToday
-                ? "Stok Akhir Tersimpan — Tutup Toko Hari Ini Selesai"
-                : `Input Sisa Stok Hari Ini (${products.length} Produk)`}
+                ? "Stok akhir tersimpan — tutup toko hari ini selesai"
+                : `Input sisa stok hari ini (${products.length} produk)`}
             </h2>
-            <span className="text-xs font-medium text-ceashyr-muted">
+            <span className="font-mono text-xs text-ceashyr-muted">
               Terjual = Stok Memori − Sisa Stok
             </span>
           </div>
 
           {isAlreadyClosedToday && todayClosing && (
             <StatusBanner variant="success">
-              ✓ Penjualan hari ini ({todayClosing.code}) sudah dicatat sebelum
-              tutup toko. Stok sistem telah diperbarui sesuai sisa stok fisik.
+              <div className="flex items-center gap-2">
+                <CheckIcon className="w-4 h-4 shrink-0" />
+                <span>
+                  Penjualan hari ini (
+                  <span className="font-mono">{todayClosing.code}</span>) telah
+                  dicatat sebelum tutup toko. Stok sistem diperbarui sesuai
+                  sisa stok fisik.
+                </span>
+              </div>
             </StatusBanner>
           )}
 
@@ -86,7 +101,7 @@ export default function KasirPage() {
             </StatusBanner>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-4">
             {rows.map((row) => (
               <ClosingStockCard
                 key={row.product.id}

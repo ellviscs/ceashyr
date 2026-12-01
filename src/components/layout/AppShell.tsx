@@ -12,8 +12,10 @@ import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { dataProvider } from "@/services";
 import type { UserRole } from "@/types";
 import {
+  ArrowRightIcon,
   AvatarSilhouetteIcon,
   CashierCartIcon,
+  CeashyrBrandMark,
   DashboardGridIcon,
   LogoutDoorIcon,
   PaperOcrCameraIcon,
@@ -51,9 +53,9 @@ function renderNavIcon(icon: NavIconName, active: boolean): React.ReactNode {
 }
 
 /**
- * Shell layout terpadu mengikuti Figma `⭐️ Templates (Copy)` (`1331:4912`):
- * - Tablet/Desktop (`>= 768px`): sidebar ikon 84px (`#FFFDF9`) + avatar kontak + konten 1280×800 `#EBF4E8`
- * - Mobile / HP (`< 768px`): top compact bar + bottom navigation bar agar mudah dipakai dengan satu tangan
+ * Shell layout terpadu dengan palet kertas hangat netral (#F7F5F0 / #FDFBF7):
+ * - Tablet/Desktop (`>= 768px`): sidebar berlabel 240px (#F2EFE9) + area konten fluid max 1360px
+ * - Mobile (`< 768px`): top compact bar + bottom navigation bar
  */
 export function AppShell({
   role,
@@ -72,10 +74,7 @@ export function AppShell({
   const navItems = getNavRoutesForRole(role);
   const resolvedEmail =
     email || (role === "ketua_kwu" ? "ketuakwu@gmail.com" : "kasir@gmail.com");
-  const roleLabel =
-    role === "ketua_kwu"
-      ? `Peran Aktif: Ketua KWU • ${resolvedEmail}`
-      : `Peran Aktif: Pengelola / Kasir • ${resolvedEmail}`;
+  const roleShortTitle = role === "ketua_kwu" ? "Ketua KWU" : "Pengelola / Kasir";
 
   const handleLogout = async () => {
     if (onLogout) {
@@ -88,61 +87,97 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-ceashyr-mint text-ceashyr-ink flex flex-col md:flex-row overflow-x-hidden">
-      {/* Sidebar Tablet / Desktop (84px width sesuai Figma 1331:4912) */}
-      <aside className="hidden md:flex md:flex-col md:justify-between md:w-[84px] md:min-h-screen bg-ceashyr-cream border-r border-ceashyr-border py-5 px-5 shrink-0 sticky top-0 h-screen">
-        <div className="flex flex-col items-center">
-          <div
-            className="mb-6"
-            title={role === "ketua_kwu" ? "Ketua KWU" : "Pengelola / Kasir"}
+      {/* Sidebar Tablet / Desktop (240px) */}
+      <aside className="hidden md:flex md:flex-col md:justify-between md:w-60 bg-ceashyr-sidebar border-r border-ceashyr-border p-4 shrink-0 sticky top-0 h-screen">
+        <div>
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-ceashyr-field/70 transition-colors duration-150 ease-ceashyr"
           >
-            <AvatarSilhouetteIcon />
-          </div>
+            <CeashyrBrandMark className="w-7 h-7 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-base font-semibold leading-none text-ceashyr-ink">
+                Ceashyr
+              </p>
+              <p className="text-xs text-ceashyr-muted mt-1 truncate">
+                Kantin KWU HIMATEKPAL
+              </p>
+            </div>
+          </Link>
 
-          <nav
-            aria-label="Navigasi utama"
-            className="flex flex-col items-center gap-[10px]"
-          >
-            {navItems.map((item) => {
-              const isActive = item.key === activeNav;
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  title={item.label}
-                  aria-label={item.label}
-                  className={`w-[42px] h-[42px] rounded-[12px] flex items-center justify-center border transition-colors ${
-                    isActive
-                      ? "bg-ceashyr-peach border-ceashyr-orange"
-                      : "bg-white border-ceashyr-border hover:border-ceashyr-orange/50"
-                  }`}
-                >
-                  {renderNavIcon(item.icon, isActive)}
-                </Link>
-              );
-            })}
-          </nav>
+          <div className="mt-6">
+            <p className="text-xs text-ceashyr-muted px-3 mb-2">Menu</p>
+            <nav aria-label="Navigasi utama" className="flex flex-col gap-1">
+              {navItems.map((item) => {
+                const isActive = item.key === activeNav;
+                return (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    className={`h-9 px-3 rounded-lg flex items-center gap-2.5 text-sm font-medium border transition-[background-color,border-color,color] duration-150 ease-ceashyr ${
+                      isActive
+                        ? "bg-ceashyr-cream text-ceashyr-ink border-ceashyr-border shadow-ceashyr-card"
+                        : "text-ceashyr-secondary border-transparent hover:bg-ceashyr-field/70 hover:text-ceashyr-ink"
+                    }`}
+                  >
+                    <span
+                      className={`w-[18px] h-[18px] flex items-center justify-center shrink-0 ${
+                        isActive ? "text-ceashyr-orange" : "text-ceashyr-muted"
+                      }`}
+                    >
+                      {renderNavIcon(item.icon, isActive)}
+                    </span>
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
         </div>
 
-        <div className="flex flex-col items-center">
-          <button
-            type="button"
-            onClick={handleLogout}
-            title="Keluar (Logout)"
-            aria-label="Keluar"
-            className="w-[42px] h-[42px] rounded-[12px] bg-ceashyr-ink hover:bg-ceashyr-ink/90 flex items-center justify-center transition-colors"
-          >
-            <LogoutDoorIcon />
-          </button>
+        <div className="pt-4 border-t border-ceashyr-border space-y-3">
+          <div className="px-2 flex items-center gap-2 text-xs text-ceashyr-muted">
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                isOnline ? "bg-ceashyr-green" : "bg-ceashyr-amber-ink"
+              }`}
+            />
+            <span>{isOnline ? "PWA terhubung" : "Mode offline lokal"}</span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <AvatarSilhouetteIcon className="w-9 h-9 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-ceashyr-ink truncate">
+                  {roleShortTitle}
+                </p>
+                <p className="text-xs text-ceashyr-muted truncate">
+                  {resolvedEmail}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Keluar"
+              aria-label="Keluar"
+              className="w-8 h-8 rounded-lg text-ceashyr-muted hover:text-ceashyr-ink hover:bg-ceashyr-field flex items-center justify-center transition-colors duration-150 ease-ceashyr shrink-0"
+            >
+              <LogoutDoorIcon className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* Mobile Compact Header (< 768px) */}
-      <header className="flex md:hidden items-center justify-between px-4 py-3 bg-ceashyr-cream border-b border-ceashyr-border sticky top-0 z-30">
-        <div className="flex items-center gap-3 min-w-0">
-          <AvatarSilhouetteIcon className="w-9 h-9 shrink-0" />
+      <header className="flex md:hidden items-center justify-between h-14 px-4 bg-ceashyr-sidebar border-b border-ceashyr-border sticky top-0 z-30">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <AvatarSilhouetteIcon className="w-8 h-8 shrink-0" />
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-ceashyr-orange truncate">
-              {role === "ketua_kwu" ? "Ketua KWU" : "Pengelola / Kasir"}
+            <p className="text-xs font-medium text-ceashyr-ink truncate">
+              {roleShortTitle}
             </p>
             <p className="text-[11px] text-ceashyr-muted truncate">
               {resolvedEmail}
@@ -150,21 +185,20 @@ export function AppShell({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span
-            className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${
-              isOnline
-                ? "bg-ceashyr-green-soft text-ceashyr-green border-ceashyr-green/40"
-                : "bg-ceashyr-amber-bg text-ceashyr-amber-ink border-ceashyr-amber-border"
-            }`}
-          >
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="inline-flex items-center gap-1.5 text-xs text-ceashyr-muted px-2 py-1">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isOnline ? "bg-ceashyr-green" : "bg-ceashyr-amber-ink"
+              }`}
+            />
             {isOnline ? "Online" : "Offline"}
           </span>
           <button
             type="button"
             onClick={handleLogout}
             aria-label="Keluar"
-            className="w-9 h-9 rounded-[10px] bg-ceashyr-ink flex items-center justify-center"
+            className="w-8 h-8 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink flex items-center justify-center"
           >
             <LogoutDoorIcon className="w-4 h-4" />
           </button>
@@ -172,69 +206,45 @@ export function AppShell({
       </header>
 
       {/* Konten Utama */}
-      <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
-        {/* Status Indicator Tablet */}
-        <div className="hidden md:flex items-center justify-end gap-2 px-8 pt-4 text-[11px] text-ceashyr-muted">
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-medium ${
-              isOnline
-                ? "bg-white/70 text-ceashyr-green border-ceashyr-green/30"
-                : "bg-ceashyr-amber-bg text-ceashyr-amber-ink border-ceashyr-amber-border"
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                isOnline ? "bg-ceashyr-green" : "bg-ceashyr-amber-border"
-              }`}
-            />
-            {isOnline ? "PWA Terhubung" : "Mode Offline Lokal"}
-          </span>
-        </div>
-
-        {/* Header Role Badge + Switcher + Judul */}
-        <div className="px-4 md:px-10 pt-4 md:pt-2 max-w-[1200px] w-full mx-auto">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-ceashyr-peach border border-ceashyr-orange text-ceashyr-orange text-xs font-medium">
-              {roleLabel}
-            </span>
-
-            {onSwitchRole && (
-              <button
-                type="button"
-                onClick={() =>
-                  onSwitchRole(role === "ketua_kwu" ? "pengelola" : "ketua_kwu")
-                }
-                className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border-[1.5px] border-ceashyr-orange text-ceashyr-orange text-xs font-semibold hover:bg-ceashyr-peach/50 transition-colors"
-              >
-                {role === "ketua_kwu"
-                  ? "Masuk sebagai Pengelola →"
-                  : "Masuk sebagai Ketua KWU →"}
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-2xl md:text-[28px] font-bold text-ceashyr-ink tracking-tight leading-tight">
+      <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
+        <div className="max-w-[1360px] w-full mx-auto px-4 md:px-8 pt-6 flex-1 flex flex-col">
+          <header className="min-h-14 flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-ceashyr-border">
+            <div className="min-w-0">
+              <h1 className="text-2xl md:text-[28px] font-medium text-ceashyr-ink tracking-[-0.015em] leading-[1.15]">
                 {title}
               </h1>
               {subtitle && (
-                <p className="text-xs md:text-sm text-ceashyr-muted mt-1">
+                <p className="text-sm text-ceashyr-secondary mt-1.5">
                   {subtitle}
                 </p>
               )}
             </div>
 
-            {headerRightSlot && (
-              <div className="flex items-center gap-2">{headerRightSlot}</div>
+            {(onSwitchRole || headerRightSlot) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {onSwitchRole && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSwitchRole(role === "ketua_kwu" ? "pengelola" : "ketua_kwu")
+                    }
+                    className="h-9 px-3 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-xs font-medium text-ceashyr-secondary hover:text-ceashyr-ink hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5"
+                  >
+                    <span>
+                      {role === "ketua_kwu"
+                        ? "Masuk sebagai Pengelola"
+                        : "Masuk sebagai Ketua KWU"}
+                    </span>
+                    <ArrowRightIcon className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {headerRightSlot}
+              </div>
             )}
-          </div>
-        </div>
+          </header>
 
-        {/* Slot Halaman Anak */}
-        <main className="px-4 md:px-10 pt-5 max-w-[1200px] w-full mx-auto flex-1">
-          {children}
-        </main>
+          <main className="pt-6 animate-ceashyr-enter flex-1">{children}</main>
+        </div>
       </div>
 
       {/* Bottom Navigation Mobile (< 768px) */}
@@ -248,10 +258,10 @@ export function AppShell({
             <Link
               key={item.key}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium transition-colors ${
+              className={`flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors duration-150 ease-ceashyr ${
                 isActive
-                  ? "bg-ceashyr-peach text-ceashyr-orange font-semibold"
-                  : "text-ceashyr-ink"
+                  ? "bg-ceashyr-peach text-ceashyr-peach-ink"
+                  : "text-ceashyr-secondary"
               }`}
             >
               {renderNavIcon(item.icon, isActive)}

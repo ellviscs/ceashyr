@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { AlertTriangleIcon } from "@/components/layout/SidebarIcons";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -115,7 +116,7 @@ export function ProductForm({
 
   const previewProduct: Product = {
     id: "preview",
-    name: name.trim() || "Nama Produk Baru",
+    name: name.trim() || "Nama produk baru",
     price: Number.isFinite(numericPrice) && numericPrice > 0 ? numericPrice : 3000,
     stock: resolvedStock,
     minStock: resolvedMinStock,
@@ -129,13 +130,13 @@ export function ProductForm({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="lg:col-span-7 rounded-[20px] bg-ceashyr-cream border border-ceashyr-border p-5 md:p-7 shadow-ceashyr-card space-y-4"
+        className="lg:col-span-7 rounded-xl bg-ceashyr-cream border border-ceashyr-border p-5 md:p-6 shadow-ceashyr-card space-y-4"
       >
         <div>
-          <h2 className="text-lg font-bold text-ceashyr-ink">
-            Form Tambah Produk
+          <h2 className="text-base font-medium text-ceashyr-ink">
+            Data produk baru
           </h2>
-          <p className="text-xs text-ceashyr-muted mt-0.5">
+          <p className="text-xs text-ceashyr-muted mt-1">
             Lengkapi data produk baru beserta batas stok minimum sebelum disimpan.
           </p>
         </div>
@@ -149,9 +150,9 @@ export function ProductForm({
         <div>
           <label
             htmlFor="prod-name"
-            className="block text-xs font-semibold text-ceashyr-ink mb-1.5"
+            className="block text-xs font-medium text-ceashyr-ink mb-1.5"
           >
-            Nama Produk
+            Nama produk
           </label>
           <input
             id="prod-name"
@@ -167,15 +168,15 @@ export function ProductForm({
                 }));
               }
             }}
-            placeholder="Contoh: Air Mineral 600 ml"
-            className={`w-full h-11 px-3.5 rounded-xl border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition ${
+            placeholder="Air Mineral 600 ml"
+            className={`w-full h-10 px-3.5 rounded-lg border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
               formErrors.name
                 ? "border-ceashyr-red bg-ceashyr-red-soft/50"
-                : "border-ceashyr-border bg-ceashyr-field focus:border-ceashyr-orange"
+                : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
             }`}
           />
           {formErrors.name && (
-            <p className="mt-1 text-xs font-medium text-ceashyr-red">
+            <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
               {formErrors.name}
             </p>
           )}
@@ -185,9 +186,9 @@ export function ProductForm({
           <div>
             <label
               htmlFor="prod-price"
-              className="block text-xs font-semibold text-ceashyr-ink mb-1.5"
+              className="block text-xs font-medium text-ceashyr-ink mb-1.5"
             >
-              Harga Jual (Rp)
+              Harga jual (Rp)
             </label>
             <input
               id="prod-price"
@@ -205,14 +206,14 @@ export function ProductForm({
                 }
               }}
               placeholder="3000"
-              className={`w-full h-11 px-3.5 rounded-xl border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition ${
+              className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink placeholder:font-sans placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
                 formErrors.price
                   ? "border-ceashyr-red bg-ceashyr-red-soft/50"
-                  : "border-ceashyr-border bg-ceashyr-field focus:border-ceashyr-orange"
+                  : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
               }`}
             />
             {formErrors.price && (
-              <p className="mt-1 text-xs font-medium text-ceashyr-red">
+              <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
                 {formErrors.price}
               </p>
             )}
@@ -221,7 +222,7 @@ export function ProductForm({
           <div>
             <label
               htmlFor="prod-category"
-              className="block text-xs font-semibold text-ceashyr-ink mb-1.5"
+              className="block text-xs font-medium text-ceashyr-ink mb-1.5"
             >
               Kategori
             </label>
@@ -229,7 +230,7 @@ export function ProductForm({
               id="prod-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl border border-ceashyr-border bg-ceashyr-field text-sm text-ceashyr-ink focus:outline-none focus:border-ceashyr-orange transition"
+              className="w-full h-10 px-3 rounded-lg border border-ceashyr-border bg-ceashyr-field/70 text-sm text-ceashyr-ink focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
             >
               <option value="Makanan Ringan">Makanan Ringan</option>
               <option value="Minuman Kemasan">Minuman Kemasan</option>
@@ -242,9 +243,9 @@ export function ProductForm({
           <div>
             <label
               htmlFor="prod-stock"
-              className="block text-xs font-semibold text-ceashyr-ink mb-1.5"
+              className="block text-xs font-medium text-ceashyr-ink mb-1.5"
             >
-              Stok Awal
+              Stok awal
             </label>
             <input
               id="prod-stock"
@@ -261,15 +262,15 @@ export function ProductForm({
                   }));
                 }
               }}
-              placeholder="Jumlah barang yang ada sekarang"
-              className={`w-full h-11 px-3.5 rounded-xl border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition ${
+              placeholder="Jumlah barang"
+              className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink placeholder:font-sans placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
                 formErrors.stock
                   ? "border-ceashyr-red bg-ceashyr-red-soft/50"
-                  : "border-ceashyr-border bg-ceashyr-field focus:border-ceashyr-orange"
+                  : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
               }`}
             />
             {formErrors.stock && (
-              <p className="mt-1 text-xs font-medium text-ceashyr-red">
+              <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
                 {formErrors.stock}
               </p>
             )}
@@ -278,9 +279,9 @@ export function ProductForm({
           <div>
             <label
               htmlFor="prod-min-stock"
-              className="block text-xs font-semibold text-ceashyr-ink mb-1.5"
+              className="block text-xs font-medium text-ceashyr-ink mb-1.5"
             >
-              Batas Stok Minimum
+              Batas stok minimum
             </label>
             <input
               id="prod-min-stock"
@@ -298,14 +299,14 @@ export function ProductForm({
                 }
               }}
               placeholder="5"
-              className={`w-full h-11 px-3.5 rounded-xl border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition ${
+              className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink placeholder:font-sans placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
                 formErrors.minStock
                   ? "border-ceashyr-red bg-ceashyr-red-soft/50"
-                  : "border-ceashyr-border bg-ceashyr-field focus:border-ceashyr-orange"
+                  : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
               }`}
             />
             {formErrors.minStock && (
-              <p className="mt-1 text-xs font-medium text-ceashyr-red">
+              <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
                 {formErrors.minStock}
               </p>
             )}
@@ -316,16 +317,16 @@ export function ProductForm({
           <button
             type="button"
             onClick={onCancel}
-            className="w-32 h-11 rounded-xl bg-white border border-ceashyr-border text-ceashyr-ink text-sm font-semibold hover:bg-ceashyr-field transition"
+            className="w-32 h-10 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-sm font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={isSaving}
-            className="flex-1 h-11 rounded-xl bg-ceashyr-orange text-white text-sm font-semibold hover:brightness-105 transition disabled:opacity-60"
+            className="flex-1 h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
           >
-            {isSaving ? "Menyimpan..." : "Simpan"}
+            {isSaving ? "Menyimpan..." : "Simpan produk"}
           </button>
         </div>
       </form>
@@ -333,11 +334,11 @@ export function ProductForm({
       {/* Panel Pratinjau Kartu Produk */}
       <SurfaceCard as="aside" className="lg:col-span-5 p-5 md:p-6 space-y-4">
         <div>
-          <h2 className="text-base font-bold text-ceashyr-ink">
-            Pratinjau Kartu Produk
+          <h2 className="text-base font-medium text-ceashyr-ink">
+            Pratinjau kartu produk
           </h2>
           <p className="text-xs text-ceashyr-muted mt-0.5">
-            Tampilan produk &amp; indikator stok setelah disimpan:
+            Tampilan produk dan indikator stok setelah disimpan:
           </p>
         </div>
 
@@ -345,18 +346,18 @@ export function ProductForm({
           product={previewProduct}
           badgeText={
             hasValidationError
-              ? "Error"
+              ? "Perlu cek"
               : isFormValidPreview && previewStockStatus === "low"
                 ? "Menipis"
                 : isFormValidPreview
-                  ? "Siap Simpan"
+                  ? "Siap"
                   : "Draft"
           }
           badgeVariant={
             hasValidationError
               ? "orange"
               : isFormValidPreview && previewStockStatus === "low"
-                ? "orange"
+                ? "amber"
                 : isFormValidPreview
                   ? "green"
                   : "muted"
@@ -365,29 +366,33 @@ export function ProductForm({
 
         {stock.trim() !== "" && previewStockStatus !== "ok" && (
           <StatusBanner variant="warning" className="text-xs py-2.5">
-            ⚠ Stok awal ({resolvedStock}) sudah mencapai/di bawah batas minimum (
-            {resolvedMinStock}) — produk akan langsung ditandai hampir habis.
+            <div className="flex items-start gap-2">
+              <AlertTriangleIcon className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>
+                Stok awal ({resolvedStock}) sudah mencapai/di bawah batas
+                minimum ({resolvedMinStock}) — produk akan ditandai hampir habis.
+              </span>
+            </div>
           </StatusBanner>
         )}
 
         <div
-          className={`rounded-xl p-3.5 border text-xs space-y-1 ${
+          className={`rounded-xl p-4 border text-xs space-y-1.5 ${
             hasValidationError
-              ? "bg-ceashyr-red-soft border-ceashyr-red text-ceashyr-red"
-              : "bg-ceashyr-field border-ceashyr-border text-ceashyr-muted"
+              ? "bg-ceashyr-red-soft border-ceashyr-red/30 text-ceashyr-red"
+              : "bg-ceashyr-field/70 border-ceashyr-border text-ceashyr-secondary"
           }`}
         >
           <p
-            className={`font-semibold ${
+            className={`font-medium ${
               hasValidationError ? "text-ceashyr-red" : "text-ceashyr-ink"
             }`}
           >
-            Ketentuan Validasi Form:
+            Ketentuan isian
           </p>
-          <p>• Nama produk wajib diisi (tidak boleh kosong)</p>
-          <p>• Harga jual wajib berupa angka positif (&gt; Rp 0)</p>
-          <p>• Stok awal minimal 1 unit</p>
-          <p>• Batas stok minimum wajib angka bulat ≥ 0</p>
+          <p>Nama produk wajib diisi (tidak boleh kosong)</p>
+          <p>Harga jual wajib berupa angka positif (&gt; Rp 0)</p>
+          <p>Stok awal minimal 1 unit dan batas minimum angka bulat (≥ 0)</p>
         </div>
       </SurfaceCard>
     </div>

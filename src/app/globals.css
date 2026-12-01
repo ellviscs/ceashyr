@@ -3,12 +3,14 @@
 @tailwind utilities;
 
 :root {
-  --font-inter: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --ceashyr-mint: #ebf4e8;
-  --ceashyr-cream: #fffdf9;
-  --ceashyr-forest: #465947;
-  --ceashyr-orange: #e86339;
-  --ceashyr-ink: #1f2024;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --ceashyr-mint: #f7f5f0;
+  --ceashyr-cream: #fdfbf7;
+  --ceashyr-forest: #3a4c3c;
+  --ceashyr-orange: #c84b24;
+  --ceashyr-ink: #1f1b16;
+  --ease-ceashyr: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html,
@@ -16,4 +18,30 @@ body {
   background-color: var(--ceashyr-mint);
   color: var(--ceashyr-ink);
   -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ceashyr-orange);
+  outline-offset: 2px;
+}
+
+@keyframes ceashyr-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-ceashyr-enter {
+  animation: ceashyr-enter 180ms var(--ease-ceashyr) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ceashyr-enter {
+    animation: none;
+  }
 }

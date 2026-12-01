@@ -27,13 +27,15 @@ export function KpiCard({
   valueClassName = "text-xl",
 }: KpiCardProps) {
   return (
-    <div className="rounded-[16px] bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
-      <p className="text-xs text-ceashyr-muted">{label}</p>
-      <p className={`font-bold mt-1 ${valueClassName} ${TONE_CLASSES[valueTone]}`}>
+    <div className="rounded-xl bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
+      <p className="text-xs font-medium text-ceashyr-muted">{label}</p>
+      <p
+        className={`font-mono tabular-nums tracking-tight font-bold mt-1 ${valueClassName} ${TONE_CLASSES[valueTone]}`}
+      >
         {value}
       </p>
       {subtitle && (
-        <p className="text-[11px] text-ceashyr-muted mt-1">{subtitle}</p>
+        <p className="text-xs text-ceashyr-muted mt-1">{subtitle}</p>
       )}
     </div>
   );
