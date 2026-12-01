@@ -1,40 +1,47 @@
 /**
- * Design tokens resmi diekstrak dari Figma page `⭐️ Templates (Copy)` (node 1331:4912).
- * Seluruh nilai warna, bayangan, dimensi tablet 1280×800, dan peta node Figma disimpan terpusat di sini.
+ * Design tokens Ceashyr (Warm Paper & Botanical Canteen Ramp, turunan Figma `1331:4912`).
+ * Seluruh nilai warna, bayangan, dimensi aplikasi, dan peta node Figma disimpan terpusat di sini.
  */
 export const COLORS = {
-  mint: "#EBF4E8",
-  cream: "#FFFDF9",
-  forest: "#465947",
-  forestSub: "#D6E3D9",
-  green: "#2D7A53",
-  greenSoft: "#E7F5EC",
-  orange: "#E86339",
-  peach: "#FDECE6",
-  amberBg: "#FFF6E5",
-  amberBorder: "#D9822B",
-  amberInk: "#8A5111",
-  ink: "#1F2024",
-  muted: "#71727A",
-  border: "#E3E5EA",
-  fieldBg: "#F9FAFB",
-  red: "#ED3241",
-  redSoft: "#FDECEC",
+  mint: "#F7F5F0",
+  sidebar: "#F2EFE9",
+  cream: "#FDFBF7",
+  forest: "#3A4C3C",
+  forestHover: "#314133",
+  forestSub: "#C8D6C9",
+  green: "#1E6F49",
+  greenSoft: "#EAF3ED",
+  orange: "#C84B24",
+  orangeHover: "#B03E1B",
+  peach: "#F9EAE4",
+  peachInk: "#9A3412",
+  amberBg: "#FBF3E4",
+  amberBorder: "rgba(133, 81, 20, 0.25)",
+  amberInk: "#855114",
+  ink: "#1F1B16",
+  secondary: "#575047",
+  muted: "#756D62",
+  border: "rgba(31, 27, 22, 0.09)",
+  borderStrong: "rgba(31, 27, 22, 0.18)",
+  fieldBg: "#EFECE4",
+  red: "#B92B27",
+  redSoft: "#FBECEB",
   white: "#FFFFFF",
 } as const;
 
 export const SHADOWS = {
-  card: "0 4px 14px rgba(20, 31, 23, 0.10)",
-  productBox: "0 4px 10px rgba(20, 31, 23, 0.16)",
+  card: "0 1px 2px rgba(31, 27, 22, 0.05)",
+  productBox: "0 2px 6px rgba(31, 27, 22, 0.08)",
+  float: "0 8px 24px rgba(31, 27, 22, 0.07)",
 } as const;
 
 export const LAYOUT_DIMENSIONS = {
   TABLET_WIDTH: 1280,
   TABLET_HEIGHT: 800,
-  SIDEBAR_WIDTH: 84,
-  AVATAR_SIZE: 44,
-  NAV_BUTTON_SIZE: 42,
-  PRODUCT_CARD_HEIGHT: 148,
+  SIDEBAR_WIDTH: 240,
+  AVATAR_SIZE: 36,
+  NAV_BUTTON_SIZE: 36,
+  PRODUCT_CARD_HEIGHT: 144,
   PRODUCT_GRID_COLS_TABLET: 3,
 } as const;
 

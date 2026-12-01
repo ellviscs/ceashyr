@@ -3,6 +3,11 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
+import {
+  ArrowRightIcon,
+  LockIcon,
+  PlusIcon,
+} from "@/components/layout/SidebarIcons";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { SEED_PRODUCTS } from "@/constants/seed-data";
 import { formatRupiah } from "@/lib/formatters";
@@ -14,9 +19,31 @@ import {
 } from "@/lib/storage/repository";
 import type { Product, SessionState } from "@/types";
 
+const QUICK_ACTIONS = [
+  {
+    href: "/produk",
+    title: "Tambah & kelola produk",
+    desc: "Atur harga jual dan stok awal barang kantin",
+  },
+  {
+    href: "/kasir",
+    title: "Catat penjualan kasir",
+    desc: "Buka tampilan kasir untuk transaksi langsung",
+  },
+  {
+    href: "/rekap-kertas",
+    title: "Rekap kertas OCR",
+    desc: "Konversi foto catatan kertas menjadi data digital",
+  },
+  {
+    href: "/laporan",
+    title: "Laporan penjualan",
+    desc: "Unduh rekap harian & mingguan ke himpunan",
+  },
+];
+
 /**
- * Halaman Beranda Ketua KWU (US-04 — Task H-03).
- * Referensi Figma: Frame `1331:5698` & guard akses terbatas `1331:5947`.
+ * Halaman Beranda Ketua KWU (US-04).
  */
 export default function KetuaDashboardPage() {
   const [session, setSession] = useState<SessionState | null>(null);
@@ -42,24 +69,31 @@ export default function KetuaDashboardPage() {
         role="pengelola"
         activeNav="kasir"
         email={session.email}
-        title="Akses Terbatas"
+        title="Akses terbatas"
       >
-        <div className="max-w-xl rounded-[20px] bg-ceashyr-cream border border-ceashyr-amber-border p-6 shadow-ceashyr-card space-y-4">
-          <div className="rounded-xl bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-4 py-3 text-sm font-medium">
-            Akses Terbatas: Halaman Beranda Ketua KWU hanya untuk Ketua KWU. Akun Pengelola/Kasir hanya memiliki akses Kasir, Rekap Kertas, dan Daftar Produk (Mode Lihat).
+        <div className="max-w-xl rounded-2xl bg-ceashyr-cream border border-ceashyr-amber-border p-6 shadow-ceashyr-card space-y-4">
+          <div className="rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-4 py-3 text-sm font-medium flex items-start gap-2.5">
+            <LockIcon className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>
+              Halaman Beranda Ketua KWU hanya tersedia untuk Ketua KWU. Akun
+              Pengelola memiliki akses Kasir, Rekap kertas, dan Daftar produk
+              (mode lihat).
+            </span>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
               href="/kasir"
-              className="px-4 py-2.5 rounded-xl bg-ceashyr-orange text-white text-xs font-semibold hover:brightness-105 transition"
+              className="h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-xs font-medium inline-flex items-center gap-1.5 hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
             >
-              Masuk ke Halaman Kasir →
+              <span>Buka halaman kasir</span>
+              <ArrowRightIcon className="w-3.5 h-3.5" />
             </Link>
             <Link
               href="/produk?mode=pengelola"
-              className="px-4 py-2.5 rounded-xl bg-white border border-ceashyr-border text-ceashyr-ink text-xs font-semibold hover:bg-ceashyr-field transition"
+              className="h-9 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-xs font-medium inline-flex items-center gap-1.5 hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
             >
-              Lihat Daftar Produk (Mode Pengelola) →
+              <span>Lihat daftar produk</span>
+              <ArrowRightIcon className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
@@ -73,47 +107,69 @@ export default function KetuaDashboardPage() {
       activeNav="beranda"
       email={session?.email}
       title="Beranda Ketua KWU"
+      subtitle="Ringkasan penjualan, katalog barang, dan jalan pintas operasional kantin"
     >
-      <div className="space-y-5">
-        {/* 4 Kartu KPI */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-          <div className="rounded-[16px] bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
-            <p className="text-xs text-ceashyr-muted">Total Penjualan</p>
-            <p className="text-xl font-bold text-ceashyr-ink mt-1">
+      <div className="space-y-6">
+        {/* 4 Kartu Metrik Seragam */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
+            <p className="text-[13px] text-ceashyr-muted">Total penjualan</p>
+            <p className="text-2xl md:text-[28px] font-medium font-mono tabular-nums text-ceashyr-ink mt-1 leading-tight">
               {formatRupiah(totalSales, true)}
             </p>
+            <p className="text-xs text-ceashyr-muted mt-1.5">
+              Akumulasi transaksi kasir
+            </p>
           </div>
-          <div className="rounded-[16px] bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
-            <p className="text-xs text-ceashyr-muted">Transaksi</p>
-            <p className="text-xl font-bold text-ceashyr-orange mt-1">
+
+          <div className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
+            <p className="text-[13px] text-ceashyr-muted">Nota transaksi</p>
+            <p className="text-2xl md:text-[28px] font-medium font-mono tabular-nums text-ceashyr-ink mt-1 leading-tight">
               {trxCount} Nota
             </p>
-          </div>
-          <div className="rounded-[16px] bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
-            <p className="text-xs text-ceashyr-muted">Katalog Produk</p>
-            <p className="text-xl font-bold text-ceashyr-green mt-1">
-              {products.length} Item
+            <p className="text-xs text-ceashyr-muted mt-1.5">
+              Tersimpan di perangkat
             </p>
           </div>
-          <div className="rounded-[16px] bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
-            <p className="text-xs text-ceashyr-muted">Rekap Kertas</p>
-            <p className="text-xl font-bold text-ceashyr-ink mt-1">
+
+          <div className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
+            <p className="text-[13px] text-ceashyr-muted">Katalog produk</p>
+            <p className="text-2xl md:text-[28px] font-medium font-mono tabular-nums text-ceashyr-ink mt-1 leading-tight">
+              {products.length} Item
+            </p>
+            <p className="text-xs text-ceashyr-muted mt-1.5">
+              Aktif dijual di kantin
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
+            <p className="text-[13px] text-ceashyr-muted">Rekap kertas OCR</p>
+            <p className="text-2xl md:text-[28px] font-medium font-mono tabular-nums text-ceashyr-ink mt-1 leading-tight">
               {reportCount} Laporan
+            </p>
+            <p className="text-xs text-ceashyr-muted mt-1.5">
+              Konversi digital tersimpan
             </p>
           </div>
         </div>
 
-        {/* Kartu Daftar Produk 3 Kolom */}
-        <section className="rounded-[20px] bg-ceashyr-cream border border-ceashyr-border p-5 md:p-6 shadow-ceashyr-card space-y-4">
+        {/* Kartu Daftar Produk */}
+        <section className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-5 md:p-6 shadow-ceashyr-card space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-ceashyr-ink">
-              Total Produk: {products.length} Produk
-            </h2>
+            <div>
+              <h2 className="text-base font-medium text-ceashyr-ink">
+                Katalog produk kantin
+              </h2>
+              <p className="text-xs text-ceashyr-muted mt-0.5">
+                Menampilkan {products.length} produk terdaftar
+              </p>
+            </div>
             <Link
               href="/produk?action=tambah"
-              className="px-4 py-2 rounded-xl bg-ceashyr-orange text-white text-xs font-semibold hover:brightness-105 transition"
+              className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-white text-xs font-medium inline-flex items-center gap-1.5 hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
             >
-              + Tambah Produk
+              <PlusIcon className="w-3.5 h-3.5" />
+              <span>Tambah produk</span>
             </Link>
           </div>
 
@@ -125,60 +181,23 @@ export default function KetuaDashboardPage() {
         </section>
 
         {/* Aksi Cepat Ketua KWU */}
-        <section className="rounded-[20px] bg-ceashyr-cream border border-ceashyr-border p-5 md:p-6 shadow-ceashyr-card space-y-3">
-          <h2 className="text-base font-bold text-ceashyr-ink">
-            Aksi Cepat Ketua KWU
-          </h2>
+        <section className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-5 md:p-6 shadow-ceashyr-card space-y-4">
+          <h2 className="text-base font-medium text-ceashyr-ink">Aksi cepat</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <Link
-              href="/produk"
-              className="rounded-xl bg-ceashyr-mint/70 border border-ceashyr-border p-4 hover:border-ceashyr-orange transition"
-            >
-              <p className="text-sm font-bold text-ceashyr-ink">
-                + Tambah &amp; Kelola Produk
-              </p>
-              <p className="text-xs text-ceashyr-muted mt-1">
-                Atur harga jual &amp; stok awal (US-01)
-              </p>
-            </Link>
-            <Link
-              href="/kasir"
-              className="rounded-xl bg-ceashyr-mint/70 border border-ceashyr-border p-4 hover:border-ceashyr-orange transition"
-            >
-              <p className="text-sm font-bold text-ceashyr-ink">
-                Pantau Riwayat Penjualan
-              </p>
-              <p className="text-xs text-ceashyr-muted mt-1">
-                Audit semua nota transaksi harian (US-05)
-              </p>
-            </Link>
-            <Link
-              href="/rekap-kertas"
-              className="rounded-xl bg-ceashyr-mint/70 border border-ceashyr-border p-4 hover:border-ceashyr-orange transition"
-            >
-              <p className="text-sm font-bold text-ceashyr-ink">
-                Rekap Kertas (OCR)
-              </p>
-              <p className="text-xs text-ceashyr-muted mt-1">
-                Konversi foto laporan ke digital (US-16)
-              </p>
-            </Link>
-            <Link
-              href="/laporan"
-              className="rounded-xl bg-ceashyr-peach/70 border border-ceashyr-orange/60 p-4 hover:border-ceashyr-orange transition"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-bold text-ceashyr-ink">
-                  Laporan Penjualan (PDF / CSV)
+            {QUICK_ACTIONS.map((action) => (
+              <Link
+                key={action.href}
+                href={action.href}
+                className="rounded-xl bg-ceashyr-field/60 border border-ceashyr-border p-4 flex flex-col justify-between gap-2 hover:border-ceashyr-border-strong hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
+              >
+                <p className="text-sm font-medium text-ceashyr-ink">
+                  {action.title}
                 </p>
-                <span className="shrink-0 px-2 py-0.5 rounded-full bg-ceashyr-orange text-white text-[10px] font-bold">
-                  BARU
-                </span>
-              </div>
-              <p className="text-xs text-ceashyr-amber-ink mt-1">
-                Unduh rekap harian &amp; mingguan ke himpunan (US-15)
-              </p>
-            </Link>
+                <p className="text-xs text-ceashyr-secondary leading-relaxed">
+                  {action.desc}
+                </p>
+              </Link>
+            ))}
           </div>
         </section>
       </div>

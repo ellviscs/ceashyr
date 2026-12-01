@@ -4,6 +4,19 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import {
+  AlertTriangleIcon,
+  ArrowRightIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  DownloadIcon,
+  FileTextIcon,
+  InfoIcon,
+  LockIcon,
+} from "@/components/layout/SidebarIcons";
+import {
   formatDateShortId,
   formatPercentId,
   formatRupiah,
@@ -32,111 +45,26 @@ import type {
 } from "@/types";
 
 function formatCompactChartAmount(amount: number): string {
-  if (amount <= 0) return "Rp0";
+  if (amount <= 0) return "Rp 0";
   if (amount >= 1_000_000) {
-    const jt = (amount / 1_000_000).toFixed(1).replace(".", ",").replace(/,0$/, "");
-    return `Rp${jt}jt`;
+    const jt = (amount / 1_000_000)
+      .toFixed(1)
+      .replace(".", ",")
+      .replace(/,0$/, "");
+    return `${jt}jt`;
   }
   if (amount >= 1000) {
-    const rb = (amount / 1000).toFixed(1).replace(".", ",").replace(/,0$/, "");
-    return `Rp${rb}k`;
+    const rb = (amount / 1000)
+      .toFixed(1)
+      .replace(".", ",")
+      .replace(/,0$/, "");
+    return `${rb}rb`;
   }
-  return `Rp${amount}`;
-}
-
-interface DownloadActionButtonsProps {
-  isEmpty: boolean;
-  periodType: ReportPeriodType;
-  isExportingPdf: boolean;
-  onDownloadCsv: () => void;
-  onDownloadPdf: () => void;
-  variant?: "header" | "panel";
-}
-
-function DownloadActionButtons({
-  isEmpty,
-  periodType,
-  isExportingPdf,
-  onDownloadCsv,
-  onDownloadPdf,
-  variant = "header",
-}: DownloadActionButtonsProps) {
-  const pdfLabel = isExportingPdf
-    ? "Menyiapkan PDF..."
-    : isEmpty
-      ? "Unduh Laporan Nihil (PDF)"
-      : variant === "panel" && periodType === "weekly"
-        ? "Unduh PDF Mingguan"
-        : variant === "panel"
-          ? "Unduh PDF Resmi"
-          : "Unduh Laporan PDF";
-
-  const csvLabel = isEmpty ? "Unduh CSV Nihil" : "Unduh CSV / Excel";
-
-  const containerClass =
-    variant === "panel"
-      ? "grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-ceashyr-border"
-      : "flex flex-wrap items-center gap-2";
-
-  return (
-    <div className={containerClass}>
-      <button
-        type="button"
-        onClick={onDownloadCsv}
-        className={`inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-white border border-ceashyr-border text-ceashyr-ink text-xs font-semibold hover:bg-ceashyr-field transition ${
-          variant === "panel" ? "order-2" : ""
-        }`}
-      >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 20 20"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M3.333 13.333V15.833C3.333 16.293 3.706 16.667 4.167 16.667H15.833C16.293 16.667 16.667 16.293 16.667 15.833V13.333M10 3.333V12.5M10 12.5L6.667 9.167M10 12.5L13.333 9.167"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <span>{csvLabel}</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={onDownloadPdf}
-        disabled={isExportingPdf}
-        className={`inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-ceashyr-orange text-white text-xs font-semibold hover:brightness-105 transition disabled:opacity-60 ${
-          variant === "panel" ? "order-1" : ""
-        }`}
-      >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 20 20"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M3.333 13.333V15.833C3.333 16.293 3.706 16.667 4.167 16.667H15.833C16.293 16.667 16.667 16.293 16.667 15.833V13.333M10 3.333V12.5M10 12.5L6.667 9.167M10 12.5L13.333 9.167"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <span>{pdfLabel}</span>
-      </button>
-    </div>
-  );
+  return String(amount);
 }
 
 /**
  * Halaman Laporan Penjualan Harian & Mingguan untuk Ketua KWU (US-15).
- * Mengambil dan merekap data transaksi dari localStorage serta menyediakan ekspor PDF A4 & CSV/Excel offline-first.
  */
 export default function LaporanPenjualanPage() {
   const [todayKey] = useState<string>(() => toLocalDateKey(new Date()));
@@ -212,15 +140,13 @@ export default function LaporanPenjualanPage() {
       const fileName = downloadSalesReportCsv(report);
       setDownloadBanner({
         fileName,
-        summary: `${report.totalTransactions} Nota • ${formatRupiah(
+        summary: `${report.totalTransactions} nota · ${formatRupiah(
           report.totalRevenue,
           true
         )}`,
       });
     } catch {
-      setExportError(
-        "Gagal mengekspor file CSV. Silakan coba kembali pada browser Anda."
-      );
+      setExportError("Gagal mengekspor file CSV. Silakan coba kembali.");
     }
   };
 
@@ -231,47 +157,49 @@ export default function LaporanPenjualanPage() {
       const fileName = await downloadSalesReportPdf(report);
       setDownloadBanner({
         fileName,
-        summary: `${report.totalTransactions} Nota • ${formatRupiah(
+        summary: `${report.totalTransactions} nota · ${formatRupiah(
           report.totalRevenue,
           true
         )}`,
       });
     } catch {
-      setExportError(
-        "Gagal membuat dokumen PDF laporan. Silakan coba kembali."
-      );
+      setExportError("Gagal membuat dokumen PDF laporan. Silakan coba kembali.");
     } finally {
       setIsExportingPdf(false);
     }
   };
 
-  // Guard pembagian peran: hanya Ketua KWU yang dapat mengakses laporan
   if (session?.role === "pengelola") {
     return (
       <AppShell
         role="pengelola"
         activeNav="kasir"
         email={session.email}
-        title="Akses Terbatas"
+        title="Akses terbatas"
       >
-        <div className="max-w-xl rounded-[20px] bg-ceashyr-cream border border-ceashyr-amber-border p-6 shadow-ceashyr-card space-y-4">
-          <div className="rounded-xl bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-4 py-3 text-sm font-medium">
-            Akses Terbatas: Halaman Laporan Penjualan hanya untuk Ketua KWU.
-            Akun Pengelola/Kasir hanya memiliki akses Kasir, Rekap Kertas, dan
-            Daftar Produk (Mode Lihat).
+        <div className="max-w-xl rounded-2xl bg-ceashyr-cream border border-ceashyr-amber-border p-6 shadow-ceashyr-card space-y-4">
+          <div className="rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-4 py-3 text-sm font-medium flex items-start gap-2.5">
+            <LockIcon className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>
+              Halaman Laporan Penjualan hanya tersedia untuk Ketua KWU. Akun
+              Pengelola memiliki akses Kasir, Rekap kertas, dan Daftar produk
+              (mode lihat).
+            </span>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
               href="/kasir"
-              className="px-4 py-2.5 rounded-xl bg-ceashyr-orange text-white text-xs font-semibold hover:brightness-105 transition"
+              className="h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-xs font-medium inline-flex items-center gap-1.5 hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
             >
-              Kembali ke Halaman Kasir →
+              <span>Kembali ke kasir</span>
+              <ArrowRightIcon className="w-3.5 h-3.5" />
             </Link>
             <Link
               href="/rekap-kertas"
-              className="px-4 py-2.5 rounded-xl bg-white border border-ceashyr-border text-ceashyr-ink text-xs font-semibold hover:bg-ceashyr-field transition"
+              className="h-9 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-xs font-medium inline-flex items-center gap-1.5 hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
             >
-              Masuk ke Rekap Kertas →
+              <span>Buka rekap kertas</span>
+              <ArrowRightIcon className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
@@ -284,49 +212,62 @@ export default function LaporanPenjualanPage() {
     ...report.dailyBuckets.map((day) => day.totalAmount)
   );
 
-  const periodPillLabel = report.isEmpty
-    ? `Periode: Nihil • ${report.shortPeriodLabel}`
-    : report.periodType === "daily"
-      ? `Periode: Harian • ${report.shortPeriodLabel}`
-      : `Periode: ${report.shortPeriodLabel}`;
+  const csvButtonLabel = report.isEmpty ? "Unduh CSV nihil" : "Unduh CSV";
+  const pdfButtonLabel = isExportingPdf
+    ? "Menyiapkan PDF"
+    : report.isEmpty
+      ? "Unduh PDF nihil"
+      : "Unduh PDF";
 
   return (
     <AppShell
       role="ketua_kwu"
       activeNav="laporan"
       email={session?.email}
-      title="Laporan Penjualan"
-      subtitle="Rekap transaksi harian & mingguan Kantin KWU HIMATEKPAL ITS untuk pelaporan ke himpunan"
+      title="Laporan penjualan"
+      subtitle="Rekap transaksi harian dan mingguan Kantin KWU HIMATEKPAL ITS untuk pelaporan ke himpunan"
       headerRightSlot={
-        <DownloadActionButtons
-          isEmpty={report.isEmpty}
-          periodType={periodType}
-          isExportingPdf={isExportingPdf}
-          onDownloadCsv={handleDownloadCsv}
-          onDownloadPdf={handleDownloadPdf}
-          variant="header"
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadCsv}
+            className="h-9 px-3.5 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5"
+          >
+            <DownloadIcon className="w-3.5 h-3.5" />
+            <span>{csvButtonLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={isExportingPdf}
+            className="h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5 disabled:opacity-60"
+          >
+            <DownloadIcon className="w-3.5 h-3.5" />
+            <span>{pdfButtonLabel}</span>
+          </button>
+        </div>
       }
     >
-      <div className="space-y-4">
-        {/* Filter Pemilihan Rentang Waktu & Sumber Data */}
+      <div className="space-y-5">
+        {/* Bilah Filter Rentang Waktu */}
         <section
           aria-label="Filter periode laporan"
-          className="rounded-[20px] bg-ceashyr-cream border border-ceashyr-border p-3.5 md:px-4 md:py-3 shadow-ceashyr-card flex flex-wrap items-center justify-between gap-3"
+          className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card flex flex-wrap items-center justify-between gap-3"
         >
-          <div className="flex flex-wrap items-center gap-2.5 md:gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Toggle Harian vs Mingguan */}
             <div
               role="group"
               aria-label="Pilih tipe periode"
-              className="inline-flex rounded-xl bg-ceashyr-field border border-ceashyr-border p-1 gap-1"
+              className="inline-flex rounded-lg bg-ceashyr-field border border-ceashyr-border p-1 gap-1"
             >
               <button
                 type="button"
                 onClick={() => handlePeriodTypeChange("daily")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                className={`h-7 px-3 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
                   periodType === "daily"
-                    ? "bg-ceashyr-orange text-white"
+                    ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
                     : "text-ceashyr-muted hover:text-ceashyr-ink"
                 }`}
               >
@@ -335,9 +276,9 @@ export default function LaporanPenjualanPage() {
               <button
                 type="button"
                 onClick={() => handlePeriodTypeChange("weekly")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                className={`h-7 px-3 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
                   periodType === "weekly"
-                    ? "bg-ceashyr-orange text-white"
+                    ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
                     : "text-ceashyr-muted hover:text-ceashyr-ink"
                 }`}
               >
@@ -345,7 +286,7 @@ export default function LaporanPenjualanPage() {
               </button>
             </div>
 
-            {/* Pemilih Tanggal / Minggu */}
+            {/* Pemilih Tanggal Tunggal-Ikon */}
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
@@ -355,35 +296,18 @@ export default function LaporanPenjualanPage() {
                     ? "Hari sebelumnya"
                     : "Minggu sebelumnya"
                 }
-                className="w-8 h-8 rounded-lg bg-white border border-ceashyr-border text-ceashyr-ink font-bold text-sm flex items-center justify-center hover:bg-ceashyr-field transition"
+                className="w-9 h-9 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-secondary hover:text-ceashyr-ink hover:bg-ceashyr-field flex items-center justify-center transition-colors duration-150 ease-ceashyr"
               >
-                ‹
+                <ChevronLeftIcon className="w-4 h-4" />
               </button>
 
-              <label className="relative inline-flex items-center gap-2 h-8 px-2.5 rounded-lg bg-ceashyr-field border border-ceashyr-border text-xs font-semibold text-ceashyr-ink">
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="3"
-                    y="4"
-                    width="14"
-                    height="13"
-                    rx="2"
-                    stroke="#465947"
-                    strokeWidth="1.6"
-                  />
-                  <path
-                    d="M3 8H17M7 2V5M13 2V5"
-                    stroke="#465947"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
+              <label className="relative h-9 px-3 rounded-lg bg-ceashyr-field border border-ceashyr-border text-xs font-medium text-ceashyr-ink inline-flex items-center gap-2 cursor-pointer hover:border-ceashyr-border-strong transition-colors duration-150 ease-ceashyr">
+                <CalendarIcon className="w-4 h-4 text-ceashyr-muted shrink-0" />
+                <span className="whitespace-nowrap">
+                  {periodType === "daily"
+                    ? report.periodTitle
+                    : report.shortPeriodLabel}
+                </span>
                 <input
                   type="date"
                   value={anchorDateKey}
@@ -395,7 +319,7 @@ export default function LaporanPenjualanPage() {
                       setExportError(null);
                     }
                   }}
-                  className="bg-transparent text-xs font-semibold text-ceashyr-ink focus:outline-none cursor-pointer"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />
               </label>
 
@@ -407,9 +331,9 @@ export default function LaporanPenjualanPage() {
                     ? "Hari berikutnya"
                     : "Minggu berikutnya"
                 }
-                className="w-8 h-8 rounded-lg bg-white border border-ceashyr-border text-ceashyr-ink font-bold text-sm flex items-center justify-center hover:bg-ceashyr-field transition"
+                className="w-9 h-9 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-secondary hover:text-ceashyr-ink hover:bg-ceashyr-field flex items-center justify-center transition-colors duration-150 ease-ceashyr"
               >
-                ›
+                <ChevronRightIcon className="w-4 h-4" />
               </button>
 
               <button
@@ -419,47 +343,32 @@ export default function LaporanPenjualanPage() {
                   setDownloadBanner(null);
                   setExportError(null);
                 }}
-                className="h-8 px-3 rounded-full bg-ceashyr-peach border border-ceashyr-orange/40 text-ceashyr-orange text-[11px] font-semibold hover:bg-ceashyr-peach/80 transition whitespace-nowrap"
+                className="h-9 px-3 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-xs font-medium text-ceashyr-secondary hover:text-ceashyr-ink hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr whitespace-nowrap"
               >
-                {periodType === "daily" ? "Hari Ini" : "Minggu Ini"}
+                {periodType === "daily" ? "Hari ini" : "Minggu ini"}
               </button>
             </div>
 
             {/* Sumber Data */}
-            <div className="flex flex-wrap items-center gap-3 md:pl-3 md:border-l md:border-ceashyr-border text-xs font-medium text-ceashyr-ink">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 rounded bg-ceashyr-green text-white text-[10px] font-bold inline-flex items-center justify-center">
-                  ✓
-                </span>
-                Transaksi Kasir (POS)
+            <label className="inline-flex items-center gap-2 text-xs text-ceashyr-secondary md:pl-3 md:border-l md:border-ceashyr-border cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includeOcrReports}
+                onChange={(e) => {
+                  setIncludeOcrReports(e.target.checked);
+                  setDownloadBanner(null);
+                }}
+                className="w-4 h-4 accent-ceashyr-forest rounded"
+              />
+              <span>
+                Gabungkan rekap OCR
+                {savedOcrCount > 0 ? ` (${savedOcrCount})` : ""}
               </span>
-
-              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={includeOcrReports}
-                  onChange={(e) => {
-                    setIncludeOcrReports(e.target.checked);
-                    setDownloadBanner(null);
-                  }}
-                  className="w-3.5 h-3.5 accent-ceashyr-green rounded"
-                />
-                <span>
-                  Gabungkan Rekap OCR
-                  {savedOcrCount > 0 ? ` (${savedOcrCount})` : ""}
-                </span>
-              </label>
-            </div>
+            </label>
           </div>
 
-          <span
-            className={`px-3 py-1 rounded-full border text-[11px] font-bold whitespace-nowrap ${
-              report.isEmpty
-                ? "bg-ceashyr-amber-bg border-ceashyr-amber-border text-ceashyr-amber-ink"
-                : "bg-ceashyr-green-soft border-ceashyr-green/40 text-ceashyr-green"
-            }`}
-          >
-            {periodPillLabel}
+          <span className="font-mono text-xs text-ceashyr-muted whitespace-nowrap">
+            {report.reportId}
           </span>
         </section>
 
@@ -467,25 +376,23 @@ export default function LaporanPenjualanPage() {
         {downloadBanner && (
           <div
             role="status"
-            className="rounded-xl bg-ceashyr-green-soft border border-ceashyr-green text-ceashyr-green px-4 py-2.5 text-xs md:text-sm font-medium flex flex-wrap items-center justify-between gap-2"
+            className="rounded-lg bg-ceashyr-green-soft border border-ceashyr-green/30 text-ceashyr-green px-4 py-3 text-xs md:text-sm font-medium flex flex-wrap items-center justify-between gap-2"
           >
-            <span>
-              ✓ File <strong>{downloadBanner.fileName}</strong> berhasil diunduh
-              ke perangkat Anda ({downloadBanner.summary}).
-            </span>
-            <div className="flex items-center gap-3">
-              <span className="text-[11px] font-bold">
-                Tersimpan di perangkat
+            <span className="inline-flex items-center gap-2">
+              <CheckIcon className="w-4 h-4 shrink-0" />
+              <span>
+                File <span className="font-mono">{downloadBanner.fileName}</span>{" "}
+                diunduh ({downloadBanner.summary}).
               </span>
-              <button
-                type="button"
-                onClick={() => setDownloadBanner(null)}
-                aria-label="Tutup notifikasi unduh"
-                className="text-xs font-bold hover:opacity-75"
-              >
-                ✕
-              </button>
-            </div>
+            </span>
+            <button
+              type="button"
+              onClick={() => setDownloadBanner(null)}
+              aria-label="Tutup notifikasi unduh"
+              className="text-ceashyr-green hover:opacity-75 p-1"
+            >
+              <CloseIcon className="w-4 h-4" />
+            </button>
           </div>
         )}
 
@@ -493,9 +400,10 @@ export default function LaporanPenjualanPage() {
         {exportError && (
           <div
             role="alert"
-            className="rounded-xl bg-ceashyr-red-soft border border-ceashyr-red text-ceashyr-red px-4 py-2.5 text-xs font-medium"
+            className="rounded-lg bg-ceashyr-red-soft border border-ceashyr-red/30 text-ceashyr-red px-4 py-3 text-xs font-medium flex items-center gap-2"
           >
-            {exportError}
+            <AlertTriangleIcon className="w-4 h-4 shrink-0" />
+            <span>{exportError}</span>
           </div>
         )}
 
@@ -503,85 +411,76 @@ export default function LaporanPenjualanPage() {
         {report.isEmpty && (
           <div
             role="status"
-            className="rounded-xl bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-4 py-3 text-xs md:text-sm font-medium flex flex-wrap items-center justify-between gap-2"
+            className="rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-4 py-3 text-xs md:text-sm font-medium flex items-center gap-2.5"
           >
+            <InfoIcon className="w-4 h-4 shrink-0" />
             <span>
-              ℹ Belum ada transaksi penjualan pada{" "}
-              <strong>{report.periodTitle}</strong>. Anda tetap dapat mengunduh{" "}
-              <strong>Laporan Nihil (Rp 0)</strong> untuk kelengkapan arsip
-              himpunan.
+              Belum ada transaksi pada{" "}
+              <span className="font-semibold">{report.periodTitle}</span>. Anda
+              tetap dapat mengunduh Laporan Nihil (Rp 0) untuk arsip himpunan.
             </span>
-            {hasOutOfRangeActivity && latestActivityDateKey && (
-              <button
-                type="button"
-                onClick={() => {
-                  setAnchorDateKey(latestActivityDateKey);
-                  setDownloadBanner(null);
-                }}
-                className="px-3 py-1 rounded-lg bg-white border border-ceashyr-amber-border text-ceashyr-amber-ink text-xs font-semibold hover:bg-ceashyr-cream transition whitespace-nowrap"
-              >
-                Lihat Data Terakhir (
-                {formatDateShortId(parseLocalDateKey(latestActivityDateKey))})
-              </button>
-            )}
           </div>
         )}
 
-        {/* 4 Kartu KPI Ringkasan */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-          <div className="rounded-[16px] bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
-            <p className="text-xs text-ceashyr-muted">Total Pendapatan</p>
-            <p className="text-xl font-bold text-ceashyr-ink mt-1">
+        {/* 4 Kartu Metrik Ringkasan */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
+            <p className="text-[13px] text-ceashyr-muted">Total pendapatan</p>
+            <p className="text-2xl md:text-[28px] font-medium font-mono tabular-nums text-ceashyr-ink mt-1 leading-tight">
               {formatRupiah(report.totalRevenue, true)}
             </p>
-            <p className="text-[11px] text-ceashyr-muted mt-1">
+            <p className="text-xs text-ceashyr-muted mt-1.5">
               {report.isEmpty
                 ? "Belum ada pemasukan"
                 : periodType === "weekly"
-                  ? `${report.activeDaysCount} hari aktif • ${formatRupiah(
+                  ? `${report.activeDaysCount} hari aktif · ${formatRupiah(
                       report.averagePerActiveDay,
                       true
                     )} / hari`
-                  : `Rata-rata ${formatRupiah(report.averagePerTransaction, true)} / nota`}
+                  : `Rata-rata ${formatRupiah(
+                      report.averagePerTransaction,
+                      true
+                    )} / nota`}
             </p>
           </div>
 
-          <div className="rounded-[16px] bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
-            <p className="text-xs text-ceashyr-muted">Jumlah Transaksi</p>
-            <p className="text-xl font-bold text-ceashyr-orange mt-1">
+          <div className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
+            <p className="text-[13px] text-ceashyr-muted">Jumlah transaksi</p>
+            <p className="text-2xl md:text-[28px] font-medium font-mono tabular-nums text-ceashyr-ink mt-1 leading-tight">
               {report.totalTransactions} Nota
             </p>
-            <p className="text-[11px] text-ceashyr-muted mt-1">
+            <p className="text-xs text-ceashyr-muted mt-1.5">
               {report.isEmpty
                 ? "Tidak ada transaksi tercatat"
-                : `Rata-rata ${formatRupiah(report.averagePerTransaction, true)} / nota`}
+                : `Rata-rata ${formatRupiah(
+                    report.averagePerTransaction,
+                    true
+                  )} / nota`}
             </p>
           </div>
 
-          <div className="rounded-[16px] bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
-            <p className="text-xs text-ceashyr-muted">Total Item Terjual</p>
-            <p className="text-xl font-bold text-ceashyr-green mt-1">
+          <div className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
+            <p className="text-[13px] text-ceashyr-muted">Total item terjual</p>
+            <p className="text-2xl md:text-[28px] font-medium font-mono tabular-nums text-ceashyr-ink mt-1 leading-tight">
               {report.totalItemsSold} pcs
             </p>
-            <p className="text-[11px] text-ceashyr-muted mt-1">
+            <p className="text-xs text-ceashyr-muted mt-1.5">
               {report.productRecap.length} jenis produk terjual
             </p>
           </div>
 
-          <div className="rounded-[16px] bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
-            <p className="text-xs text-ceashyr-muted">
-              {periodType === "weekly"
-                ? "Hari Penjualan Tertinggi"
-                : "Produk Terlaris"}
+          <div className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-4 shadow-ceashyr-card">
+            <p className="text-[13px] text-ceashyr-muted">
+              {periodType === "weekly" ? "Hari tertinggi" : "Produk terlaris"}
             </p>
             {periodType === "weekly" ? (
               <>
-                <p className="text-base md:text-lg font-bold text-ceashyr-ink mt-1 truncate">
+                <p className="text-lg md:text-xl font-medium text-ceashyr-ink mt-1.5 truncate">
                   {report.peakDay ? report.peakDay.fullDateLabel : "—"}
                 </p>
-                <p className="text-[11px] text-ceashyr-muted mt-1">
+                <p className="font-mono tabular-nums text-xs text-ceashyr-muted mt-1.5">
                   {report.peakDay
-                    ? `${formatRupiah(report.peakDay.totalAmount, true)} • ${
+                    ? `${formatRupiah(report.peakDay.totalAmount, true)} · ${
                         report.peakDay.transactionCount
                       } nota`
                     : "Belum ada data"}
@@ -589,12 +488,12 @@ export default function LaporanPenjualanPage() {
               </>
             ) : (
               <>
-                <p className="text-base md:text-lg font-bold text-ceashyr-ink mt-1 truncate">
+                <p className="text-lg md:text-xl font-medium text-ceashyr-ink mt-1.5 truncate">
                   {report.topProduct ? report.topProduct.productName : "—"}
                 </p>
-                <p className="text-[11px] text-ceashyr-muted mt-1">
+                <p className="font-mono tabular-nums text-xs text-ceashyr-muted mt-1.5">
                   {report.topProduct
-                    ? `${report.topProduct.qtySold} pcs • ${formatRupiah(
+                    ? `${report.topProduct.qtySold} pcs · ${formatRupiah(
                         report.topProduct.subtotal,
                         true
                       )}`
@@ -605,109 +504,107 @@ export default function LaporanPenjualanPage() {
           </div>
         </div>
 
-        {/* Grid Utama 2 Kolom (7/5 di desktop, bertumpuk di mobile) */}
+        {/* Grid Utama 2 Kolom (8/4 di desktop agar chart utama lebih dominan) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Kolom Kiri: Rincian Transaksi atau Tren Mingguan */}
-          <section className="lg:col-span-7 rounded-[20px] bg-ceashyr-cream border border-ceashyr-border p-5 md:p-6 shadow-ceashyr-card space-y-4">
+          {/* Kolom Kiri */}
+          <section className="lg:col-span-8 rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-5 md:p-6 shadow-ceashyr-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-ceashyr-ink">
+              <h2 className="text-base font-medium text-ceashyr-ink">
                 {periodType === "weekly"
-                  ? "Tren & Rekap Penjualan Mingguan"
-                  : `Rincian Transaksi Harian — ${report.totalTransactions} Nota`}
+                  ? "Tren & rekap penjualan mingguan"
+                  : `Rincian transaksi harian (${report.totalTransactions} nota)`}
               </h2>
 
               {periodType === "weekly" && !report.isEmpty ? (
-                <div className="inline-flex rounded-xl bg-ceashyr-field border border-ceashyr-border p-1 gap-1">
+                <div className="inline-flex rounded-lg bg-ceashyr-field border border-ceashyr-border p-1 gap-1">
                   <button
                     type="button"
                     onClick={() => setWeeklyTab("daily_recap")}
-                    className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition ${
+                    className={`h-7 px-3 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
                       weeklyTab === "daily_recap"
-                        ? "bg-ceashyr-orange text-white"
+                        ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
                         : "text-ceashyr-muted hover:text-ceashyr-ink"
                     }`}
                   >
-                    Rekap per Hari
+                    Rekap per hari
                   </button>
                   <button
                     type="button"
                     onClick={() => setWeeklyTab("transactions")}
-                    className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition ${
+                    className={`h-7 px-3 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
                       weeklyTab === "transactions"
-                        ? "bg-ceashyr-orange text-white"
+                        ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
                         : "text-ceashyr-muted hover:text-ceashyr-ink"
                     }`}
                   >
-                    Daftar {report.totalTransactions} Nota
+                    Daftar {report.totalTransactions} nota
                   </button>
                 </div>
               ) : (
-                <span className="px-3 py-1 rounded-full bg-ceashyr-field border border-ceashyr-border text-[11px] font-semibold text-ceashyr-muted">
+                <span className="font-mono text-xs text-ceashyr-muted">
                   {report.shortPeriodLabel}
                 </span>
               )}
             </div>
 
             {report.isEmpty ? (
-              <div className="rounded-2xl border border-dashed border-ceashyr-border bg-ceashyr-field p-7 md:p-10 text-center space-y-3">
-                <div className="w-12 h-12 mx-auto rounded-2xl bg-ceashyr-amber-bg border border-ceashyr-amber-border flex items-center justify-center">
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M14 2H6C5.47 2 4.961 2.211 4.586 2.586C4.211 2.961 4 3.47 4 4V20C4 20.53 4.211 21.039 4.586 21.414C4.961 21.789 5.47 22 6 22H18C18.53 22 19.039 21.789 19.414 21.414C19.789 21.039 20 20.53 20 20V8L14 2Z"
-                      stroke="#8A5111"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M14 2V8H20M9 14H15M9 18H13"
-                      stroke="#8A5111"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
+              <div className="rounded-xl border border-dashed border-ceashyr-border-strong bg-ceashyr-field/50 p-8 md:p-10 text-center space-y-3">
+                <div className="w-12 h-12 mx-auto rounded-xl bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink flex items-center justify-center">
+                  <FileTextIcon className="w-5 h-5" />
                 </div>
 
-                <h3 className="text-sm md:text-base font-bold text-ceashyr-ink">
-                  Belum Ada Transaksi pada Periode Ini
+                <h3 className="text-base font-medium text-ceashyr-ink">
+                  Belum ada transaksi pada periode ini
                 </h3>
-                <p className="text-xs text-ceashyr-muted max-w-md mx-auto leading-relaxed">
+                <p className="text-xs text-ceashyr-secondary max-w-md mx-auto leading-relaxed">
                   Tidak ditemukan catatan penjualan pada{" "}
-                  <strong>{report.periodTitle}</strong>. Pilih tanggal lain,
-                  beralih ke periode mingguan, atau unduh Laporan Nihil untuk
-                  arsip KWU.
+                  <span className="font-medium text-ceashyr-ink">
+                    {report.periodTitle}
+                  </span>
+                  . Pilih tanggal lain, lihat periode mingguan, atau unduh
+                  Laporan Nihil.
                 </p>
 
-                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                  <Link
-                    href="/kasir"
-                    className="px-4 py-2 rounded-xl bg-ceashyr-orange text-white text-xs font-semibold hover:brightness-105 transition"
-                  >
-                    Buka Halaman Kasir →
-                  </Link>
-                  {periodType === "daily" && (
-                    <button
-                      type="button"
-                      onClick={() => handlePeriodTypeChange("weekly")}
-                      className="px-4 py-2 rounded-xl bg-white border border-ceashyr-border text-ceashyr-ink text-xs font-semibold hover:bg-ceashyr-cream transition"
-                    >
-                      Lihat Periode Mingguan
-                    </button>
-                  )}
-                  {hasOutOfRangeActivity && latestActivityDateKey && (
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                  {hasOutOfRangeActivity && latestActivityDateKey ? (
                     <button
                       type="button"
                       onClick={() => setAnchorDateKey(latestActivityDateKey)}
-                      className="px-4 py-2 rounded-xl bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink text-xs font-semibold hover:brightness-95 transition"
+                      className="h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
                     >
-                      Buka Tanggal Data Terakhir
+                      Buka data terakhir (
+                      {formatDateShortId(
+                        parseLocalDateKey(latestActivityDateKey)
+                      )}
+                      )
                     </button>
+                  ) : (
+                    <Link
+                      href="/kasir"
+                      className="h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-xs font-medium inline-flex items-center gap-1.5 hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+                    >
+                      <span>Buka halaman kasir</span>
+                      <ArrowRightIcon className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
+
+                  {periodType === "daily" ? (
+                    <button
+                      type="button"
+                      onClick={() => handlePeriodTypeChange("weekly")}
+                      className="h-9 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
+                    >
+                      Lihat periode mingguan
+                    </button>
+                  ) : (
+                    hasOutOfRangeActivity && (
+                      <Link
+                        href="/kasir"
+                        className="h-9 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-xs font-medium inline-flex items-center hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
+                      >
+                        Buka kasir
+                      </Link>
+                    )
                   )}
                 </div>
               </div>
@@ -715,46 +612,57 @@ export default function LaporanPenjualanPage() {
               <>
                 {/* Grafik Batang 7 Hari pada Mode Mingguan */}
                 {periodType === "weekly" && (
-                  <div className="rounded-2xl bg-ceashyr-field border border-ceashyr-border p-4">
-                    <div className="grid grid-cols-7 gap-2 h-28 items-end pt-4">
+                  <div className="rounded-xl bg-ceashyr-field/60 border border-ceashyr-border p-4 relative">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-4 top-8 bottom-9 flex flex-col justify-between"
+                    >
+                      <div className="border-b border-dashed border-ceashyr-border" />
+                      <div className="border-b border-dashed border-ceashyr-border" />
+                      <div className="border-b border-ceashyr-border" />
+                    </div>
+
+                    <div className="relative z-10 grid grid-cols-7 gap-2 h-40 items-end pt-4">
                       {report.dailyBuckets.map((day) => {
                         const heightPx =
                           day.totalAmount > 0
                             ? Math.max(
-                                10,
-                                Math.round((day.totalAmount / maxBucketAmount) * 64)
+                                12,
+                                Math.round(
+                                  (day.totalAmount / maxBucketAmount) * 96
+                                )
                               )
                             : 4;
                         return (
                           <div
                             key={day.dateKey}
-                            className="flex flex-col items-center justify-end h-full gap-1"
+                            className="flex flex-col items-center justify-end h-full gap-1.5"
                           >
                             <span
-                              className={`text-[10px] font-bold ${
+                              className={`font-mono tabular-nums text-[11px] ${
                                 day.isPeak
-                                  ? "text-ceashyr-orange"
+                                  ? "font-medium text-ceashyr-orange"
                                   : day.totalAmount > 0
-                                    ? "text-ceashyr-ink"
-                                    : "text-ceashyr-muted font-medium"
+                                    ? "text-ceashyr-secondary"
+                                    : "text-ceashyr-muted"
                               }`}
                             >
                               {formatCompactChartAmount(day.totalAmount)}
                             </span>
                             <div
                               style={{ height: `${heightPx}px` }}
-                              className={`w-6 sm:w-7 rounded-t-md rounded-b-sm transition-all ${
+                              className={`w-7 sm:w-8 rounded-t-md rounded-b-sm transition-[background-color] duration-150 ease-ceashyr ${
                                 day.totalAmount === 0
-                                  ? "bg-ceashyr-border"
+                                  ? "bg-ceashyr-border-strong"
                                   : day.isPeak
                                     ? "bg-ceashyr-orange"
-                                    : "bg-ceashyr-forest"
+                                    : "bg-ceashyr-forest/85"
                               }`}
                             />
                             <span
-                              className={`text-[11px] font-semibold ${
+                              className={`text-xs ${
                                 day.isPeak
-                                  ? "text-ceashyr-orange"
+                                  ? "font-medium text-ceashyr-orange"
                                   : "text-ceashyr-muted"
                               }`}
                             >
@@ -767,23 +675,22 @@ export default function LaporanPenjualanPage() {
                   </div>
                 )}
 
-                {/* Tabel Rekap Harian (Mingguan Tab 1) atau Daftar Nota Transaksi */}
                 {periodType === "weekly" && weeklyTab === "daily_recap" ? (
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-xs">
                       <thead>
                         <tr className="bg-ceashyr-field border-y border-ceashyr-border text-ceashyr-muted">
-                          <th className="text-left py-2.5 px-3 font-semibold">
-                            Hari / Tanggal
+                          <th className="text-left py-2.5 px-3 font-medium">
+                            Hari &amp; tanggal
                           </th>
-                          <th className="text-right py-2.5 px-3 font-semibold">
+                          <th className="text-right py-2.5 px-3 font-medium">
                             Transaksi
                           </th>
-                          <th className="text-right py-2.5 px-3 font-semibold">
-                            Item Terjual
+                          <th className="text-right py-2.5 px-3 font-medium">
+                            Item terjual
                           </th>
-                          <th className="text-right py-2.5 px-3 font-semibold">
-                            Total Pendapatan
+                          <th className="text-right py-2.5 px-3 font-medium">
+                            Total pendapatan
                           </th>
                         </tr>
                       </thead>
@@ -793,30 +700,30 @@ export default function LaporanPenjualanPage() {
                           return (
                             <tr
                               key={day.dateKey}
-                              className={`border-b border-ceashyr-border ${
+                              className={`border-b border-ceashyr-border hover:bg-ceashyr-field/40 transition-colors duration-150 ease-ceashyr ${
                                 isZero ? "text-ceashyr-muted" : "text-ceashyr-ink"
                               }`}
                             >
                               <td className="py-2.5 px-3">
                                 <span
-                                  className={day.isPeak ? "font-bold" : ""}
+                                  className={day.isPeak ? "font-medium" : ""}
                                 >
                                   {day.fullDateLabel}
                                 </span>
                                 {day.isPeak && (
-                                  <span className="ml-2 px-2 py-0.5 rounded-full bg-ceashyr-peach text-ceashyr-orange text-[10px] font-bold">
+                                  <span className="ml-2 px-2 py-0.5 rounded-md bg-ceashyr-peach text-ceashyr-peach-ink text-[11px] font-medium">
                                     Tertinggi
                                   </span>
                                 )}
                               </td>
-                              <td className="py-2.5 px-3 text-right tabular-nums">
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                                 {day.transactionCount} Nota
                               </td>
-                              <td className="py-2.5 px-3 text-right tabular-nums">
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                                 {day.totalItems} pcs
                               </td>
                               <td
-                                className={`py-2.5 px-3 text-right font-bold tabular-nums ${
+                                className={`py-2.5 px-3 text-right font-mono tabular-nums font-medium ${
                                   day.isPeak ? "text-ceashyr-orange" : ""
                                 }`}
                               >
@@ -825,17 +732,17 @@ export default function LaporanPenjualanPage() {
                             </tr>
                           );
                         })}
-                        <tr className="bg-[#F4F7F3] border-t-2 border-ceashyr-forest font-bold text-ceashyr-ink">
+                        <tr className="bg-ceashyr-field border-t border-ceashyr-forest font-medium text-ceashyr-ink">
                           <td className="py-2.5 px-3">
-                            Total Mingguan ({report.weekLabel})
+                            Total mingguan ({report.weekLabel})
                           </td>
-                          <td className="py-2.5 px-3 text-right tabular-nums">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                             {report.totalTransactions} Nota
                           </td>
-                          <td className="py-2.5 px-3 text-right tabular-nums">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                             {report.totalItemsSold} pcs
                           </td>
-                          <td className="py-2.5 px-3 text-right text-ceashyr-orange tabular-nums">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-ceashyr-orange">
                             {formatRupiah(report.totalRevenue, true)}
                           </td>
                         </tr>
@@ -847,19 +754,19 @@ export default function LaporanPenjualanPage() {
                     <table className="w-full border-collapse text-xs">
                       <thead>
                         <tr className="bg-ceashyr-field border-y border-ceashyr-border text-ceashyr-muted">
-                          <th className="text-left py-2.5 px-2.5 font-semibold">
-                            No. Nota
+                          <th className="text-left py-2.5 px-3 font-medium">
+                            Kode nota
                           </th>
-                          <th className="text-left py-2.5 px-2.5 font-semibold">
+                          <th className="text-left py-2.5 px-3 font-medium">
                             Waktu
                           </th>
-                          <th className="text-left py-2.5 px-2.5 font-semibold">
-                            Rincian Item
+                          <th className="text-left py-2.5 px-3 font-medium">
+                            Rincian item
                           </th>
-                          <th className="text-right py-2.5 px-2.5 font-semibold">
+                          <th className="text-right py-2.5 px-3 font-medium">
                             Qty
                           </th>
-                          <th className="text-right py-2.5 px-2.5 font-semibold">
+                          <th className="text-right py-2.5 px-3 font-medium">
                             Total
                           </th>
                         </tr>
@@ -872,41 +779,43 @@ export default function LaporanPenjualanPage() {
                           return (
                             <tr
                               key={entry.id}
-                              className="border-b border-ceashyr-border text-ceashyr-ink"
+                              className="border-b border-ceashyr-border text-ceashyr-ink hover:bg-ceashyr-field/40 transition-colors duration-150 ease-ceashyr"
                             >
-                              <td className="py-2.5 px-2.5 whitespace-nowrap">
-                                <span className="inline-block px-2 py-0.5 rounded-md bg-ceashyr-peach text-ceashyr-orange font-bold text-[11px]">
+                              <td className="py-2.5 px-3 whitespace-nowrap">
+                                <span className="inline-block px-2 py-0.5 rounded-md bg-ceashyr-field border border-ceashyr-border font-mono text-[11px] font-medium text-ceashyr-ink">
                                   {entry.code}
                                 </span>
                                 {entry.source === "ocr" && (
-                                  <span className="ml-1 inline-block px-1.5 py-0.5 rounded bg-ceashyr-green-soft text-ceashyr-green font-bold text-[10px]">
+                                  <span className="ml-1.5 font-mono text-[10px] text-ceashyr-green">
                                     OCR
                                   </span>
                                 )}
                               </td>
-                              <td className="py-2.5 px-2.5 whitespace-nowrap text-ceashyr-muted">
+                              <td className="py-2.5 px-3 whitespace-nowrap font-mono tabular-nums text-ceashyr-muted">
                                 {periodType === "weekly"
                                   ? `${entry.dateKey} ${formatTimeId(entry.createdAt)}`
                                   : formatTimeId(entry.createdAt)}
                               </td>
-                              <td className="py-2.5 px-2.5">{itemsText}</td>
-                              <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
+                              <td className="py-2.5 px-3 text-ceashyr-secondary">
+                                {itemsText}
+                              </td>
+                              <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums">
                                 {entry.totalItems} pcs
                               </td>
-                              <td className="py-2.5 px-2.5 text-right font-bold whitespace-nowrap tabular-nums">
+                              <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium whitespace-nowrap">
                                 {formatRupiah(entry.totalAmount, true)}
                               </td>
                             </tr>
                           );
                         })}
-                        <tr className="bg-[#F4F7F3] border-t-2 border-ceashyr-forest font-bold text-ceashyr-ink">
-                          <td colSpan={3} className="py-2.5 px-2.5">
-                            Total Periode ({report.shortPeriodLabel})
+                        <tr className="bg-ceashyr-field border-t border-ceashyr-forest font-medium text-ceashyr-ink">
+                          <td colSpan={3} className="py-2.5 px-3">
+                            Total periode ({report.shortPeriodLabel})
                           </td>
-                          <td className="py-2.5 px-2.5 text-right tabular-nums">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                             {report.totalItemsSold} pcs
                           </td>
-                          <td className="py-2.5 px-2.5 text-right text-ceashyr-orange tabular-nums">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-ceashyr-orange">
                             {formatRupiah(report.totalRevenue, true)}
                           </td>
                         </tr>
@@ -918,28 +827,24 @@ export default function LaporanPenjualanPage() {
             )}
           </section>
 
-          {/* Kolom Kanan: Rekap Produk & Ekspor File */}
-          <aside className="lg:col-span-5 rounded-[20px] bg-ceashyr-cream border border-ceashyr-border p-5 md:p-6 shadow-ceashyr-card space-y-4">
-            <h2 className="text-base font-bold text-ceashyr-ink">
-              {report.isEmpty
-                ? "Rekap Produk & Laporan Nihil"
-                : periodType === "weekly"
-                  ? "Rekap Produk Mingguan & Unduh"
-                  : "Rekap Produk & Ekspor Laporan"}
+          {/* Kolom Kanan: Rekap Produk & Metadata Berkas */}
+          <aside className="lg:col-span-4 rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-5 md:p-6 shadow-ceashyr-card space-y-4">
+            <h2 className="text-base font-medium text-ceashyr-ink">
+              {report.isEmpty ? "Ringkasan laporan nihil" : "Rekap per produk"}
             </h2>
 
-            <div className="rounded-[14px] bg-ceashyr-forest text-white p-4 shadow-ceashyr-box">
-              <p className="text-sm font-bold">
+            <div className="rounded-xl bg-ceashyr-forest text-white p-4 shadow-ceashyr-box">
+              <p className="text-sm font-medium">
                 {report.isEmpty
-                  ? "Status Periode: NIHIL (Rp 0)"
+                  ? "Status periode: Nihil (Rp 0)"
                   : periodType === "weekly"
-                    ? `Ringkasan Mingguan (${report.weekLabel})`
-                    : "Siap Dilaporkan ke HIMATEKPAL ITS"}
+                    ? `Ringkasan mingguan (${report.weekLabel})`
+                    : "Siap dilaporkan ke HIMATEKPAL ITS"}
               </p>
-              <p className="text-[11px] text-ceashyr-forest-sub mt-1 break-all">
+              <p className="font-mono text-[11px] text-ceashyr-forest-sub mt-1 break-all">
                 {report.isEmpty
-                  ? "File tetap sah sebagai laporan kegiatan periode nol transaksi"
-                  : `File: ${report.fileBaseName}.pdf`}
+                  ? "Dokumen tetap sah untuk arsip nol transaksi"
+                  : `${report.fileBaseName}.pdf`}
               </p>
             </div>
 
@@ -948,15 +853,11 @@ export default function LaporanPenjualanPage() {
                 <table className="w-full border-collapse text-xs">
                   <thead>
                     <tr className="bg-ceashyr-field border-y border-ceashyr-border text-ceashyr-muted">
-                      <th className="text-left py-2 px-3 font-semibold">
-                        Produk
-                      </th>
-                      <th className="text-right py-2 px-3 font-semibold">
+                      <th className="text-left py-2 px-3 font-medium">Produk</th>
+                      <th className="text-right py-2 px-3 font-medium">
                         Terjual
                       </th>
-                      <th className="text-right py-2 px-3 font-semibold">
-                        Total
-                      </th>
+                      <th className="text-right py-2 px-3 font-medium">Total</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -968,78 +869,63 @@ export default function LaporanPenjualanPage() {
                         Tidak ada produk terjual pada {report.shortPeriodLabel}
                       </td>
                     </tr>
-                    <tr className="bg-[#F4F7F3] font-bold text-ceashyr-ink">
-                      <td className="py-2.5 px-3">Total Pendapatan</td>
-                      <td className="py-2.5 px-3 text-right">0 pcs</td>
-                      <td className="py-2.5 px-3 text-right">Rp 0</td>
+                    <tr className="bg-ceashyr-field font-medium text-ceashyr-ink">
+                      <td className="py-2.5 px-3">Total pendapatan</td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                        0 pcs
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                        Rp 0
+                      </td>
                     </tr>
                   </tbody>
                 </table>
-
-                <div className="rounded-xl bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-3.5 py-2.5 text-[11px] leading-relaxed">
-                  <strong>Catatan Laporan Nihil:</strong> File PDF &amp; CSV
-                  tetap mencantumkan kop resmi, tanggal periode, ringkasan 0
-                  nota / Rp 0, serta keterangan NIHIL tanpa error.
-                </div>
               </div>
             ) : (
               <div className="space-y-2.5">
                 {report.productRecap.map((item, idx) => (
                   <div
                     key={item.key}
-                    className="rounded-xl bg-ceashyr-field border border-ceashyr-border p-3 space-y-1.5"
+                    className="rounded-xl bg-ceashyr-field/70 border border-ceashyr-border p-3 space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2 text-xs">
                       <div className="min-w-0">
-                        <p className="font-bold text-ceashyr-ink truncate">
+                        <p className="font-medium text-ceashyr-ink truncate">
                           {item.productName}
                         </p>
-                        <p className="text-[11px] text-ceashyr-muted">
-                          {item.qtySold} pcs × {formatRupiah(item.unitPrice)} •{" "}
-                          {formatPercentId(item.revenueSharePct)} kontribusi
+                        <p className="font-mono tabular-nums text-[11px] text-ceashyr-muted mt-0.5">
+                          {item.qtySold} pcs ×{" "}
+                          {formatRupiah(item.unitPrice, true)} ·{" "}
+                          {formatPercentId(item.revenueSharePct)}
                         </p>
                       </div>
-                      <span className="font-bold text-ceashyr-orange shrink-0 tabular-nums">
+                      <span className="font-mono tabular-nums font-medium text-ceashyr-ink shrink-0">
                         {formatRupiah(item.subtotal, true)}
                       </span>
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-ceashyr-border overflow-hidden">
                       <div
                         style={{
-                          width: `${Math.min(100, Math.max(2, item.revenueSharePct))}%`,
+                          width: `${Math.min(
+                            100,
+                            Math.max(3, item.revenueSharePct)
+                          )}%`,
                         }}
                         className={`h-full rounded-full ${
-                          idx % 2 === 1 ? "bg-ceashyr-orange" : "bg-ceashyr-forest"
+                          idx === 0 ? "bg-ceashyr-orange" : "bg-ceashyr-forest"
                         }`}
                       />
                     </div>
                   </div>
                 ))}
-
-                <div className="rounded-xl bg-ceashyr-field border border-ceashyr-border px-3.5 py-2.5 text-[11px] text-ceashyr-muted space-y-1">
-                  <p className="font-bold text-ceashyr-ink">
-                    Spesifikasi File Siap Unduh:
-                  </p>
-                  <p>
-                    • <strong>PDF A4 Resmi:</strong> Ringkasan KPI, Rekap
-                    Produk, Daftar Nota, &amp; Kolom TTD
-                  </p>
-                  <p>
-                    • <strong>CSV UTF-8 (Excel):</strong> Siap buka di Microsoft
-                    Excel / Google Sheets
-                  </p>
-                </div>
               </div>
             )}
 
-            <DownloadActionButtons
-              isEmpty={report.isEmpty}
-              periodType={periodType}
-              isExportingPdf={isExportingPdf}
-              onDownloadCsv={handleDownloadCsv}
-              onDownloadPdf={handleDownloadPdf}
-              variant="panel"
-            />
+            <div className="rounded-xl bg-ceashyr-field/60 border border-ceashyr-border px-3.5 py-3 text-xs text-ceashyr-secondary space-y-1">
+              <p className="font-medium text-ceashyr-ink">Format ekspor</p>
+              <p>PDF A4 resmi berisi ringkasan, tabel produk, nota, dan tanda tangan.</p>
+              <p>CSV UTF-8 siap dibuka langsung di Microsoft Excel tanpa koneksi internet.</p>
+            </div>
           </aside>
         </div>
       </div>

@@ -113,7 +113,7 @@ export function login(
   if (!auth.account) {
     return {
       ok: false,
-      error: auth.error || "Email atau kata sandi salah! Periksa kembali akun Anda.",
+      error: auth.error || "Email atau kata sandi tidak sesuai. Periksa kembali akun Anda.",
     };
   }
 

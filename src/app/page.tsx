@@ -2,62 +2,50 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import {
+  ArrowRightIcon,
+  CeashyrBrandMark,
+  CheckIcon,
+} from "@/components/layout/SidebarIcons";
+import { ProductCard } from "@/components/ui/ProductCard";
+import { SEED_PRODUCTS } from "@/constants/seed-data";
 import { resetAllDataToSeed } from "@/lib/storage/repository";
 
-const SPRINT1_ROUTES = [
+const MODULES = [
   {
-    code: "US-04",
-    title: "Login Multi-Peran & Hak Akses",
-    href: "/login",
-    figmaRef: "Sections 1331:5579, 1387:4827, 1331:5785, 1331:6003",
-    taskDoc: "docs/tasks/T-01-US04-AUTH-AND-ROLES.md",
-    desc: "Halaman masuk Ketua KWU & Pengelola/Kasir, validasi field kosong/salah, register/lupa sandi, serta beranda peran.",
-  },
-  {
-    code: "US-04 / Ketua",
-    title: "Beranda Ketua KWU",
+    role: "Ketua KWU",
+    title: "Beranda pengawasan",
     href: "/ketua",
-    figmaRef: "Frame 1331:5698",
-    taskDoc: "docs/tasks/T-01-US04-AUTH-AND-ROLES.md",
-    desc: "Ringkasan 4 KPI kantin, katalog produk 3 kolom, dan kartu Aksi Cepat Ketua KWU.",
+    desc: "Ringkasan penjualan, total nota, stok produk, dan akses cepat ke seluruh fitur.",
   },
   {
-    code: "US-01",
-    title: "Kelola & Tambah Produk",
+    role: "Ketua KWU & Pengelola",
+    title: "Daftar & tambah produk",
     href: "/produk",
-    figmaRef: "Sections 1390:4621 (Pengelola) & 1331:6084 (KWU)",
-    taskDoc: "docs/tasks/T-02-US01-PRODUCTS-MANAGEMENT.md",
-    desc: "Mode Ketua KWU (daftar, detail produk, form tambah + validasi + simpan) dan Mode Pengelola (hanya lihat).",
+    desc: "Atur katalog dan stok awal sebagai Ketua KWU, atau pantau stok dalam mode lihat.",
   },
   {
-    code: "US-05 & US-06",
-    title: "Kasir — Pencatatan Penjualan",
+    role: "Pengelola / Kasir",
+    title: "Kasir penjualan",
     href: "/kasir",
-    figmaRef: "Section 1331:6270 (Frames 1338:4925..5211)",
-    taskDoc: "docs/tasks/T-03-US05-SALES-POS.md",
-    desc: "Pilih barang 3 kolom, atur jumlah di Keranjang Transaksi, hitung total otomatis, dan kurangi stok saat disimpan.",
+    desc: "Catat pesanan harian dengan hitung total otomatis dan pengurangan stok langsung.",
   },
   {
-    code: "US-16",
-    title: "Rekap Laporan Kertas (OCR)",
+    role: "Pengelola / Kasir",
+    title: "Rekap kertas OCR",
     href: "/rekap-kertas",
-    figmaRef: "Section 1331:6426 (Frames 1341:4836..5178)",
-    taskDoc: "docs/tasks/T-04-US16-OCR-PAPER-REPORT.md",
-    desc: "Ambil/pilih foto laporan harian, konversi teks ke data digital, koreksi item, dan antrean offline lokal saat WiFi bermasalah.",
+    desc: "Ubah foto catatan penjualan kertas menjadi data digital dan antrekan saat offline.",
   },
   {
-    code: "US-15",
-    title: "Laporan Penjualan Harian & Mingguan",
+    role: "Ketua KWU",
+    title: "Laporan penjualan",
     href: "/laporan",
-    figmaRef: "docs/desain-halaman-laporan-penjualan-US15.pdf",
-    taskDoc: "docs/01-PROJECT-OVERVIEW.md",
-    desc: "Filter periode harian/mingguan, rekap transaksi & produk, serta unduh laporan PDF resmi himpunan dan CSV/Excel.",
+    desc: "Rekap harian maupun mingguan dan unduh langsung sebagai PDF resmi atau CSV Excel.",
   },
 ];
 
 /**
- * Halaman Launchpad & Panduan Kerja Sprint 1 Ceashyr PWA.
- * Memudahkan QA, demo Tablet, dan pengujian per rute selama pengembangan oleh Gemini Hydrogen.
+ * Halaman utama Ceashyr — pintu masuk operasional & ringkasan modul kantin.
  */
 export default function HomePage() {
   const [resetNotice, setResetNotice] = useState(false);
@@ -69,91 +57,168 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-ceashyr-mint py-8 px-4 md:px-10">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="rounded-[20px] bg-ceashyr-cream border border-ceashyr-border p-6 md:p-8 shadow-ceashyr-card flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-ceashyr-peach border border-ceashyr-orange text-ceashyr-orange text-xs font-semibold mb-3">
-              Ceashyr PWA • Kantin KWU HIMATEKPAL ITS
+    <div className="min-h-screen bg-ceashyr-mint text-ceashyr-ink flex flex-col">
+      {/* Navigasi atas tenang */}
+      <header className="border-b border-ceashyr-border bg-ceashyr-mint/90">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <CeashyrBrandMark className="w-7 h-7 shrink-0" />
+            <span className="text-base font-medium text-ceashyr-ink">
+              Ceashyr
             </span>
-            <h1 className="text-2xl md:text-3xl font-bold text-ceashyr-ink">
-              Launchpad Sprint 1 &amp; Scaffold Gemini Hydrogen
+            <span className="hidden sm:inline text-xs text-ceashyr-muted pl-2 border-l border-ceashyr-border">
+              Kantin KWU HIMATEKPAL ITS
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <Link
+              href="/login"
+              className="text-sm font-medium text-ceashyr-secondary hover:text-ceashyr-ink transition-colors duration-150 ease-ceashyr"
+            >
+              Masuk
+            </Link>
+            <Link
+              href="/kasir"
+              className="h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-sm font-medium inline-flex items-center gap-1.5 hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+            >
+              <span>Buka kasir</span>
+              <ArrowRightIcon className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-[1280px] w-full mx-auto px-4 md:px-8 flex-1 animate-ceashyr-enter">
+        {/* Hero Split Asimetris */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center py-10 md:py-16">
+          <div className="lg:col-span-5 space-y-5">
+            <h1 className="text-3xl md:text-[42px] font-medium text-ceashyr-ink tracking-[-0.02em] leading-[1.08]">
+              Kasir, stok, dan laporan kantin dalam satu meja
             </h1>
-            <p className="text-sm text-ceashyr-muted mt-1.5 max-w-2xl">
-              Struktur initial commit siap pakai berbasis Next.js App Router, Tailwind CSS, Local-First Repository, dan UI Figma{" "}
-              <span className="font-medium text-ceashyr-ink">⭐️ Templates (Copy)</span> (node{" "}
-              <code className="text-xs bg-ceashyr-field px-1.5 py-0.5 rounded border border-ceashyr-border">
-                1331:4912
-              </code>
-              ).
+
+            <p className="text-base text-ceashyr-secondary leading-relaxed max-w-[34rem]">
+              Catat transaksi harian tanpa koneksi internet, pindai catatan
+              kertas saat antre ramai, dan unduh rekap siap serah untuk
+              himpunan.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/login"
+                className="h-11 px-5 rounded-lg bg-ceashyr-orange text-white text-sm font-medium inline-flex items-center gap-2 hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+              >
+                <span>Masuk ke aplikasi</span>
+                <ArrowRightIcon className="w-4 h-4" />
+              </Link>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="h-11 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-sm font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
+              >
+                Reset data demo
+              </button>
+            </div>
+
+            {resetNotice && (
+              <div
+                role="status"
+                className="rounded-lg bg-ceashyr-green-soft border border-ceashyr-green/30 text-ceashyr-green px-3.5 py-2.5 text-xs font-medium inline-flex items-center gap-2"
+              >
+                <CheckIcon className="w-4 h-4 shrink-0" />
+                <span>
+                  Penyimpanan lokal dikembalikan ke 3 produk kantin dan 2 akun
+                  demo
+                </span>
+              </div>
+            )}
+
+            <p className="text-xs text-ceashyr-muted leading-relaxed pt-1">
+              Akun demo: <span className="font-mono text-ceashyr-secondary">ketuakwu@gmail.com</span>{" "}
+              (Ketua KWU) dan{" "}
+              <span className="font-mono text-ceashyr-secondary">kasir@gmail.com</span>{" "}
+              (Pengelola)
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link
-              href="/login"
-              className="px-4 py-2.5 rounded-xl bg-ceashyr-orange text-white text-sm font-semibold hover:brightness-105 transition"
-            >
-              Mulai dari /login →
-            </Link>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="px-4 py-2.5 rounded-xl bg-white border border-ceashyr-border text-ceashyr-ink text-sm font-medium hover:bg-ceashyr-field transition"
-            >
-              Reset Seed Data
-            </button>
-          </div>
-        </div>
-
-        {resetNotice && (
-          <div className="rounded-xl bg-ceashyr-green-soft border border-ceashyr-green text-ceashyr-green px-4 py-3 text-sm font-medium">
-            ✓ Penyimpanan lokal berhasil di-reset ke seed data awal (3 produk kantin &amp; 2 akun demo).
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {SPRINT1_ROUTES.map((item) => (
-            <div
-              key={item.href}
-              className="rounded-[20px] bg-ceashyr-cream border border-ceashyr-border p-5 shadow-ceashyr-card flex flex-col justify-between gap-4"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-ceashyr-green-soft text-ceashyr-green text-xs font-bold">
-                    {item.code}
-                  </span>
-                  <span className="text-[11px] text-ceashyr-muted">{item.figmaRef}</span>
+          {/* Pratinjau Produk & Nota Asli dalam Kode */}
+          <div className="lg:col-span-7">
+            <div className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border shadow-ceashyr-float p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-ceashyr-border">
+                <div>
+                  <p className="text-sm font-medium text-ceashyr-ink">
+                    Etalase Kantin KWU
+                  </p>
+                  <p className="text-xs text-ceashyr-muted">
+                    Tiga item aktif dengan stok sinkron otomatis
+                  </p>
                 </div>
-                <h2 className="text-lg font-bold text-ceashyr-ink">{item.title}</h2>
-                <p className="text-xs text-ceashyr-muted mt-1 leading-relaxed">{item.desc}</p>
+                <span className="font-mono text-xs text-ceashyr-secondary bg-ceashyr-field border border-ceashyr-border px-2.5 py-1 rounded-md">
+                  TRX-0000
+                </span>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-ceashyr-border">
-                <code className="text-[11px] text-ceashyr-muted">{item.taskDoc}</code>
-                <Link
-                  href={item.href}
-                  className="px-3 py-1.5 rounded-lg bg-ceashyr-forest text-white text-xs font-semibold hover:brightness-110 transition"
-                >
-                  Buka {item.href} →
-                </Link>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {SEED_PRODUCTS.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+
+              <div className="rounded-xl bg-ceashyr-field border border-ceashyr-border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-ceashyr-secondary">
+                  Contoh nota: Air Mineral 600 ml (2), Bang-Bang (1)
+                </span>
+                <span className="font-mono tabular-nums font-medium text-ceashyr-ink">
+                  Total Rp 10.500
+                </span>
               </div>
             </div>
-          ))}
-        </div>
+          </div>
+        </section>
 
-        <div className="rounded-[20px] bg-ceashyr-cream border border-ceashyr-border p-5 shadow-ceashyr-card text-xs text-ceashyr-muted flex flex-wrap items-center justify-between gap-2">
-          <span>
-            Akun demo default: <strong className="text-ceashyr-ink">ketuakwu@gmail.com</strong> (Ketua KWU) •{" "}
-            <strong className="text-ceashyr-ink">kasir@gmail.com</strong> (Pengelola/Kasir) • sandi bebas/{" "}
-            <code className="text-ceashyr-ink">12345678</code> / <code className="text-ceashyr-ink">ketuakwu123</code> /{" "}
-            <code className="text-ceashyr-ink">kasir123</code>.
-          </span>
-          <Link href="/produk?mode=pengelola" className="text-ceashyr-orange font-semibold hover:underline">
-            Lihat Mode Pengelola (/produk?mode=pengelola) →
-          </Link>
-        </div>
-      </div>
+        {/* Indeks Modul Aplikasi */}
+        <section className="py-10 border-t border-ceashyr-border space-y-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-medium text-ceashyr-ink">
+              Ruang kerja berdasarkan peran
+            </h2>
+            <Link
+              href="/produk?mode=pengelola"
+              className="text-xs font-medium text-ceashyr-secondary hover:text-ceashyr-ink underline underline-offset-4 transition-colors duration-150 ease-ceashyr"
+            >
+              Lihat katalog mode pengelola
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {MODULES.map((mod) => (
+              <Link
+                key={mod.href}
+                href={mod.href}
+                className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-5 shadow-ceashyr-card flex flex-col justify-between gap-4 hover:border-ceashyr-border-strong transition-colors duration-150 ease-ceashyr"
+              >
+                <div className="space-y-2">
+                  <p className="text-xs text-ceashyr-muted">{mod.role}</p>
+                  <h3 className="text-base font-medium text-ceashyr-ink">
+                    {mod.title}
+                  </h3>
+                  <p className="text-xs text-ceashyr-secondary leading-relaxed">
+                    {mod.desc}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between pt-3 border-t border-ceashyr-border text-xs font-medium text-ceashyr-ink">
+                  <span className="font-mono text-ceashyr-muted">{mod.href}</span>
+                  <span className="inline-flex items-center gap-1 text-ceashyr-orange">
+                    <span>Buka</span>
+                    <ArrowRightIcon className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
