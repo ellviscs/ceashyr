@@ -9,7 +9,7 @@ export type UserRole = "ketua_kwu" | "pengelola";
 export interface UserAccount {
   id: string;
   email: string;
-  password: string;
+  password?: string;
   role: UserRole;
   name: string;
   label: string;

@@ -7,26 +7,24 @@ import type {
 } from "@/types";
 
 /**
- * Akun bawaan untuk demonstrasi pembagian peran Ketua KWU dan Pengelola/Kasir (US-04).
+ * Referensi akun awal aplikasi Ceashyr (kredensial asli tersimpan hash scrypt di database server).
  */
 export const SEED_ACCOUNTS: UserAccount[] = [
   {
     id: "acc-ketua-kwu",
-    email: "ketuakwu@gmail.com",
-    password: "ketuakwu123",
+    email: "admin@ceashyr.id",
     role: "ketua_kwu",
-    name: "Ketua KWU HIMATEKPAL",
-    label: "Peran Aktif: Ketua KWU • ketuakwu@gmail.com",
+    name: "Admin Kantin KWU",
+    label: "Admin • admin@ceashyr.id",
     redirectPath: "/ketua",
   },
   {
     id: "acc-pengelola-kasir",
-    email: "kasir@gmail.com",
-    password: "kasir123",
+    email: "pengelola@ceashyr.id",
     role: "pengelola",
-    name: "Bu Ellya (Pengelola / Kasir)",
-    label: "Peran Aktif: Pengelola / Kasir • kasir@gmail.com",
-    redirectPath: "/kasir",
+    name: "Pengelola Kantin",
+    label: "Pengelola • pengelola@ceashyr.id",
+    redirectPath: "/ketua",
   },
 ];
 
@@ -94,7 +92,7 @@ export const SEED_TRANSACTIONS: Transaction[] = [
     ],
     totalItems: 3,
     totalAmount: 10500,
-    cashierEmail: "kasir@gmail.com",
+    cashierEmail: "pengelola@ceashyr.id",
     createdAt: "2026-11-17T09:15:00.000Z",
   },
 ];

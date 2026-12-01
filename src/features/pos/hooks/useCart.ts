@@ -130,7 +130,7 @@ export function useCart(): UseCartResult {
       try {
         const res = await dataProvider.transactions.create(
           cart,
-          cashierEmail || "kasir@gmail.com"
+          cashierEmail || "pengelola@ceashyr.id"
         );
         if (!res.ok) {
           setCartError(res.error);

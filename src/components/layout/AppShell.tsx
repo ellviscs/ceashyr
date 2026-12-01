@@ -72,9 +72,8 @@ export function AppShell({
   const isOnline = useOnlineStatus();
 
   const navItems = getNavRoutesForRole(role);
-  const resolvedEmail =
-    email || (role === "ketua_kwu" ? "ketuakwu@gmail.com" : "kasir@gmail.com");
-  const roleShortTitle = role === "ketua_kwu" ? "Ketua KWU" : "Pengelola / Kasir";
+  const resolvedEmail = email || "Memuat sesi...";
+  const roleShortTitle = role === "ketua_kwu" ? "Admin" : "Pengelola";
 
   const handleLogout = async () => {
     if (onLogout) {
@@ -142,7 +141,7 @@ export function AppShell({
                 isOnline ? "bg-ceashyr-green" : "bg-ceashyr-amber-ink"
               }`}
             />
-            <span>{isOnline ? "PWA terhubung" : "Mode offline lokal"}</span>
+            <span>{isOnline ? "Database tersinkron" : "Mode offline lokal"}</span>
           </div>
 
           <div className="flex items-center justify-between gap-2 px-1">

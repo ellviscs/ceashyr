@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRightIcon,
   CeashyrBrandMark,
@@ -13,31 +14,31 @@ import { dataProvider } from "@/services";
 
 const MODULES = [
   {
-    role: "Ketua KWU",
-    title: "Beranda pengawasan",
+    role: "Admin & Pengelola",
+    title: "Beranda operasional",
     href: "/ketua",
-    desc: "Ringkasan penjualan, total nota, stok produk, dan akses cepat ke seluruh fitur.",
+    desc: "Ringkasan penjualan, total nota, peringatan stok minimum, dan akses cepat seluruh fitur.",
   },
   {
-    role: "Ketua KWU & Pengelola",
-    title: "Daftar & tambah produk",
+    role: "Admin & Pengelola",
+    title: "Daftar & kelola produk",
     href: "/produk",
-    desc: "Atur katalog, harga jual, dan batas stok minimum sebagai Ketua KWU, atau pantau stok dalam mode lihat.",
+    desc: "Atur katalog, harga jual, stok barang, dan batas minimum stok produk kantin.",
   },
   {
-    role: "Pengelola / Kasir",
+    role: "Admin & Pengelola",
     title: "Kasir — Tutup Toko & Sisa Stok",
     href: "/kasir",
     desc: "Input sisa stok fisik harian (Stok Memori − Sisa Stok), hitung penjualan otomatis, dan simpan rekap sekali sebelum toko ditutup.",
   },
   {
-    role: "Pengelola / Kasir",
+    role: "Admin & Pengelola",
     title: "Rekap kertas OCR",
     href: "/rekap-kertas",
     desc: "Ubah foto catatan penjualan kertas menjadi data digital dan antrekan saat offline.",
   },
   {
-    role: "Ketua KWU",
+    role: "Admin & Pengelola",
     title: "Laporan penjualan",
     href: "/laporan",
     desc: "Rekap harian maupun mingguan dan unduh langsung sebagai PDF resmi atau CSV Excel.",
@@ -48,9 +49,15 @@ const MODULES = [
  * Halaman utama Ceashyr — pintu masuk operasional & ringkasan modul kantin.
  */
 export default function HomePage() {
+  const router = useRouter();
   const [resetNotice, setResetNotice] = useState(false);
 
   const handleReset = async () => {
+    const session = await dataProvider.auth.getSession();
+    if (!session) {
+      router.push("/login");
+      return;
+    }
     await dataProvider.resetToSeed();
     setResetNotice(true);
     setTimeout(() => setResetNotice(false), 3000);
@@ -98,9 +105,9 @@ export default function HomePage() {
             </h1>
 
             <p className="text-base text-ceashyr-secondary leading-relaxed max-w-[34rem]">
-              Catat penjualan harian tanpa koneksi internet, pindai catatan
-              kertas saat antre ramai, dan unduh rekap siap serah untuk
-              himpunan.
+              Catat penjualan harian dengan database tersinkron antar perangkat,
+              pindai catatan kertas saat antre ramai, dan unduh rekap siap serah
+              untuk himpunan.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -116,7 +123,7 @@ export default function HomePage() {
                 onClick={handleReset}
                 className="h-11 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-sm font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
               >
-                Reset data demo
+                Reset data operasional
               </button>
             </div>
 
@@ -127,22 +134,15 @@ export default function HomePage() {
               >
                 <CheckIcon className="w-4 h-4 shrink-0" />
                 <span>
-                  Penyimpanan lokal dikembalikan ke 3 produk kantin dan 2 akun
-                  demo.
+                  Database dikembalikan ke 3 produk kantin dan transaksi awal.
                 </span>
               </div>
             )}
 
             <p className="text-xs text-ceashyr-muted leading-relaxed pt-1">
-              Akun demo:{" "}
-              <span className="font-mono text-ceashyr-secondary">
-                ketuakwu@gmail.com
-              </span>{" "}
-              (Ketua KWU) dan{" "}
-              <span className="font-mono text-ceashyr-secondary">
-                kasir@gmail.com
-              </span>{" "}
-              (Pengelola)
+              Akses penuh Admin &amp; Pengelola dilindungi sesi{" "}
+              <span className="font-mono text-ceashyr-secondary">HttpOnly</span>{" "}
+              dengan sinkronisasi otomatis ke semua perangkat terhubung.
             </p>
           </div>
 
@@ -185,13 +185,13 @@ export default function HomePage() {
         <section className="py-10 border-t border-ceashyr-border space-y-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-medium text-ceashyr-ink">
-              Ruang kerja berdasarkan peran
+              Seluruh modul terpadu Admin &amp; Pengelola
             </h2>
             <Link
-              href="/produk?mode=pengelola"
+              href="/produk"
               className="text-xs font-medium text-ceashyr-secondary hover:text-ceashyr-ink underline underline-offset-4 transition-colors duration-150 ease-ceashyr"
             >
-              Lihat katalog mode pengelola
+              Kelola katalog produk
             </Link>
           </div>
 

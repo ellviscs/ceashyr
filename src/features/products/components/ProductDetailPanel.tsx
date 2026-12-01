@@ -94,9 +94,7 @@ export function ProductDetailPanel({
         <div className="flex items-center justify-between">
           <span className="text-ceashyr-muted text-xs">Hak akses</span>
           <span className="text-xs font-medium text-ceashyr-secondary">
-            {isPengelola
-              ? "Lihat saja (Pengelola)"
-              : "Kelola penuh (Ketua KWU)"}
+            Akses penuh (Admin &amp; Pengelola)
           </span>
         </div>
       </div>

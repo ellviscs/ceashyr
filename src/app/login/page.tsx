@@ -1,23 +1,33 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangleIcon,
   CeashyrBrandMark,
   EyeIcon,
   EyeOffIcon,
 } from "@/components/layout/SidebarIcons";
-import { SEED_ACCOUNTS } from "@/constants/seed-data";
 import { dataProvider } from "@/services";
 import type { LoginValidationErrors } from "@/types";
 
+function getSafeNextPath(rawNext: string | null, fallback: string): string {
+  if (!rawNext) return fallback;
+  if (rawNext.startsWith("/") && !rawNext.startsWith("//")) {
+    return rawNext;
+  }
+  return fallback;
+}
+
 /**
- * Halaman Masuk Multi-Peran (Ketua KWU & Pengelola/Kasir — US-04).
+ * Konten Halaman Masuk Admin & Pengelola (US-04).
  */
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextParam = searchParams.get("next");
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -46,7 +56,9 @@ export default function LoginPage() {
     setIsSubmitting(true);
     const res = await dataProvider.auth.login(email, password);
     if (res.ok) {
-      router.push(res.redirectPath);
+      const target = getSafeNextPath(nextParam, res.redirectPath);
+      router.push(target);
+      router.refresh();
       return;
     }
 
@@ -58,15 +70,6 @@ export default function LoginPage() {
       setAuthError(res.error);
     }
     setIsSubmitting(false);
-  };
-
-  const fillDemoAccount = (role: "ketua_kwu" | "pengelola") => {
-    const acc = SEED_ACCOUNTS.find((a) => a.role === role);
-    if (!acc) return;
-    setEmail(acc.email);
-    setPassword(acc.password);
-    setFieldErrors({});
-    setAuthError(null);
   };
 
   return (
@@ -90,7 +93,7 @@ export default function LoginPage() {
             Masuk ke akun kantin
           </h1>
           <p className="text-xs text-ceashyr-secondary mb-5">
-            Gunakan akun Ketua KWU atau Pengelola Kasir untuk melanjutkan
+            Gunakan akun Admin atau Pengelola untuk melanjutkan
           </p>
 
           {authError && (
@@ -117,7 +120,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => handleEmailChange(e.target.value)}
-                placeholder="nama@gmail.com"
+                placeholder="nama@ceashyr.id"
                 className={`w-full h-10 px-3.5 rounded-lg border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
                   fieldErrors.email
                     ? "border-ceashyr-red bg-ceashyr-red-soft/50 focus:border-ceashyr-red"
@@ -192,38 +195,17 @@ export default function LoginPage() {
               disabled={isSubmitting}
               className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover active:scale-[0.99] transition-[background-color,transform] duration-150 ease-ceashyr disabled:opacity-60"
             >
-              {isSubmitting ? "Memproses" : "Masuk"}
+              {isSubmitting ? "Memproses..." : "Masuk"}
             </button>
           </form>
 
-          {/* Pintasan Akun Demo */}
-          <div className="mt-6 pt-4 border-t border-ceashyr-border space-y-2">
-            <p className="text-xs text-ceashyr-muted">Isi cepat akun demo</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => fillDemoAccount("ketua_kwu")}
-                className="h-9 px-3 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/25 text-ceashyr-peach-ink text-xs font-medium hover:bg-ceashyr-peach/80 transition-colors duration-150 ease-ceashyr"
-              >
-                Akun Ketua KWU
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemoAccount("pengelola")}
-                className="h-9 px-3 rounded-lg bg-ceashyr-field border border-ceashyr-border text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-border/40 transition-colors duration-150 ease-ceashyr"
-              >
-                Akun Pengelola
-              </button>
-            </div>
-          </div>
-
-          <p className="text-xs text-center text-ceashyr-muted mt-5">
-            Belum terdaftar?{" "}
+          <p className="text-xs text-center text-ceashyr-muted mt-5 pt-4 border-t border-ceashyr-border">
+            Belum terdaftar sebagai pengelola?{" "}
             <Link
               href="/register"
               className="text-ceashyr-orange font-medium hover:underline underline-offset-4"
             >
-              Buat akun baru
+              Buat akun pengelola
             </Link>
           </p>
         </div>
@@ -242,5 +224,19 @@ export default function LoginPage() {
         />
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-ceashyr-mint flex items-center justify-center text-sm text-ceashyr-muted">
+          Memuat halaman masuk...
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

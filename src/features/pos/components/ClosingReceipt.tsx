@@ -8,13 +8,13 @@ import type { Transaction, UserRole } from "@/types";
 
 interface ClosingReceiptProps {
   transaction: Transaction;
-  role: UserRole;
+  role?: UserRole;
 }
 
 /**
  * Nota rekap tutup toko harian tersimpan & terkunci (1x per hari).
  */
-export function ClosingReceipt({ transaction, role }: ClosingReceiptProps) {
+export function ClosingReceipt({ transaction }: ClosingReceiptProps) {
   const closingItems = transaction.closingItems ?? [];
 
   return (
@@ -94,16 +94,10 @@ export function ClosingReceipt({ transaction, role }: ClosingReceiptProps) {
       )}
 
       <Link
-        href={
-          role === "ketua_kwu" ? "/laporan" : "/produk?mode=pengelola"
-        }
+        href="/laporan"
         className="w-full h-10 px-4 rounded-lg bg-ceashyr-forest text-white text-xs font-medium hover:bg-ceashyr-forest-hover transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
       >
-        <span>
-          {role === "ketua_kwu"
-            ? "Lihat laporan penjualan"
-            : "Lihat daftar stok terbaru"}
-        </span>
+        <span>Lihat laporan penjualan</span>
         <ArrowRightIcon className="w-3.5 h-3.5" />
       </Link>
     </div>

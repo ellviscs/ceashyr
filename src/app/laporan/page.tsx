@@ -1,15 +1,15 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { CheckIcon, InfoIcon } from "@/components/layout/SidebarIcons";
-import { RoleRestrictedView } from "@/components/ui/RoleRestrictedView";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { DownloadActionButtons } from "@/features/reports/components/DownloadActionButtons";
 import { ReportFilterBar } from "@/features/reports/components/ReportFilterBar";
 import { ReportKpiGrid } from "@/features/reports/components/ReportKpiGrid";
 import { ReportProductRecapPanel } from "@/features/reports/components/ReportProductRecapPanel";
 import { ReportTransactionsTable } from "@/features/reports/components/ReportTransactionsTable";
+import { useLiveSync } from "@/hooks/useLiveSync";
 import { useSession } from "@/hooks/useSession";
 import { formatDateShortId, formatRupiah } from "@/lib/formatters";
 import { downloadSalesReportCsv } from "@/lib/reports/export-csv";
@@ -30,12 +30,11 @@ import type {
 } from "@/types";
 
 /**
- * Halaman Laporan Penjualan Harian & Mingguan untuk Ketua KWU (US-15).
- * Mengambil dan merekap data transaksi melalui `dataProvider` serta menyediakan ekspor PDF A4 & CSV/Excel offline-first.
+ * Halaman Laporan Penjualan Harian & Mingguan terpadu untuk Admin & Pengelola (US-15).
  */
 export default function LaporanPenjualanPage() {
   const [todayKey] = useState<string>(() => toLocalDateKey(new Date()));
-  const { session } = useSession({ fallbackRole: "ketua_kwu" });
+  const { session, role, email } = useSession({ fallbackRole: "ketua_kwu" });
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [ocrReports, setOcrReports] = useState<OcrReportRecord[]>([]);
 
@@ -53,20 +52,23 @@ export default function LaporanPenjualanPage() {
   } | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([
+  const loadReportSources = useCallback(async () => {
+    const [loadedTrx, loadedOcr] = await Promise.all([
       dataProvider.transactions.list(),
       dataProvider.ocr.listReports(),
-    ]).then(([loadedTrx, loadedOcr]) => {
-      if (!active) return;
-      setTransactions(loadedTrx);
-      setOcrReports(loadedOcr);
-    });
-    return () => {
-      active = false;
-    };
+    ]);
+    setTransactions(loadedTrx);
+    setOcrReports(loadedOcr);
   }, []);
+
+  useEffect(() => {
+    void loadReportSources();
+  }, [loadReportSources]);
+
+  useLiveSync({
+    scope: "all",
+    onSync: loadReportSources,
+  });
 
   const savedOcrCount = useMemo(
     () => ocrReports.filter((rep) => rep.status === "saved").length,
@@ -151,35 +153,11 @@ export default function LaporanPenjualanPage() {
     }
   };
 
-  // Guard pembagian peran: hanya Ketua KWU yang dapat mengakses laporan
-  if (session?.role === "pengelola") {
-    return (
-      <RoleRestrictedView
-        role="pengelola"
-        email={session.email}
-        activeNav="kasir"
-        message="Halaman Laporan Penjualan hanya tersedia untuk Ketua KWU. Akun Pengelola memiliki akses Kasir, Rekap kertas, dan Daftar produk (mode lihat)."
-        actions={[
-          {
-            label: "Kembali ke halaman kasir",
-            href: "/kasir",
-            variant: "primary",
-          },
-          {
-            label: "Buka rekap kertas",
-            href: "/rekap-kertas",
-            variant: "secondary",
-          },
-        ]}
-      />
-    );
-  }
-
   return (
     <AppShell
-      role="ketua_kwu"
+      role={role}
       activeNav="laporan"
-      email={session?.email}
+      email={email}
       title="Laporan penjualan"
       subtitle="Rekap transaksi harian dan mingguan Kantin KWU HIMATEKPAL ITS untuk pelaporan ke himpunan"
       headerRightSlot={

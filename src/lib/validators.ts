@@ -40,10 +40,11 @@ export function authenticateAccount(
     (acc) => acc.email.toLowerCase() === normalizedEmail
   );
 
-  const isDemoShortcutPass =
-    normalizedPass === "12345678" || (found && found.password === normalizedPass);
+  const isPasswordValid = Boolean(
+    found && found.password && found.password === normalizedPass
+  );
 
-  if (!found || !isDemoShortcutPass) {
+  if (!found || !isPasswordValid) {
     return {
       error: "Email atau kata sandi tidak sesuai. Periksa kembali akun Anda.",
     };

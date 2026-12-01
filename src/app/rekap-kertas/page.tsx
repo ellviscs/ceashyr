@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { SAMPLE_OCR_PRESETS, SEED_PRODUCTS } from "@/constants/seed-data";
@@ -11,6 +11,7 @@ import { OcrReviewStep } from "@/features/ocr/components/OcrReviewStep";
 import { OcrSavedStep } from "@/features/ocr/components/OcrSavedStep";
 import { OcrUploadStep } from "@/features/ocr/components/OcrUploadStep";
 import { ocrEngine } from "@/features/ocr/ocr-engine";
+import { useLiveSync } from "@/hooks/useLiveSync";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useSession } from "@/hooks/useSession";
 import { dataProvider } from "@/services";
@@ -52,22 +53,25 @@ export default function RekapKertasPage() {
     useState<OcrReportRecord | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([
+  const loadOcrData = useCallback(async () => {
+    const [loadedProducts, loadedQueue, loadedReports] = await Promise.all([
       dataProvider.products.list(),
       dataProvider.ocr.listQueue(),
       dataProvider.ocr.listReports(),
-    ]).then(([loadedProducts, loadedQueue, loadedReports]) => {
-      if (!active) return;
-      setProducts(loadedProducts);
-      setQueue(loadedQueue);
-      setReports(loadedReports);
-    });
-    return () => {
-      active = false;
-    };
+    ]);
+    setProducts(loadedProducts);
+    setQueue(loadedQueue);
+    setReports(loadedReports);
   }, []);
+
+  useEffect(() => {
+    void loadOcrData();
+  }, [loadOcrData]);
+
+  useLiveSync({
+    scope: "all",
+    onSync: loadOcrData,
+  });
 
   const isOffline = simulatedOffline || !browserOnline;
 

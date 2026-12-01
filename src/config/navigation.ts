@@ -28,8 +28,8 @@ export interface ResolvedNavRoute {
 }
 
 /**
- * Konfigurasi tunggal rute & izin akses peran aplikasi Ceashyr.
- * Tambah fitur/halaman Sprint 2+ cukup mendaftarkan 1 entri baru di array ini.
+ * Konfigurasi tunggal rute aplikasi Ceashyr.
+ * Seluruh fitur dan navigasi disamakan untuk Admin (`ketua_kwu`) maupun Pengelola (`pengelola`).
  */
 export const APP_NAV_ROUTES: readonly NavRouteConfig[] = [
   {
@@ -37,17 +37,16 @@ export const APP_NAV_ROUTES: readonly NavRouteConfig[] = [
     label: "Beranda",
     href: "/ketua",
     icon: "dashboard",
-    roles: ["ketua_kwu"],
-    order: { ketua_kwu: 1 },
+    roles: ["ketua_kwu", "pengelola"],
+    order: { ketua_kwu: 1, pengelola: 1 },
   },
   {
     key: "produk",
     label: "Produk",
     href: "/produk",
-    hrefByRole: { pengelola: "/produk?mode=pengelola" },
     icon: "product",
     roles: ["ketua_kwu", "pengelola"],
-    order: { ketua_kwu: 2, pengelola: 3 },
+    order: { ketua_kwu: 2, pengelola: 2 },
   },
   {
     key: "kasir",
@@ -55,7 +54,7 @@ export const APP_NAV_ROUTES: readonly NavRouteConfig[] = [
     href: "/kasir",
     icon: "cashier",
     roles: ["ketua_kwu", "pengelola"],
-    order: { ketua_kwu: 3, pengelola: 1 },
+    order: { ketua_kwu: 3, pengelola: 3 },
   },
   {
     key: "rekap",
@@ -63,15 +62,15 @@ export const APP_NAV_ROUTES: readonly NavRouteConfig[] = [
     href: "/rekap-kertas",
     icon: "ocr",
     roles: ["ketua_kwu", "pengelola"],
-    order: { ketua_kwu: 4, pengelola: 2 },
+    order: { ketua_kwu: 4, pengelola: 4 },
   },
   {
     key: "laporan",
     label: "Laporan",
     href: "/laporan",
     icon: "report",
-    roles: ["ketua_kwu"],
-    order: { ketua_kwu: 5 },
+    roles: ["ketua_kwu", "pengelola"],
+    order: { ketua_kwu: 5, pengelola: 5 },
   },
 ];
 

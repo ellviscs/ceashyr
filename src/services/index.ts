@@ -1,11 +1,10 @@
-import { localStorageDataProvider } from "./adapters/local-storage";
+import { apiDataProvider } from "./adapters/api";
 import type { DataProvider } from "./contracts";
 
 /**
- * Titik masuk tunggal akses data aplikasi.
- * Untuk bermigrasi ke backend SQL terpusat (PostgreSQL / Supabase / REST API),
- * buat implementasi `ApiDataProvider` dan ganti nilai `dataProvider` di baris ini.
+ * Titik masuk tunggal akses data aplikasi Ceashyr.
+ * Terhubung ke database SQLite/libSQL melalui Next.js API routes.
  */
-export const dataProvider: DataProvider = localStorageDataProvider;
+export const dataProvider: DataProvider = apiDataProvider;
 
 export * from "./contracts";

@@ -1,15 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { PlusIcon } from "@/components/layout/SidebarIcons";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { ProductCard } from "@/components/ui/ProductCard";
-import { RoleRestrictedView } from "@/components/ui/RoleRestrictedView";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { SEED_PRODUCTS } from "@/constants/seed-data";
 import { StockAlertBanner } from "@/features/products/components/StockAlertBanner";
+import { useLiveSync } from "@/hooks/useLiveSync";
 import { useSession } from "@/hooks/useSession";
 import { formatRupiah } from "@/lib/formatters";
 import { dataProvider } from "@/services";
@@ -39,62 +39,42 @@ const QUICK_ACTIONS = [
 ];
 
 /**
- * Halaman Beranda Ketua KWU (US-04).
+ * Halaman Beranda terpadu untuk Admin dan Pengelola Kantin KWU.
  */
 export default function KetuaDashboardPage() {
-  const { session } = useSession({ fallbackRole: "ketua_kwu" });
+  const { role, email } = useSession({ fallbackRole: "ketua_kwu" });
   const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
   const [totalSales, setTotalSales] = useState(10500);
   const [trxCount, setTrxCount] = useState(1);
   const [reportCount, setReportCount] = useState(0);
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([
+  const loadDashboardData = useCallback(async () => {
+    const [loadedProducts, loadedTrx, loadedReports] = await Promise.all([
       dataProvider.products.list(),
       dataProvider.transactions.list(),
       dataProvider.ocr.listReports(),
-    ]).then(([loadedProducts, loadedTrx, loadedReports]) => {
-      if (!active) return;
-      setProducts(loadedProducts);
-      setTrxCount(loadedTrx.length);
-      setTotalSales(loadedTrx.reduce((sum, t) => sum + t.totalAmount, 0));
-      setReportCount(loadedReports.length);
-    });
-    return () => {
-      active = false;
-    };
+    ]);
+    setProducts(loadedProducts);
+    setTrxCount(loadedTrx.length);
+    setTotalSales(loadedTrx.reduce((sum, t) => sum + t.totalAmount, 0));
+    setReportCount(loadedReports.length);
   }, []);
 
-  if (session?.role === "pengelola") {
-    return (
-      <RoleRestrictedView
-        role="pengelola"
-        email={session.email}
-        activeNav="kasir"
-        message="Halaman Beranda Ketua KWU hanya tersedia untuk Ketua KWU. Akun Pengelola memiliki akses Kasir, Rekap kertas, dan Daftar produk (mode lihat)."
-        actions={[
-          {
-            label: "Buka halaman kasir",
-            href: "/kasir",
-            variant: "primary",
-          },
-          {
-            label: "Lihat daftar produk (mode pengelola)",
-            href: "/produk?mode=pengelola",
-            variant: "secondary",
-          },
-        ]}
-      />
-    );
-  }
+  useEffect(() => {
+    void loadDashboardData();
+  }, [loadDashboardData]);
+
+  useLiveSync({
+    scope: "all",
+    onSync: loadDashboardData,
+  });
 
   return (
     <AppShell
-      role="ketua_kwu"
+      role={role}
       activeNav="beranda"
-      email={session?.email}
-      title="Beranda Ketua KWU"
+      email={email}
+      title="Beranda Kantin"
       subtitle="Ringkasan penjualan, peringatan stok, katalog barang, dan jalan pintas operasional kantin"
     >
       <div className="space-y-6">
@@ -154,7 +134,7 @@ export default function KetuaDashboardPage() {
           </div>
         </SurfaceCard>
 
-        {/* Aksi Cepat Ketua KWU */}
+        {/* Aksi Cepat */}
         <SurfaceCard as="section" className="p-5 md:p-6 space-y-4">
           <h2 className="text-base font-medium text-ceashyr-ink">Aksi cepat</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SEED_PRODUCTS } from "@/constants/seed-data";
+import { useLiveSync } from "@/hooks/useLiveSync";
 import { toLocalDateKey } from "@/lib/reports/sales-report";
 import { dataProvider } from "@/services";
 import type { ClosingStockRecordItem, Product, Transaction } from "@/types";
@@ -50,6 +51,26 @@ export function useDailyClosing(): UseDailyClosingResult {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
+  const loadDailyClosingState = useCallback(async () => {
+    const [loadedProducts, existingClosing] = await Promise.all([
+      dataProvider.products.list(),
+      dataProvider.transactions.getDailyClosing(todayKey),
+    ]);
+    setProducts(loadedProducts);
+    setTodayClosing(existingClosing);
+    setRemainingInputs((prev) => {
+      const next: Record<string, string> = {};
+      for (const product of loadedProducts) {
+        next[product.id] =
+          prev[product.id] !== undefined
+            ? prev[product.id]
+            : String(product.stock);
+      }
+      return next;
+    });
+    setIsLoading(false);
+  }, [todayKey]);
+
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -70,6 +91,11 @@ export function useDailyClosing(): UseDailyClosingResult {
       active = false;
     };
   }, [todayKey]);
+
+  useLiveSync({
+    scope: "all",
+    onSync: loadDailyClosingState,
+  });
 
   const isAlreadyClosedToday = Boolean(todayClosing);
 
@@ -232,7 +258,7 @@ export function useDailyClosing(): UseDailyClosingResult {
       try {
         const res = await dataProvider.transactions.recordDailyClosing({
           dateKey: todayKey,
-          cashierEmail: cashierEmail || "kasir@gmail.com",
+          cashierEmail: cashierEmail || "pengelola@ceashyr.id",
           items: rows.map((row) => ({
             productId: row.product.id,
             remainingStock: row.remainingStock,
