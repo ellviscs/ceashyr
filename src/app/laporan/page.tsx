@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { CheckIcon, InfoIcon } from "@/components/layout/SidebarIcons";
 import { RoleRestrictedView } from "@/components/ui/RoleRestrictedView";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { DownloadActionButtons } from "@/features/reports/components/DownloadActionButtons";
@@ -121,15 +122,13 @@ export default function LaporanPenjualanPage() {
       const fileName = downloadSalesReportCsv(report);
       setDownloadBanner({
         fileName,
-        summary: `${report.totalTransactions} Nota • ${formatRupiah(
+        summary: `${report.totalTransactions} nota · ${formatRupiah(
           report.totalRevenue,
           true
         )}`,
       });
     } catch {
-      setExportError(
-        "Gagal mengekspor file CSV. Silakan coba kembali pada browser Anda."
-      );
+      setExportError("Gagal mengekspor file CSV. Silakan coba kembali.");
     }
   };
 
@@ -140,15 +139,13 @@ export default function LaporanPenjualanPage() {
       const fileName = await downloadSalesReportPdf(report);
       setDownloadBanner({
         fileName,
-        summary: `${report.totalTransactions} Nota • ${formatRupiah(
+        summary: `${report.totalTransactions} nota · ${formatRupiah(
           report.totalRevenue,
           true
         )}`,
       });
     } catch {
-      setExportError(
-        "Gagal membuat dokumen PDF laporan. Silakan coba kembali."
-      );
+      setExportError("Gagal membuat dokumen PDF laporan. Silakan coba kembali.");
     } finally {
       setIsExportingPdf(false);
     }
@@ -161,15 +158,15 @@ export default function LaporanPenjualanPage() {
         role="pengelola"
         email={session.email}
         activeNav="kasir"
-        message="Akses Terbatas: Halaman Laporan Penjualan hanya untuk Ketua KWU. Akun Pengelola/Kasir hanya memiliki akses Kasir, Rekap Kertas, dan Daftar Produk (Mode Lihat)."
+        message="Halaman Laporan Penjualan hanya tersedia untuk Ketua KWU. Akun Pengelola memiliki akses Kasir, Rekap kertas, dan Daftar produk (mode lihat)."
         actions={[
           {
-            label: "Kembali ke Halaman Kasir →",
+            label: "Kembali ke halaman kasir",
             href: "/kasir",
             variant: "primary",
           },
           {
-            label: "Masuk ke Rekap Kertas →",
+            label: "Buka rekap kertas",
             href: "/rekap-kertas",
             variant: "secondary",
           },
@@ -183,20 +180,18 @@ export default function LaporanPenjualanPage() {
       role="ketua_kwu"
       activeNav="laporan"
       email={session?.email}
-      title="Laporan Penjualan"
-      subtitle="Rekap transaksi harian & mingguan Kantin KWU HIMATEKPAL ITS untuk pelaporan ke himpunan"
+      title="Laporan penjualan"
+      subtitle="Rekap transaksi harian dan mingguan Kantin KWU HIMATEKPAL ITS untuk pelaporan ke himpunan"
       headerRightSlot={
         <DownloadActionButtons
           isEmpty={report.isEmpty}
-          periodType={periodType}
           isExportingPdf={isExportingPdf}
           onDownloadCsv={handleDownloadCsv}
           onDownloadPdf={handleDownloadPdf}
-          variant="header"
         />
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-5">
         <ReportFilterBar
           periodType={periodType}
           anchorDateKey={anchorDateKey}
@@ -221,11 +216,17 @@ export default function LaporanPenjualanPage() {
             dismissLabel="Tutup notifikasi unduh"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                ✓ File <strong>{downloadBanner.fileName}</strong> berhasil
-                diunduh ke perangkat Anda ({downloadBanner.summary}).
-              </span>
-              <span className="text-[11px] font-bold">
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckIcon className="w-4 h-4 shrink-0" />
+                <span>
+                  File{" "}
+                  <strong className="font-mono">
+                    {downloadBanner.fileName}
+                  </strong>{" "}
+                  diunduh ({downloadBanner.summary}).
+                </span>
+              </div>
+              <span className="text-[11px] font-medium">
                 Tersimpan di perangkat
               </span>
             </div>
@@ -241,19 +242,21 @@ export default function LaporanPenjualanPage() {
         {report.isEmpty && (
           <StatusBanner variant="warning">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                ℹ Belum ada transaksi penjualan pada{" "}
-                <strong>{report.periodTitle}</strong>. Anda tetap dapat
-                mengunduh <strong>Laporan Nihil (Rp 0)</strong> untuk
-                kelengkapan arsip himpunan.
-              </span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <InfoIcon className="w-4 h-4 shrink-0" />
+                <span>
+                  Belum ada transaksi pada <strong>{report.periodTitle}</strong>.
+                  Anda tetap dapat mengunduh Laporan Nihil (Rp 0) untuk arsip
+                  himpunan.
+                </span>
+              </div>
               {hasOutOfRangeActivity && latestActivityDateKey && (
                 <button
                   type="button"
                   onClick={() => handleAnchorDateChange(latestActivityDateKey)}
-                  className="px-3 py-1 rounded-lg bg-white border border-ceashyr-amber-border text-ceashyr-amber-ink text-xs font-semibold hover:bg-ceashyr-cream transition whitespace-nowrap"
+                  className="h-8 px-3 rounded-lg bg-ceashyr-cream border border-ceashyr-amber-border text-ceashyr-amber-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr whitespace-nowrap"
                 >
-                  Lihat Data Terakhir (
+                  Lihat data terakhir (
                   {formatDateShortId(parseLocalDateKey(latestActivityDateKey))})
                 </button>
               )}
@@ -274,12 +277,7 @@ export default function LaporanPenjualanPage() {
             onJumpToDate={handleAnchorDateChange}
           />
 
-          <ReportProductRecapPanel
-            report={report}
-            isExportingPdf={isExportingPdf}
-            onDownloadCsv={handleDownloadCsv}
-            onDownloadPdf={handleDownloadPdf}
-          />
+          <ReportProductRecapPanel report={report} />
         </div>
       </div>
     </AppShell>

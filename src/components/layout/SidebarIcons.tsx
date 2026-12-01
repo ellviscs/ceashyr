@@ -475,3 +475,46 @@ export function LockIcon({ className = "w-4 h-4" }: { className?: string }) {
     </svg>
   );
 }
+
+export function PencilIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M14.167 2.5A2.357 2.357 0 0 1 17.5 5.833L6.25 17.083L2.083 17.917L2.917 13.75L14.167 2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M12.083 4.583L15.417 7.917" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function SearchIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <circle cx="9.167" cy="9.167" r="5.833" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M16.667 16.667L13.333 13.333" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ListIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M4.167 5H15.833M4.167 10H15.833M4.167 15H15.833" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function GridIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <rect x="3" y="3" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="11" y="3" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="3" y="11" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="11" y="11" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}

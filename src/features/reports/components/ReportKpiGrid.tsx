@@ -18,63 +18,83 @@ export function ReportKpiGrid({ report }: ReportKpiGridProps) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
       <KpiCard
-        label="Total Pendapatan"
+        label="Total pendapatan"
         value={formatRupiah(report.totalRevenue, true)}
+        valueClassName="text-xl md:text-2xl"
         subtitle={
-          report.isEmpty
-            ? "Belum ada pemasukan"
-            : isWeekly
-              ? `${report.activeDaysCount} hari aktif • ${formatRupiah(
-                  report.averagePerActiveDay,
-                  true
-                )} / hari`
-              : `Rata-rata ${formatRupiah(report.averagePerTransaction, true)} / nota`
+          report.isEmpty ? (
+            "Belum ada pemasukan"
+          ) : isWeekly ? (
+            <span className="font-mono tabular-nums">
+              {report.activeDaysCount} hari aktif ·{" "}
+              {formatRupiah(report.averagePerActiveDay, true)} / hari
+            </span>
+          ) : (
+            <span className="font-mono tabular-nums">
+              Rata-rata {formatRupiah(report.averagePerTransaction, true)} / nota
+            </span>
+          )
         }
       />
 
       <KpiCard
-        label="Jumlah Transaksi"
+        label="Jumlah transaksi"
         value={`${report.totalTransactions} Nota`}
         valueTone="orange"
+        valueClassName="text-xl md:text-2xl"
         subtitle={
-          report.isEmpty
-            ? "Tidak ada transaksi tercatat"
-            : `Rata-rata ${formatRupiah(report.averagePerTransaction, true)} / nota`
+          report.isEmpty ? (
+            "Tidak ada transaksi tercatat"
+          ) : (
+            <span className="font-mono tabular-nums">
+              Rata-rata {formatRupiah(report.averagePerTransaction, true)} / nota
+            </span>
+          )
         }
       />
 
       <KpiCard
-        label="Total Item Terjual"
+        label="Total item terjual"
         value={`${report.totalItemsSold} pcs`}
         valueTone="green"
-        subtitle={`${report.productRecap.length} jenis produk terjual`}
+        valueClassName="text-xl md:text-2xl"
+        subtitle={
+          <span className="font-mono tabular-nums">
+            {report.productRecap.length} jenis produk terjual
+          </span>
+        }
       />
 
       {isWeekly ? (
         <KpiCard
-          label="Hari Penjualan Tertinggi"
+          label="Hari tertinggi"
           value={report.peakDay ? report.peakDay.fullDateLabel : "—"}
-          valueClassName="text-base md:text-lg truncate"
+          valueClassName="font-sans text-base md:text-lg truncate"
           subtitle={
-            report.peakDay
-              ? `${formatRupiah(report.peakDay.totalAmount, true)} • ${
-                  report.peakDay.transactionCount
-                } nota`
-              : "Belum ada data"
+            report.peakDay ? (
+              <span className="font-mono tabular-nums">
+                {formatRupiah(report.peakDay.totalAmount, true)} ·{" "}
+                {report.peakDay.transactionCount} nota
+              </span>
+            ) : (
+              "Belum ada data"
+            )
           }
         />
       ) : (
         <KpiCard
-          label="Produk Terlaris"
+          label="Produk terlaris"
           value={report.topProduct ? report.topProduct.productName : "—"}
-          valueClassName="text-base md:text-lg truncate"
+          valueClassName="font-sans text-base md:text-lg truncate"
           subtitle={
-            report.topProduct
-              ? `${report.topProduct.qtySold} pcs • ${formatRupiah(
-                  report.topProduct.subtotal,
-                  true
-                )}`
-              : "Belum ada data"
+            report.topProduct ? (
+              <span className="font-mono tabular-nums">
+                {report.topProduct.qtySold} pcs ·{" "}
+                {formatRupiah(report.topProduct.subtotal, true)}
+              </span>
+            ) : (
+              "Belum ada data"
+            )
           }
         />
       )}

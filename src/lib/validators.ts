@@ -8,7 +8,7 @@ import type {
 import { SEED_ACCOUNTS } from "@/constants/seed-data";
 
 /**
- * Memvalidasi kekosongan & format dasar input login (sesuai frame `1331:5596`).
+ * Memvalidasi kekosongan input login (US-04).
  */
 export function validateLoginInput(
   email: string,
@@ -16,17 +16,16 @@ export function validateLoginInput(
 ): LoginValidationErrors {
   const errors: LoginValidationErrors = {};
   if (!email.trim()) {
-    errors.email = "Please Enter Email Address!";
+    errors.email = "Masukkan alamat email terlebih dahulu.";
   }
   if (!password.trim()) {
-    errors.password = "Please Enter Password";
+    errors.password = "Masukkan kata sandi terlebih dahulu.";
   }
   return errors;
 }
 
 /**
  * Memverifikasi kredensial email & kata sandi terhadap daftar akun yang tersedia.
- * Mengembalikan akun cocok jika valid, atau pesan error sesuai frame `1331:6680`.
  */
 export function authenticateAccount(
   email: string,
@@ -46,7 +45,7 @@ export function authenticateAccount(
 
   if (!found || !isDemoShortcutPass) {
     return {
-      error: "Email atau kata sandi salah! Periksa kembali akun Anda.",
+      error: "Email atau kata sandi tidak sesuai. Periksa kembali akun Anda.",
     };
   }
 
@@ -113,7 +112,7 @@ export function validateProductForm(input: ProductFormInput): ProductFormErrors 
 
   if (errors.name || errors.price || errors.stock || errors.minStock) {
     errors.banner =
-      "Validasi Gagal: Periksa kembali isian form — pastikan nama, harga, stok, dan batas minimum valid.";
+      "Validasi gagal: periksa kembali isian form — pastikan nama, harga, stok, dan batas minimum valid.";
   }
 
   return errors;
@@ -154,7 +153,7 @@ export function validateProductEditForm(
 
   if (errors.name || errors.price || errors.stock || errors.minStock) {
     errors.banner =
-      "Perubahan ditolak: Pastikan nama produk tidak kosong serta harga, stok, dan stok minimum valid.";
+      "Perubahan ditolak: pastikan nama produk tidak kosong serta harga, stok, dan stok minimum valid.";
   }
 
   return errors;

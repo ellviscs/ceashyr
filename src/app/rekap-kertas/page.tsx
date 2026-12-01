@@ -24,8 +24,7 @@ import type {
 type OcrStep = "empty" | "ready" | "converted" | "saved";
 
 /**
- * Halaman Rekap Laporan Kertas OCR & Antrean Offline (US-16 — Tasks H-09, H-10, H-11).
- * Referensi Figma: Section `1331:6426` (`1341:4836`, `1341:4923`, `1341:5010`, `1341:5098`, `1341:5178`).
+ * Halaman Rekap Laporan Kertas OCR & Antrean Offline (US-16).
  */
 export default function RekapKertasPage() {
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -114,8 +113,8 @@ export default function RekapKertasPage() {
     setPreviewUrl(undefined);
     setStatusNotice(
       autoFromOcr
-        ? "WiFi sedang bermasalah — foto otomatis disimpan ke Antrean Offline Lokal agar data tidak hilang."
-        : "Foto laporan berhasil disimpan ke Antrean Offline Lokal perangkat."
+        ? "Koneksi offline: foto otomatis disimpan ke antrean lokal perangkat agar data aman."
+        : "Foto laporan disimpan ke antrean offline lokal perangkat."
     );
   };
 
@@ -179,7 +178,7 @@ export default function RekapKertasPage() {
   const handleProcessQueue = async (recordId?: string) => {
     if (isOffline) {
       setStatusNotice(
-        "Koneksi masih offline. Aktifkan mode WiFi Normal terlebih dahulu untuk memproses antrean."
+        "Koneksi masih offline. Aktifkan mode WiFi normal untuk memproses antrean."
       );
       return;
     }
@@ -191,8 +190,8 @@ export default function RekapKertasPage() {
     setReports(updatedReports);
     setStatusNotice(
       recordId
-        ? "1 foto dari antrean offline berhasil dikonversi dan disimpan ke rekap digital."
-        : "Seluruh foto di antrean offline berhasil diproses dan disimpan ke rekap digital."
+        ? "Satu foto dari antrean offline dikonversi ke rekap digital."
+        : "Seluruh foto di antrean offline diproses ke rekap digital."
     );
   };
 
@@ -218,24 +217,31 @@ export default function RekapKertasPage() {
       role={role}
       activeNav="rekap"
       email={email}
-      title="Rekap Laporan Kertas (OCR)"
+      title="Rekap laporan kertas"
+      subtitle="Unggah foto catatan harian kertas untuk dikonversi menjadi data digital"
       headerRightSlot={
         <button
           type="button"
           onClick={() => setSimulatedOffline((prev) => !prev)}
-          className={`px-3.5 py-2 rounded-full border text-xs font-semibold transition ${
+          className={`h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-2 transition-colors duration-150 ease-ceashyr ${
             isOffline
               ? "bg-ceashyr-amber-bg border-ceashyr-amber-border text-ceashyr-amber-ink"
-              : "bg-ceashyr-green-soft border-ceashyr-green text-ceashyr-green"
+              : "bg-ceashyr-cream border-ceashyr-border text-ceashyr-secondary hover:text-ceashyr-ink"
           }`}
         >
-          {isOffline
-            ? "Simulasi WiFi Bermasalah (Offline)"
-            : "WiFi Normal (Online)"}
+          <span
+            className={`w-2 h-2 rounded-full ${
+              isOffline ? "bg-ceashyr-amber-ink" : "bg-ceashyr-green"
+            }`}
+          />
+          <span>
+            {isOffline
+              ? "Simulasi offline aktif"
+              : "WiFi normal (simulasi offline)"}
+          </span>
         </button>
       }
     >
-      {/* Hidden native inputs untuk Kamera & Galeri */}
       <input
         ref={cameraInputRef}
         type="file"

@@ -22,13 +22,13 @@ const MODULES = [
     role: "Ketua KWU & Pengelola",
     title: "Daftar & tambah produk",
     href: "/produk",
-    desc: "Atur katalog dan stok awal sebagai Ketua KWU, atau pantau stok dalam mode lihat.",
+    desc: "Atur katalog, harga jual, dan batas stok minimum sebagai Ketua KWU, atau pantau stok dalam mode lihat.",
   },
   {
     role: "Pengelola / Kasir",
-    title: "Kasir penjualan",
+    title: "Kasir — Tutup Toko & Sisa Stok",
     href: "/kasir",
-    desc: "Catat pesanan harian dengan hitung total otomatis dan pengurangan stok langsung.",
+    desc: "Input sisa stok fisik harian (Stok Memori − Sisa Stok), hitung penjualan otomatis, dan simpan rekap sekali sebelum toko ditutup.",
   },
   {
     role: "Pengelola / Kasir",
@@ -98,7 +98,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-base text-ceashyr-secondary leading-relaxed max-w-[34rem]">
-              Catat transaksi harian tanpa koneksi internet, pindai catatan
+              Catat penjualan harian tanpa koneksi internet, pindai catatan
               kertas saat antre ramai, dan unduh rekap siap serah untuk
               himpunan.
             </p>
@@ -128,22 +128,27 @@ export default function HomePage() {
                 <CheckIcon className="w-4 h-4 shrink-0" />
                 <span>
                   Penyimpanan lokal dikembalikan ke 3 produk kantin dan 2 akun
-                  demo
+                  demo.
                 </span>
               </div>
             )}
 
             <p className="text-xs text-ceashyr-muted leading-relaxed pt-1">
-              Akun demo: <span className="font-mono text-ceashyr-secondary">ketuakwu@gmail.com</span>{" "}
+              Akun demo:{" "}
+              <span className="font-mono text-ceashyr-secondary">
+                ketuakwu@gmail.com
+              </span>{" "}
               (Ketua KWU) dan{" "}
-              <span className="font-mono text-ceashyr-secondary">kasir@gmail.com</span>{" "}
+              <span className="font-mono text-ceashyr-secondary">
+                kasir@gmail.com
+              </span>{" "}
               (Pengelola)
             </p>
           </div>
 
           {/* Pratinjau Produk & Nota Asli dalam Kode */}
           <div className="lg:col-span-7">
-            <div className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border shadow-ceashyr-float p-5 space-y-4">
+            <div className="rounded-xl bg-ceashyr-cream border border-ceashyr-border shadow-ceashyr-float p-5 space-y-4">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-ceashyr-border">
                 <div>
                   <p className="text-sm font-medium text-ceashyr-ink">
@@ -166,7 +171,7 @@ export default function HomePage() {
 
               <div className="rounded-xl bg-ceashyr-field border border-ceashyr-border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-ceashyr-secondary">
-                  Contoh nota: Air Mineral 600 ml (2), Bang-Bang (1)
+                  Contoh rekap: Air Mineral 600 ml (2), Bang-Bang (1)
                 </span>
                 <span className="font-mono tabular-nums font-medium text-ceashyr-ink">
                   Total Rp 10.500
@@ -195,7 +200,7 @@ export default function HomePage() {
               <Link
                 key={mod.href}
                 href={mod.href}
-                className="rounded-2xl bg-ceashyr-cream border border-ceashyr-border p-5 shadow-ceashyr-card flex flex-col justify-between gap-4 hover:border-ceashyr-border-strong transition-colors duration-150 ease-ceashyr"
+                className="rounded-xl bg-ceashyr-cream border border-ceashyr-border p-5 shadow-ceashyr-card flex flex-col justify-between gap-4 hover:border-ceashyr-border-strong transition-colors duration-150 ease-ceashyr"
               >
                 <div className="space-y-2">
                   <p className="text-xs text-ceashyr-muted">{mod.role}</p>

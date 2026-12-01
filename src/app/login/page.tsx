@@ -9,8 +9,8 @@ import {
   EyeIcon,
   EyeOffIcon,
 } from "@/components/layout/SidebarIcons";
-import { dataProvider } from "@/services";
 import { SEED_ACCOUNTS } from "@/constants/seed-data";
+import { dataProvider } from "@/services";
 import type { LoginValidationErrors } from "@/types";
 
 /**
@@ -73,7 +73,7 @@ export default function LoginPage() {
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-ceashyr-mint relative overflow-x-hidden">
       {/* Kolom Kiri: Form Masuk */}
       <div className="w-full md:w-[49%] min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 py-10 relative z-10">
-        <div className="w-full max-w-[420px] rounded-2xl bg-ceashyr-cream shadow-ceashyr-float p-6 sm:p-8 border border-ceashyr-border">
+        <div className="w-full max-w-[420px] rounded-xl bg-ceashyr-cream shadow-ceashyr-float p-6 sm:p-8 border border-ceashyr-border">
           <div className="flex items-center gap-2.5 mb-6">
             <CeashyrBrandMark className="w-7 h-7 shrink-0" />
             <div>

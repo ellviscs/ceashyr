@@ -1,6 +1,11 @@
 "use client";
 
 import React from "react";
+import {
+  CheckIcon,
+  MinusIcon,
+  PlusIcon,
+} from "@/components/layout/SidebarIcons";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { formatRupiah } from "@/lib/formatters";
 import type { OcrExtractedItem } from "@/types";
@@ -30,47 +35,50 @@ export function OcrReviewStep({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <SurfaceCard as="section" className="lg:col-span-7 p-5 md:p-6 space-y-4">
-        <h2 className="text-base font-bold text-ceashyr-ink">
-          Hasil Konversi OCR ({extractedItems.length} Produk Terbaca)
+        <h2 className="text-base font-medium text-ceashyr-ink">
+          Hasil konversi OCR ({extractedItems.length} produk terbaca)
         </h2>
 
-        <div className="rounded-xl bg-ceashyr-green-soft border border-ceashyr-green text-ceashyr-green px-4 py-2.5 text-xs font-medium">
-          ✓ OCR Selesai: {extractedItems.length} baris barang berhasil
-          dikonversi menjadi data digital
+        <div className="rounded-lg bg-ceashyr-green-soft border border-ceashyr-green/30 text-ceashyr-green px-4 py-2.5 text-xs font-medium flex items-center gap-2">
+          <CheckIcon className="w-4 h-4 shrink-0" />
+          <span>
+            {extractedItems.length} baris barang berhasil dikonversi menjadi
+            data digital.
+          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {extractedItems.map((item) => (
             <div
               key={item.id}
-              className="h-[120px] rounded-[16px] bg-ceashyr-forest p-4 flex flex-col justify-between text-white"
+              className="h-28 rounded-xl bg-ceashyr-forest p-4 flex flex-col justify-between text-white"
             >
-              <span className="text-sm font-semibold line-clamp-2">
+              <span className="text-sm font-medium line-clamp-2">
                 {item.productName}
               </span>
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between font-mono tabular-nums text-xs">
                 <span className="text-ceashyr-forest-sub">
-                  {formatRupiah(item.unitPrice)}
+                  {formatRupiah(item.unitPrice, true)}
                 </span>
-                <span className="font-bold">{item.qtySold} pcs</span>
+                <span className="font-medium">{item.qtySold} pcs</span>
               </div>
             </div>
           ))}
         </div>
 
         <div className="rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 space-y-1">
-          <p className="text-xs font-bold text-ceashyr-ink">
-            Teks Terbaca Otomatis:
+          <p className="text-xs font-medium text-ceashyr-ink">
+            Teks terbaca otomatis
           </p>
-          <p className="text-xs text-ceashyr-muted whitespace-pre-wrap">
+          <p className="font-mono text-xs text-ceashyr-muted whitespace-pre-wrap leading-relaxed">
             {rawText}
           </p>
         </div>
       </SurfaceCard>
 
       <SurfaceCard as="aside" className="lg:col-span-5 p-5 md:p-6 space-y-4">
-        <h2 className="text-base font-bold text-ceashyr-ink">
-          Koreksi &amp; Simpan Rekap Digital
+        <h2 className="text-base font-medium text-ceashyr-ink">
+          Koreksi &amp; simpan rekap digital
         </h2>
 
         <div className="space-y-2.5">
@@ -80,11 +88,11 @@ export function OcrReviewStep({
               className="rounded-xl bg-ceashyr-field border border-ceashyr-border p-3 flex items-center justify-between gap-2"
             >
               <div className="min-w-0">
-                <p className="text-xs font-bold text-ceashyr-ink truncate">
+                <p className="text-xs font-medium text-ceashyr-ink truncate">
                   {item.productName}
                 </p>
-                <p className="text-[11px] text-ceashyr-muted">
-                  {item.qtySold} × {formatRupiah(item.unitPrice)}
+                <p className="font-mono tabular-nums text-[11px] text-ceashyr-muted">
+                  {item.qtySold} × {formatRupiah(item.unitPrice, true)}
                 </p>
               </div>
 
@@ -93,23 +101,23 @@ export function OcrReviewStep({
                   type="button"
                   onClick={() => onAdjustQty(item.id, -1)}
                   aria-label={`Kurangi ${item.productName}`}
-                  className="w-7 h-7 rounded-lg bg-white border border-ceashyr-border text-xs font-bold"
+                  className="w-7 h-7 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink flex items-center justify-center hover:bg-ceashyr-peach transition-colors duration-150 ease-ceashyr"
                 >
-                  −
+                  <MinusIcon className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-5 text-center text-xs font-bold">
+                <span className="w-5 text-center font-mono tabular-nums text-xs font-medium text-ceashyr-ink">
                   {item.qtySold}
                 </span>
                 <button
                   type="button"
                   onClick={() => onAdjustQty(item.id, 1)}
                   aria-label={`Tambah ${item.productName}`}
-                  className="w-7 h-7 rounded-lg bg-ceashyr-orange text-white text-xs font-bold"
+                  className="w-7 h-7 rounded-lg bg-ceashyr-orange text-white flex items-center justify-center hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
                 >
-                  +
+                  <PlusIcon className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-20 text-right text-xs font-bold text-ceashyr-orange">
-                  {formatRupiah(item.subtotal)}
+                <span className="w-20 text-right font-mono tabular-nums text-xs font-medium text-ceashyr-orange">
+                  {formatRupiah(item.subtotal, true)}
                 </span>
               </div>
             </div>
@@ -117,10 +125,10 @@ export function OcrReviewStep({
         </div>
 
         <div className="flex items-center justify-between pt-3 border-t border-ceashyr-border">
-          <span className="text-xs font-semibold text-ceashyr-ink">
-            Total Rekap ({totalItems} item)
+          <span className="text-xs font-medium text-ceashyr-ink">
+            Total rekap ({totalItems} item)
           </span>
-          <span className="text-lg font-bold text-ceashyr-ink">
+          <span className="font-mono tabular-nums text-lg font-medium text-ceashyr-ink">
             {formatRupiah(totalAmount, true)}
           </span>
         </div>
@@ -129,9 +137,9 @@ export function OcrReviewStep({
           type="button"
           disabled={isSaving}
           onClick={onSaveDigitalReport}
-          className="w-full h-11 rounded-xl bg-ceashyr-orange text-white text-sm font-semibold hover:brightness-105 transition disabled:opacity-60"
+          className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
         >
-          {isSaving ? "Menyimpan..." : "Simpan Rekap Digital"}
+          {isSaving ? "Menyimpan..." : "Simpan rekap digital"}
         </button>
       </SurfaceCard>
     </div>

@@ -1,6 +1,11 @@
 "use client";
 
 import React from "react";
+import {
+  AlertTriangleIcon,
+  ImageIcon,
+  PencilIcon,
+} from "@/components/layout/SidebarIcons";
 import { getProductStockStatus } from "@/features/products/stock-status";
 import { formatRupiah } from "@/lib/formatters";
 import type { Product, StockAlertStatus } from "@/types";
@@ -18,57 +23,20 @@ interface ProductCatalogSectionProps {
   onEditProduct: (product: Product) => void;
 }
 
-function ImagePlaceholderIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={`text-ceashyr-muted ${className}`.trim()}
-    >
-      <rect
-        x="3"
-        y="4"
-        width="16"
-        height="16"
-        rx="2.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" />
-      <path
-        d="M4.5 17.5L9.5 12.5L13 16L15.5 13.5L18.5 16.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M20 3V8M17.5 5.5H22.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 function getCardBorderClass(
   status: StockAlertStatus,
   selected: boolean
 ): string {
   if (selected) {
-    return "border-2 border-ceashyr-orange ring-2 ring-ceashyr-orange/25";
+    return "border-ceashyr-orange ring-1 ring-ceashyr-orange/35";
   }
   if (status === "out") {
-    return "border-2 border-ceashyr-red";
+    return "border-ceashyr-red";
   }
   if (status === "low") {
-    return "border-2 border-ceashyr-amber-border";
+    return "border-ceashyr-amber-ink/60";
   }
-  return "border border-ceashyr-border hover:border-ceashyr-orange/60";
+  return "border-ceashyr-border hover:border-ceashyr-border-strong";
 }
 
 function StockIndicatorBadge({
@@ -84,31 +52,29 @@ function StockIndicatorBadge({
 }) {
   if (status === "out") {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ceashyr-red">
-        <span className="w-4 h-4 rounded-full bg-ceashyr-red text-white text-[10px] inline-flex items-center justify-center">
-          !
-        </span>
-        <span>Stok {stock} • Habis</span>
+      <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[11px] font-semibold text-ceashyr-red">
+        <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
+        <span>Stok {stock} · Habis</span>
       </span>
     );
   }
   if (status === "low") {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ceashyr-amber-ink">
-        <span aria-hidden="true">⚠</span>
-        <span>Stok {stock} • Menipis</span>
+      <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[11px] font-semibold text-ceashyr-amber-ink">
+        <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
+        <span>Stok {stock} · Menipis</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ceashyr-ink">
+    <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[11px] font-medium text-ceashyr-ink">
       <span>Stok {stock}</span>
       {isNew && (
-        <span className="px-1.5 py-0.5 rounded-full bg-ceashyr-green text-white text-[9px] font-bold">
-          BARU
+        <span className="px-1.5 py-0.5 rounded-md bg-ceashyr-green text-white font-sans text-[10px] font-medium">
+          Baru
         </span>
       )}
-      <span className="text-[10px] font-normal text-ceashyr-muted">
+      <span className="text-[11px] font-normal text-ceashyr-muted">
         (Min {minStock})
       </span>
     </span>
@@ -116,7 +82,7 @@ function StockIndicatorBadge({
 }
 
 /**
- * Katalog produk kantin mendukung tampilan Grid 4 kolom (Gambar) dan List,
+ * Katalog produk kantin mendukung tampilan Grid 4 kolom dan List,
  * lengkap dengan indikator visual stok minimum dan tombol Edit per kartu.
  */
 export function ProductCatalogSection({
@@ -135,19 +101,27 @@ export function ProductCatalogSection({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-ceashyr-muted">
-          Menampilkan {products.length} dari {totalCatalogCount} produk kantin
+        <p className="text-xs font-medium text-ceashyr-muted">
+          Menampilkan{" "}
+          <span className="font-mono tabular-nums text-ceashyr-ink">
+            {products.length}
+          </span>{" "}
+          dari{" "}
+          <span className="font-mono tabular-nums text-ceashyr-ink">
+            {totalCatalogCount}
+          </span>{" "}
+          produk kantin
         </p>
         {recentlyAdded && !isPengelola && (
-          <span className="px-3 py-1 rounded-full bg-ceashyr-green-soft border border-ceashyr-green text-ceashyr-green text-xs font-semibold">
-            Tersimpan di Database • +1 Produk
+          <span className="px-2.5 py-1 rounded-md bg-ceashyr-green-soft border border-ceashyr-green/30 text-ceashyr-green text-xs font-medium">
+            Tersimpan (+1 produk)
           </span>
         )}
       </div>
 
       {products.length === 0 ? (
-        <div className="rounded-[20px] bg-ceashyr-cream border border-dashed border-ceashyr-border p-8 text-center space-y-1">
-          <p className="text-sm font-bold text-ceashyr-ink">
+        <div className="rounded-xl bg-ceashyr-cream border border-dashed border-ceashyr-border-strong p-8 text-center space-y-1">
+          <p className="text-sm font-medium text-ceashyr-ink">
             Tidak ada produk yang cocok
           </p>
           <p className="text-xs text-ceashyr-muted">
@@ -174,13 +148,13 @@ export function ProductCatalogSection({
                     onSelectProduct(product);
                   }
                 }}
-                className={`rounded-[16px] bg-white px-4 py-3 shadow-ceashyr-card flex flex-wrap items-center justify-between gap-3 cursor-pointer transition ${getCardBorderClass(
+                className={`rounded-xl bg-ceashyr-cream border px-4 py-3 shadow-ceashyr-card flex flex-wrap items-center justify-between gap-3 cursor-pointer transition-[border-color,background-color] duration-150 ease-ceashyr ${getCardBorderClass(
                   status,
                   isSel
                 )}`}
               >
                 <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                  <div className="w-14 h-12 rounded-xl bg-ceashyr-field border border-ceashyr-border flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="w-14 h-12 rounded-lg bg-ceashyr-field border border-ceashyr-border flex items-center justify-center overflow-hidden shrink-0 text-ceashyr-muted">
                     {product.imageUrl ? (
                       <img
                         src={product.imageUrl}
@@ -188,17 +162,19 @@ export function ProductCatalogSection({
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <ImagePlaceholderIcon className="w-5 h-5" />
+                      <ImageIcon className="w-5 h-5" />
                     )}
                   </div>
 
                   <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm font-bold text-ceashyr-ink truncate">
+                    <p className="text-sm font-medium text-ceashyr-ink truncate">
                       {product.name}
                     </p>
-                    <p className="text-xs font-semibold text-ceashyr-muted">
-                      {formatRupiah(product.price, true)} •{" "}
-                      {product.category || "Produk Kantin"}
+                    <p className="font-mono tabular-nums text-xs text-ceashyr-muted">
+                      {formatRupiah(product.price, true)} ·{" "}
+                      <span className="font-sans">
+                        {product.category || "Produk Kantin"}
+                      </span>
                     </p>
                   </div>
                 </div>
@@ -218,9 +194,10 @@ export function ProductCatalogSection({
                         e.stopPropagation();
                         onEditProduct(product);
                       }}
-                      className="px-3 py-1 rounded-full bg-ceashyr-peach border border-ceashyr-orange text-ceashyr-orange text-xs font-semibold hover:bg-ceashyr-orange hover:text-white transition"
+                      className="h-8 px-3 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/35 text-ceashyr-peach-ink text-xs font-medium hover:bg-ceashyr-orange hover:text-white transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
                     >
-                      ✎ Edit
+                      <PencilIcon className="w-3 h-3" />
+                      <span>Edit</span>
                     </button>
                   )}
                 </div>
@@ -248,7 +225,7 @@ export function ProductCatalogSection({
                     onSelectProduct(product);
                   }
                 }}
-                className={`rounded-[16px] bg-white p-3.5 shadow-ceashyr-card flex flex-col justify-between gap-3 cursor-pointer transition ${getCardBorderClass(
+                className={`rounded-xl bg-ceashyr-cream border p-3.5 shadow-ceashyr-card flex flex-col justify-between gap-3 cursor-pointer transition-[border-color,background-color] duration-150 ease-ceashyr ${getCardBorderClass(
                   status,
                   isSel
                 )}`}
@@ -264,7 +241,7 @@ export function ProductCatalogSection({
                 </div>
 
                 {/* Area Thumbnail / Placeholder Gambar Produk */}
-                <div className="h-[92px] rounded-xl bg-ceashyr-field border border-ceashyr-border/70 flex items-center justify-center overflow-hidden">
+                <div className="h-[92px] rounded-lg bg-ceashyr-field border border-ceashyr-border flex items-center justify-center overflow-hidden text-ceashyr-muted">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
@@ -272,17 +249,17 @@ export function ProductCatalogSection({
                       className="w-full h-full object-contain p-1"
                     />
                   ) : (
-                    <ImagePlaceholderIcon />
+                    <ImageIcon className="w-5 h-5" />
                   )}
                 </div>
 
                 {/* Footer Nama, Harga & Tombol Edit */}
                 <div className="flex items-end justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-ceashyr-ink truncate">
+                    <p className="text-sm font-medium text-ceashyr-ink truncate">
                       {product.name}
                     </p>
-                    <p className="text-xs font-semibold text-ceashyr-muted mt-0.5">
+                    <p className="font-mono tabular-nums text-xs text-ceashyr-muted mt-0.5">
                       {formatRupiah(product.price, true)}
                     </p>
                   </div>
@@ -294,9 +271,10 @@ export function ProductCatalogSection({
                         e.stopPropagation();
                         onEditProduct(product);
                       }}
-                      className="shrink-0 px-2.5 py-1 rounded-full bg-ceashyr-peach border border-ceashyr-orange text-ceashyr-orange text-[11px] font-semibold hover:bg-ceashyr-orange hover:text-white transition"
+                      className="shrink-0 h-7 px-2.5 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/35 text-ceashyr-peach-ink text-[11px] font-medium hover:bg-ceashyr-orange hover:text-white transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
                     >
-                      ✎ Edit
+                      <PencilIcon className="w-3 h-3" />
+                      <span>Edit</span>
                     </button>
                   )}
                 </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { AlertTriangleIcon, CheckIcon } from "@/components/layout/SidebarIcons";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { formatDateTimeId } from "@/lib/formatters";
 import type { OcrReportRecord } from "@/types";
@@ -12,7 +13,7 @@ interface OcrOfflineQueueSectionProps {
 }
 
 /**
- * Daftar antrean foto offline lokal beserta status sinkronisasi perangkat (Task H-11).
+ * Daftar antrean foto offline lokal beserta status sinkronisasi perangkat.
  */
 export function OcrOfflineQueueSection({
   queue,
@@ -24,19 +25,25 @@ export function OcrOfflineQueueSection({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <SurfaceCard as="section" className="lg:col-span-8 p-5 md:p-6 space-y-3">
-        <h2 className="text-base font-bold text-ceashyr-ink">
-          Antrean Foto Offline — Penyimpanan Lokal
+        <h2 className="text-base font-medium text-ceashyr-ink">
+          Antrean foto offline (penyimpanan lokal)
         </h2>
 
-        <div className="rounded-xl bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-4 py-2.5 text-xs font-medium">
-          ⚠️ Saat WiFi Bermasalah: Foto disimpan otomatis di perangkat agar data
-          tidak hilang.
+        <div className="rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-4 py-2.5 text-xs font-medium flex items-center gap-2">
+          <AlertTriangleIcon className="w-4 h-4 shrink-0" />
+          <span>
+            Saat WiFi bermasalah, foto disimpan otomatis di perangkat agar data
+            tidak hilang.
+          </span>
         </div>
 
         {!isOffline && (
-          <div className="rounded-xl bg-ceashyr-green-soft border border-ceashyr-green text-ceashyr-green px-4 py-2.5 text-xs font-medium">
-            ✓ Koneksi Kembali Normal! {queue.length} foto laporan siap diproses
-            ke data digital.
+          <div className="rounded-lg bg-ceashyr-green-soft border border-ceashyr-green/30 text-ceashyr-green px-4 py-2.5 text-xs font-medium flex items-center gap-2">
+            <CheckIcon className="w-4 h-4 shrink-0" />
+            <span>
+              Koneksi normal: {queue.length} foto laporan siap diproses ke data
+              digital.
+            </span>
           </div>
         )}
 
@@ -47,19 +54,20 @@ export function OcrOfflineQueueSection({
               className="rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 flex flex-wrap items-center justify-between gap-3"
             >
               <div>
-                <p className="text-xs font-bold text-ceashyr-ink">
+                <p className="font-mono text-xs font-medium text-ceashyr-ink">
                   {rec.fileName}
                 </p>
-                <p className="text-[11px] text-ceashyr-muted mt-0.5">
-                  {formatDateTimeId(rec.createdAt)} • {rec.notes}
+                <p className="font-mono tabular-nums text-[11px] text-ceashyr-muted mt-0.5">
+                  {formatDateTimeId(rec.createdAt)} ·{" "}
+                  <span className="font-sans">{rec.notes}</span>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onProcessQueue(rec.id)}
-                className="px-3.5 py-2 rounded-xl bg-ceashyr-orange text-white text-xs font-semibold hover:brightness-105 transition"
+                className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
               >
-                Proses Sekarang
+                Proses sekarang
               </button>
             </div>
           ))}
@@ -67,25 +75,25 @@ export function OcrOfflineQueueSection({
       </SurfaceCard>
 
       <SurfaceCard as="aside" className="lg:col-span-4 p-5 md:p-6 space-y-3">
-        <h2 className="text-base font-bold text-ceashyr-ink">
-          Status Sinkronisasi Perangkat
+        <h2 className="text-base font-medium text-ceashyr-ink">
+          Status sinkronisasi perangkat
         </h2>
-        <span className="inline-flex px-3 py-1 rounded-full bg-ceashyr-green-soft border border-ceashyr-green text-ceashyr-green text-xs font-semibold">
-          Penyimpanan Lokal Aktif
+        <span className="inline-flex px-2.5 py-0.5 rounded-md bg-ceashyr-green-soft border border-ceashyr-green/30 text-ceashyr-green text-xs font-medium">
+          Penyimpanan lokal aktif
         </span>
-        <p className="text-lg font-bold text-ceashyr-ink">
-          {queue.length} Foto Tersimpan Aman
+        <p className="font-mono tabular-nums text-lg font-medium text-ceashyr-ink">
+          {queue.length} foto tersimpan
         </p>
-        <p className="text-xs text-ceashyr-muted">
+        <p className="text-xs text-ceashyr-muted leading-relaxed">
           Semua foto di antrean lokal siap dikonversi ke data digital begitu
-          koneksi stabil.
+          koneksi kembali stabil.
         </p>
         <button
           type="button"
           onClick={() => onProcessQueue()}
-          className="w-full h-11 rounded-xl bg-ceashyr-orange text-white text-xs font-semibold hover:brightness-105 transition"
+          className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
         >
-          Proses Semua Antrean ({queue.length})
+          Proses semua antrean ({queue.length})
         </button>
       </SurfaceCard>
     </div>

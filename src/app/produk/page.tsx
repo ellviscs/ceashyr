@@ -3,6 +3,11 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  LockIcon,
+} from "@/components/layout/SidebarIcons";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { SEED_PRODUCTS } from "@/constants/seed-data";
 import { EditProductModal } from "@/features/products/components/EditProductModal";
@@ -29,7 +34,7 @@ import type {
 } from "@/types";
 
 /**
- * Konten Halaman Kelola & Tambah Produk (US-01, US-02, US-09 — Figma node 1527:2424).
+ * Konten Halaman Kelola & Tambah Produk (US-01, US-02, US-09).
  */
 function ProdukContent() {
   const searchParams = useSearchParams();
@@ -147,7 +152,7 @@ function ProdukContent() {
     setViewMode("list");
     setRecentlyAdded(true);
     setSuccessBanner(
-      `✓ Produk '${res.product.name}' berhasil disimpan ke database dan ditampilkan di daftar produk!`
+      `Produk "${res.product.name}" tersimpan dan ditampilkan di daftar produk.`
     );
   };
 
@@ -160,7 +165,7 @@ function ProdukContent() {
       setSelectedProduct(res.product);
     }
     setSuccessBanner(
-      `✓ Produk '${res.product.name}' berhasil diperbarui! Perubahan harga hanya berlaku untuk transaksi berikutnya.`
+      `Produk "${res.product.name}" diperbarui. Perubahan harga berlaku untuk transaksi berikutnya.`
     );
   };
 
@@ -171,10 +176,17 @@ function ProdukContent() {
       email={email}
       title={
         viewMode === "form"
-          ? "Tambah Produk Baru"
+          ? "Tambah produk baru"
           : isPengelola
-            ? "Daftar Produk Kantin"
-            : "Kelola & Tambah Produk"
+            ? "Daftar produk kantin"
+            : "Kelola & tambah produk"
+      }
+      subtitle={
+        viewMode === "form"
+          ? "Lengkapi nama barang, harga jual, dan stok awal"
+          : isPengelola
+            ? "Mode lihat stok dan harga produk kantin"
+            : "Kelola katalog produk, harga jual, dan batas stok minimum"
       }
       onSwitchRole={handleSwitchRole}
       headerRightSlot={
@@ -182,13 +194,15 @@ function ProdukContent() {
           <button
             type="button"
             onClick={closeForm}
-            className="px-4 py-2 rounded-xl bg-white border border-ceashyr-border text-ceashyr-ink text-xs font-semibold hover:bg-ceashyr-field transition"
+            className="h-9 px-3.5 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5"
           >
-            ← Kembali ke Daftar
+            <ArrowLeftIcon className="w-3.5 h-3.5" />
+            <span>Kembali ke daftar</span>
           </button>
         ) : isPengelola ? (
-          <span className="px-3.5 py-1.5 rounded-full bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink text-xs font-semibold">
-            Mode Pengelola • Hanya Lihat
+          <span className="h-9 px-3 rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink text-xs font-medium inline-flex items-center gap-1.5">
+            <LockIcon className="w-3.5 h-3.5" />
+            <span>Mode pengelola (lihat saja)</span>
           </span>
         ) : undefined
       }
@@ -203,9 +217,13 @@ function ProdukContent() {
         <div className="space-y-4">
           {isPengelola && (
             <StatusBanner variant="warning">
-              Akses Terbatas Pengelola/Kasir: hanya dapat melihat daftar &amp;
-              detail produk. Pengubahan &amp; penambahan produk dilakukan oleh
-              Ketua KWU.
+              <div className="flex items-center gap-2">
+                <LockIcon className="w-4 h-4 shrink-0" />
+                <span>
+                  Mode Pengelola hanya dapat melihat daftar dan detail produk.
+                  Pengubahan dan penambahan produk dilakukan oleh Ketua KWU.
+                </span>
+              </div>
             </StatusBanner>
           )}
 
@@ -214,7 +232,10 @@ function ProdukContent() {
               variant="success"
               onDismiss={() => setSuccessBanner(null)}
             >
-              {successBanner}
+              <div className="flex items-center gap-2">
+                <CheckIcon className="w-4 h-4 shrink-0" />
+                <span>{successBanner}</span>
+              </div>
             </StatusBanner>
           )}
 

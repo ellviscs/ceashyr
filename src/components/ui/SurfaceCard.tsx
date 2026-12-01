@@ -9,7 +9,7 @@ interface SurfaceCardProps {
 }
 
 /**
- * Kontainer kartu krem standar Ceashyr (`rounded-[20px]`, latar `#FFFDF9`, shadow ringan).
+ * Kontainer kartu kertas hangat standar Ceashyr (`rounded-xl`, latar `#FDFBF7`, bayangan halus).
  */
 export function SurfaceCard({
   as = "div",
@@ -20,13 +20,13 @@ export function SurfaceCard({
 }: SurfaceCardProps) {
   const Component = as;
   const borderClass = highlight
-    ? "border-[1.5px] border-ceashyr-orange"
-    : "border border-ceashyr-border";
+    ? "border-ceashyr-orange"
+    : "border-ceashyr-border";
 
   return (
     <Component
       aria-label={ariaLabel}
-      className={`rounded-[20px] bg-ceashyr-cream ${borderClass} shadow-ceashyr-card ${className}`.trim()}
+      className={`rounded-xl bg-ceashyr-cream border ${borderClass} shadow-ceashyr-card ${className}`.trim()}
     >
       {children}
     </Component>

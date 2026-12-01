@@ -52,12 +52,6 @@ function renderNavIcon(icon: NavIconName, active: boolean): React.ReactNode {
   }
 }
 
-function getMobileNavLabel(key: ActiveNavKey, label: string): string {
-  if (key === "rekap") return "Rekap";
-  if (key === "laporan") return "Laporan";
-  return label;
-}
-
 /**
  * Shell layout terpadu dengan palet kertas hangat netral (#F7F5F0 / #FDFBF7):
  * - Tablet/Desktop (`>= 768px`): sidebar berlabel 240px (#F2EFE9) + area konten fluid max 1360px
@@ -76,6 +70,7 @@ export function AppShell({
 }: AppShellProps) {
   const router = useRouter();
   const isOnline = useOnlineStatus();
+
   const navItems = getNavRoutesForRole(role);
   const resolvedEmail =
     email || (role === "ketua_kwu" ? "ketuakwu@gmail.com" : "kasir@gmail.com");
@@ -270,7 +265,7 @@ export function AppShell({
               }`}
             >
               {renderNavIcon(item.icon, isActive)}
-              <span>{getMobileNavLabel(item.key, item.label)}</span>
+              <span>{item.label}</span>
             </Link>
           );
         })}
