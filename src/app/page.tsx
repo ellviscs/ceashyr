@@ -9,7 +9,7 @@ import {
 } from "@/components/layout/SidebarIcons";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { SEED_PRODUCTS } from "@/constants/seed-data";
-import { resetAllDataToSeed } from "@/lib/storage/repository";
+import { dataProvider } from "@/services";
 
 const MODULES = [
   {
@@ -50,8 +50,8 @@ const MODULES = [
 export default function HomePage() {
   const [resetNotice, setResetNotice] = useState(false);
 
-  const handleReset = () => {
-    resetAllDataToSeed();
+  const handleReset = async () => {
+    await dataProvider.resetToSeed();
     setResetNotice(true);
     setTimeout(() => setResetNotice(false), 3000);
   };

@@ -1,6 +1,7 @@
 import React from "react";
-import type { Product } from "@/types";
+import { getProductStockStatus } from "@/features/products/stock-status";
 import { formatRupiah, formatStockLabel } from "@/lib/formatters";
+import type { Product } from "@/types";
 
 interface ProductCardProps {
   product: Product;
@@ -15,7 +16,7 @@ interface ProductCardProps {
 const BADGE_CLASSES = {
   orange: "bg-ceashyr-orange text-white",
   green: "bg-ceashyr-green text-white",
-  muted: "bg-white/15 text-ceashyr-forest-sub",
+  muted: "bg-ceashyr-muted text-white",
 };
 
 /**
@@ -25,13 +26,36 @@ export function ProductCard({
   product,
   selected = false,
   badgeText,
-  badgeVariant = "orange",
+  badgeVariant,
   rightSubtleLabel,
   onClick,
   disabled = false,
 }: ProductCardProps) {
+  const stockStatus = getProductStockStatus(product.stock, product.minStock);
   const isNewHighlighted = product.isNew && !selected;
-  const resolvedBadge = badgeText ?? (product.isNew ? "Baru" : undefined);
+  let autoBadge: string | undefined;
+  let autoVariant: "orange" | "green" | "muted" = "orange";
+  if (product.isNew) {
+    autoBadge = "BARU";
+    autoVariant = "green";
+  } else if (stockStatus === "out") {
+    autoBadge = "Habis";
+    autoVariant = "muted";
+  } else if (stockStatus === "low") {
+    autoBadge = "Menipis";
+  }
+
+  const resolvedBadge = badgeText ?? autoBadge;
+  const resolvedVariant = badgeVariant ?? (badgeText ? "orange" : autoVariant);
+  const ringClass = selected
+    ? "ring-2 ring-ceashyr-orange border-2 border-ceashyr-orange"
+    : isNewHighlighted
+      ? "ring-2 ring-ceashyr-green border-2 border-ceashyr-green"
+      : stockStatus === "out"
+        ? "border-2 border-ceashyr-red"
+        : stockStatus === "low"
+          ? "border-2 border-ceashyr-amber-border"
+          : "border border-transparent";
 
   const Wrapper = onClick ? "button" : "div";
 
@@ -40,27 +64,21 @@ export function ProductCard({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       disabled={onClick ? disabled : undefined}
-      className={`w-full h-36 rounded-xl bg-ceashyr-forest p-4 flex flex-col justify-between text-left shadow-ceashyr-box transition-[background-color,border-color,transform] duration-150 ease-ceashyr ${
-        selected
-          ? "ring-2 ring-ceashyr-orange border border-ceashyr-orange"
-          : isNewHighlighted
-            ? "ring-2 ring-ceashyr-green border border-ceashyr-green"
-            : "border border-transparent"
-      } ${
+      className={`w-full h-[148px] rounded-[16px] bg-ceashyr-forest px-5 py-[18px] flex flex-col justify-between text-left shadow-ceashyr-box transition-all ${ringClass} ${
         onClick && !disabled
-          ? "cursor-pointer hover:bg-ceashyr-forest-hover active:scale-[0.98]"
+          ? "cursor-pointer hover:brightness-110 active:scale-[0.99]"
           : ""
       } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
     >
       <div className="flex items-start justify-between gap-2 w-full">
-        <span className="text-[15px] font-medium text-white leading-snug line-clamp-2">
+        <span className="text-[15px] font-semibold text-white leading-snug line-clamp-2">
           {product.name}
         </span>
 
         {resolvedBadge && (
           <span
-            className={`shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium ${
-              BADGE_CLASSES[badgeVariant]
+            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide ${
+              BADGE_CLASSES[resolvedVariant]
             }`}
           >
             {resolvedBadge}
@@ -69,10 +87,10 @@ export function ProductCard({
       </div>
 
       <div className="flex items-center justify-between gap-2 w-full">
-        <span className="font-mono tabular-nums text-sm text-ceashyr-forest-sub">
-          {formatRupiah(product.price, true)}
+        <span className="text-sm font-normal text-ceashyr-forest-sub">
+          {formatRupiah(product.price, false)}
         </span>
-        <span className="font-mono tabular-nums text-xs font-medium text-white">
+        <span className="text-[13px] font-semibold text-white">
           {rightSubtleLabel ?? formatStockLabel(product.stock)}
         </span>
       </div>
