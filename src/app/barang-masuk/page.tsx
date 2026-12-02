@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { useLiveSync } from "@/hooks/useLiveSync";
 import { useSession } from "@/hooks/useSession";
 import { dataProvider } from "@/services";
 import type {
@@ -24,7 +25,7 @@ const EMPTY_FORM = {
 };
 
 export default function BarangMasukPage() {
-  const { role, email, isLoading: isSessionLoading, switchRole, logout } = useSession();
+  const { role, email, isLoading: isSessionLoading, logout } = useSession();
   const [products, setProducts] = useState<Product[]>([]);
   const [records, setRecords] = useState<IncomingGoodsRecord[]>([]);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -33,14 +34,23 @@ export default function BarangMasukPage() {
   const [filter, setFilter] = useState<"all" | "matched" | "discrepancy">("all");
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    Promise.all([dataProvider.products.list(), dataProvider.incomingGoods.list()]).then(
-      ([loadedProducts, loadedRecords]) => {
-        setProducts(loadedProducts);
-        setRecords(loadedRecords);
-      }
-    );
+  const loadIncomingGoodsData = useCallback(async () => {
+    const [loadedProducts, loadedRecords] = await Promise.all([
+      dataProvider.products.list(),
+      dataProvider.incomingGoods.list(),
+    ]);
+    setProducts(loadedProducts);
+    setRecords(loadedRecords);
   }, []);
+
+  useEffect(() => {
+    void loadIncomingGoodsData();
+  }, [loadIncomingGoodsData]);
+
+  useLiveSync({
+    scope: "all",
+    onSync: loadIncomingGoodsData,
+  });
 
   const selectedProduct = products.find((item) => item.id === form.productId);
   const noteQty = Number(form.noteQty);
@@ -113,7 +123,6 @@ export default function BarangMasukPage() {
       title="Catat Barang Masuk"
       subtitle="Catat penerimaan barang dari pemasok dan cocokkan dengan jumlah di nota"
       email={email}
-      onSwitchRole={switchRole}
       onLogout={logout}
     >
       <div className="space-y-5">

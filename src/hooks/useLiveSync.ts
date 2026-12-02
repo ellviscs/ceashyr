@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { SyncEventPayload, SyncScope } from "@/server/sync-bus";
 
 const BROADCAST_CHANNEL_NAME = "ceashyr-sync";
-const POLL_INTERVAL_MS = 5000;
+const POLL_INTERVAL_MS = 12000;
+const OFFLINE_SYNC_FLUSHED_EVENT = "ceashyr-offline-sync-flushed";
 
 export interface UseLiveSyncOptions {
   enabled?: boolean;
@@ -76,6 +77,9 @@ export function useLiveSync({
       if (typeof document !== "undefined" && document.visibilityState !== "visible") {
         return;
       }
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        return;
+      }
       try {
         const res = await fetch("/api/sync/version", {
           credentials: "same-origin",
@@ -123,8 +127,12 @@ export function useLiveSync({
     const handleWakeup = () => {
       void checkServerVersion();
     };
+    const handleOfflineFlushed = () => {
+      scheduleSync();
+    };
     window.addEventListener("focus", handleWakeup);
     window.addEventListener("online", handleWakeup);
+    window.addEventListener(OFFLINE_SYNC_FLUSHED_EVENT, handleOfflineFlushed);
     document.addEventListener("visibilitychange", handleWakeup);
 
     return () => {
@@ -134,6 +142,7 @@ export function useLiveSync({
       clearInterval(intervalId);
       window.removeEventListener("focus", handleWakeup);
       window.removeEventListener("online", handleWakeup);
+      window.removeEventListener(OFFLINE_SYNC_FLUSHED_EVENT, handleOfflineFlushed);
       document.removeEventListener("visibilitychange", handleWakeup);
     };
   }, [enabled, scope]);

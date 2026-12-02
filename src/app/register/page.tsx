@@ -151,8 +151,8 @@ function RegisterContent() {
                   Buat akun pengelola
                 </h1>
                 <p className="text-xs text-ceashyr-muted mt-1">
-                  Akun baru langsung tersimpan aman di database dengan seluruh
-                  akses operasional kantin.
+                  Akun baru dapat langsung digunakan untuk mengelola operasional
+                  kantin.
                 </p>
               </div>
 
@@ -211,10 +211,8 @@ function RegisterContent() {
               <div className="rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-3.5 py-3 text-xs leading-relaxed flex items-start gap-2.5">
                 <InfoIcon className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>
-                  Kata sandi disimpan terenkripsi (<code className="font-mono">scrypt</code>)
-                  di database server. Hubungi Admin Kantin KWU atau perbarui
-                  variabel <code className="font-mono">SEED_*</code> untuk
-                  menyetel ulang kredensial akun awal.
+                  Untuk menyetel ulang kata sandi akun Anda, silakan hubungi
+                  Admin Kantin KWU HIMATEKPAL ITS.
                 </span>
               </div>
               <Link

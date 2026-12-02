@@ -26,7 +26,7 @@ export function OcrOfflineQueueSection({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <SurfaceCard as="section" className="lg:col-span-8 p-5 md:p-6 space-y-3">
         <h2 className="text-base font-medium text-ceashyr-ink">
-          Antrean foto offline (penyimpanan lokal)
+          Antrean foto menunggu koneksi
         </h2>
 
         <div className="rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-4 py-2.5 text-xs font-medium flex items-center gap-2">
@@ -76,10 +76,10 @@ export function OcrOfflineQueueSection({
 
       <SurfaceCard as="aside" className="lg:col-span-4 p-5 md:p-6 space-y-3">
         <h2 className="text-base font-medium text-ceashyr-ink">
-          Status sinkronisasi perangkat
+          Foto tersimpan di perangkat
         </h2>
         <span className="inline-flex px-2.5 py-0.5 rounded-md bg-ceashyr-green-soft border border-ceashyr-green/30 text-ceashyr-green text-xs font-medium">
-          Penyimpanan lokal aktif
+          Aman tersimpan di perangkat
         </span>
         <p className="font-mono tabular-nums text-lg font-medium text-ceashyr-ink">
           {queue.length} foto tersimpan

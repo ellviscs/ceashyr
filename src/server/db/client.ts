@@ -13,7 +13,18 @@ function resolveDatabaseUrl(): string {
   if (process.env.DATABASE_URL?.trim()) {
     return process.env.DATABASE_URL.trim();
   }
+  if (process.env.TURSO_DATABASE_URL?.trim()) {
+    return process.env.TURSO_DATABASE_URL.trim();
+  }
   return process.env.VERCEL ? "file:/tmp/ceashyr.db" : "file:./data/ceashyr.db";
+}
+
+function resolveAuthToken(): string | undefined {
+  return (
+    process.env.DATABASE_AUTH_TOKEN?.trim() ||
+    process.env.TURSO_AUTH_TOKEN?.trim() ||
+    undefined
+  );
 }
 
 function ensureLocalSqliteDir(url: string): void {
@@ -28,9 +39,30 @@ function ensureLocalSqliteDir(url: string): void {
   fs.mkdirSync(dir, { recursive: true });
 }
 
+async function isDatabaseReady(client: Client): Promise<boolean> {
+  try {
+    const res = await client.execute(`
+      SELECT
+        (SELECT version FROM sync_state WHERE id = 1) AS sync_version,
+        (SELECT COUNT(*) FROM users) AS user_count,
+        (SELECT COUNT(*) FROM products WHERE consignor_name IS NULL OR consignor_name IS NOT NULL) AS product_count,
+        (SELECT COUNT(*) FROM incoming_goods) AS incoming_count
+    `);
+    const row = res.rows[0];
+    if (!row) return false;
+    return (
+      row.sync_version !== null &&
+      row.sync_version !== undefined &&
+      Number(row.user_count ?? 0) >= 2
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function initDatabase(): Promise<Client> {
   const url = resolveDatabaseUrl();
-  const authToken = process.env.DATABASE_AUTH_TOKEN?.trim() || undefined;
+  const authToken = resolveAuthToken();
   ensureLocalSqliteDir(url);
 
   const client =
@@ -42,14 +74,19 @@ async function initDatabase(): Promise<Client> {
     });
   globalForDb.__ceashyrDbClient = client;
 
-  await client.execute("PRAGMA foreign_keys = ON");
-  if (url.startsWith("file:") && url !== "file::memory:") {
+  if (url === "file::memory:") {
+    await client.execute("PRAGMA foreign_keys = ON");
+  } else if (url.startsWith("file:")) {
+    await client.execute("PRAGMA foreign_keys = ON");
     await client.execute("PRAGMA journal_mode = WAL");
     await client.execute("PRAGMA busy_timeout = 5000");
   }
 
-  await ensureSchema(client);
-  await ensureSeedData(client);
+  const ready = await isDatabaseReady(client);
+  if (!ready) {
+    await ensureSchema(client);
+    await ensureSeedData(client);
+  }
   return client;
 }
 

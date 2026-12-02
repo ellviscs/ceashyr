@@ -122,9 +122,8 @@ export default function HomePage() {
             </h1>
 
             <p className="text-base md:text-lg text-ceashyr-secondary leading-relaxed max-w-[34rem]">
-              Catat penjualan harian dengan database tersinkron antar perangkat,
-              pindai catatan kertas saat antre ramai, dan unduh rekap siap serah
-              untuk himpunan.
+              Catat penjualan harian lebih cepat, pindai catatan kertas saat
+              antre ramai, dan unduh rekap siap serah untuk himpunan.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -142,12 +141,6 @@ export default function HomePage() {
                 Lihat laporan
               </Link>
             </div>
-
-            <p className="text-xs text-ceashyr-muted leading-relaxed pt-1">
-              Akses penuh Admin &amp; Pengelola dilindungi sesi{" "}
-              <span className="font-mono text-ceashyr-secondary">HttpOnly</span>{" "}
-              dengan sinkronisasi otomatis ke semua perangkat terhubung.
-            </p>
           </div>
 
           {/* Pratinjau Meja Kasir & Struk Tutup Toko */}
@@ -307,7 +300,7 @@ export default function HomePage() {
                 className="rounded-lg bg-ceashyr-green-soft border border-ceashyr-green/30 text-ceashyr-green px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
               >
                 <CheckIcon className="w-3.5 h-3.5 shrink-0" />
-                <span>Database dikembalikan ke data awal</span>
+                <span>Data operasional dikembalikan ke data awal</span>
               </span>
             )}
             <button

@@ -141,28 +141,16 @@ export function ProductDetailPanel({
               </span>
             )}
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-ceashyr-muted text-xs">Hak akses</span>
-            <span className="text-xs font-medium text-ceashyr-secondary">
-              Akses penuh (Admin &amp; Pengelola)
-            </span>
-          </div>
         </div>
 
-        {isPengelola ? (
-          <div className="rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-3.5 py-2.5 text-xs font-medium">
-            Masuk sebagai Ketua KWU bila perlu mengedit atau menambah produk baru.
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => onEdit(product)}
-            className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
-          >
-            <PencilIcon className="w-3.5 h-3.5" />
-            <span>Edit produk</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => onEdit(product)}
+          className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
+        >
+          <PencilIcon className="w-3.5 h-3.5" />
+          <span>Edit produk</span>
+        </button>
       </div>
     </div>
   );

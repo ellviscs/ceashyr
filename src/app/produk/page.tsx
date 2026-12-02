@@ -133,7 +133,7 @@ function ProdukContent() {
     setViewMode("list");
     setRecentlyAdded(true);
     setSuccessBanner(
-      `Produk "${res.product.name}" tersimpan ke database dan disinkronkan.`
+      `Produk "${res.product.name}" berhasil disimpan.`
     );
   };
 

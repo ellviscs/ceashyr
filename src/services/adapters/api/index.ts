@@ -1,14 +1,43 @@
 import { SAMPLE_OCR_PRESETS } from "@/constants/seed-data";
+import {
+  clearOperationalCaches,
+  emitSyncStateChanged,
+  enqueueMutation,
+  flushOfflineQueue,
+  isNetworkError,
+  isRetryableHttpStatus,
+  readIncomingGoodsCache,
+  readMutationQueue,
+  readOcrReportsCache,
+  readProductsCache,
+  readSessionCache,
+  readTransactionsCache,
+  registerExtraOfflineFlush,
+  writeIncomingGoodsCache,
+  writeOcrReportsCache,
+  writeProductsCache,
+  writeSessionCache,
+  writeTransactionsCache,
+} from "@/lib/offline-sync";
+import {
+  MAX_PRODUCT_STOCK,
+  parseNonNegativeIntegerInput,
+  parsePositiveRupiahInput,
+  validateIncomingGoodsForm,
+  validateProductEditForm,
+  validateProductForm,
+} from "@/lib/validators";
 import type { DataProvider } from "@/services/contracts";
 import type {
   AddProductResult,
   CartItem,
+  ClosingStockRecordItem,
+  CreateIncomingGoodsResult,
   CreateTransactionResult,
   DailyClosingInput,
   DailyClosingResult,
   IncomingGoodsFormInput,
   IncomingGoodsRecord,
-  CreateIncomingGoodsResult,
   LoginResult,
   OcrExtractedItem,
   OcrReportRecord,
@@ -17,6 +46,7 @@ import type {
   ProductUpdateInput,
   RegisterResult,
   SessionState,
+  Transaction,
   UpdateProductResult,
   UserAccount,
   UserRole,
@@ -24,6 +54,7 @@ import type {
 
 const OUTBOX_STORAGE_KEY = "ceashyr_pending_ocr_outbox";
 const BROADCAST_CHANNEL_NAME = "ceashyr-sync";
+const API_TIMEOUT_MS = 12000;
 
 interface PendingOfflineOcrItem {
   id: string;
@@ -31,6 +62,17 @@ interface PendingOfflineOcrItem {
   presetKey?: string;
   imagePreviewUrl?: string;
   createdAt: string;
+}
+
+class NetworkRetryError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NetworkRetryError";
+  }
+}
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
 }
 
 function readOutbox(): PendingOfflineOcrItem[] {
@@ -47,6 +89,7 @@ function writeOutbox(items: PendingOfflineOcrItem[]): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(OUTBOX_STORAGE_KEY, JSON.stringify(items));
+    emitSyncStateChanged();
   } catch {
     // Abaikan kuota storage penuh
   }
@@ -70,7 +113,7 @@ function toPendingReportRecord(
     totalItems: items.reduce((sum, item) => sum + item.qtySold, 0),
     totalAmount: items.reduce((sum, item) => sum + item.subtotal, 0),
     createdAt: pending.createdAt,
-    notes: "Menunggu koneksi untuk sinkron ke database",
+    notes: "Menunggu koneksi untuk dikirim ke server",
   };
 }
 
@@ -89,22 +132,42 @@ export function broadcastClientSync(
   }
 }
 
-async function apiJson<T>(url: string, init?: RequestInit): Promise<{
+async function apiJson<T>(
+  url: string,
+  init?: RequestInit
+): Promise<{
   status: number;
   ok: boolean;
   data: T;
 }> {
-  const response = await fetch(url, {
-    credentials: "same-origin",
-    cache: "no-store",
-    ...init,
-    headers: {
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
-  const data = (await response.json()) as T;
-  return { status: response.status, ok: response.ok, data };
+  if (isBrowserOffline()) {
+    throw new NetworkRetryError("Browser offline");
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: controller.signal,
+      ...init,
+      headers: {
+        ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
+
+    if (isRetryableHttpStatus(response.status)) {
+      throw new NetworkRetryError(`HTTP ${response.status}`);
+    }
+
+    const data = (await response.json()) as T;
+    return { status: response.status, ok: response.ok, data };
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 export async function flushPendingOfflineOcr(): Promise<number> {
@@ -141,6 +204,369 @@ export async function flushPendingOfflineOcr(): Promise<number> {
   return flushedCount;
 }
 
+registerExtraOfflineFlush(flushPendingOfflineOcr);
+
+export async function flushAllOfflineQueues(): Promise<number> {
+  return flushOfflineQueue(flushPendingOfflineOcr);
+}
+
+async function ensureQueueFlushedIfOnline(): Promise<boolean> {
+  const hasPending = readMutationQueue().length > 0;
+  if (!hasPending) return false;
+  if (isBrowserOffline()) return true;
+
+  await flushOfflineQueue(flushPendingOfflineOcr);
+  return readMutationQueue().length > 0;
+}
+
+function createOptimisticProduct(input: ProductFormInput): Product {
+  const now = new Date().toISOString();
+  const trimmedName = input.name.trim();
+  const trimmedConsignor = input.consignorName?.trim();
+  const trimmedImage = input.imageUrl?.trim();
+
+  return {
+    id: `offline-prod-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: trimmedName,
+    price: parsePositiveRupiahInput(input.price),
+    stock: parseNonNegativeIntegerInput(input.stock),
+    minStock: parseNonNegativeIntegerInput(input.minStock),
+    category: input.category?.trim() || "Produk Kantin",
+    imageUrl: trimmedImage || undefined,
+    consignorName: trimmedConsignor || undefined,
+    isNew: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function queueOfflineProductCreate(input: ProductFormInput): AddProductResult {
+  const errors = validateProductForm(input);
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+
+  const cached = readProductsCache();
+  const normalizedName = input.name.trim().toLowerCase();
+  if (cached.some((p) => p.name.trim().toLowerCase() === normalizedName)) {
+    return {
+      ok: false,
+      errors: {
+        name: "Nama produk sudah terdaftar.",
+        banner: "Gunakan nama produk lain atau edit produk yang sudah ada.",
+      },
+    };
+  }
+
+  const product = createOptimisticProduct(input);
+  const nextProducts = [product, ...cached];
+  writeProductsCache(nextProducts);
+
+  enqueueMutation({
+    id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    kind: "product_create",
+    createdAt: product.createdAt,
+    tempId: product.id,
+    payload: input,
+  });
+  broadcastClientSync("products");
+
+  return { ok: true, product, products: nextProducts };
+}
+
+function queueOfflineProductUpdate(
+  id: string,
+  input: ProductUpdateInput
+): UpdateProductResult {
+  const errors = validateProductEditForm(input);
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+
+  const cached = readProductsCache();
+  const targetIndex = cached.findIndex((p) => p.id === id);
+  if (targetIndex === -1) {
+    return {
+      ok: false,
+      errors: { banner: "Produk tidak ditemukan di data tersimpan." },
+    };
+  }
+
+  const current = cached[targetIndex];
+  const normalizedName = input.name.trim().toLowerCase();
+  if (
+    cached.some(
+      (p) => p.id !== id && p.name.trim().toLowerCase() === normalizedName
+    )
+  ) {
+    return {
+      ok: false,
+      errors: {
+        name: "Nama produk sudah digunakan produk lain.",
+        banner: "Perubahan ditolak karena nama produk duplikat.",
+      },
+    };
+  }
+
+  const nextImageUrl =
+    input.imageUrl === null
+      ? undefined
+      : input.imageUrl !== undefined
+        ? input.imageUrl.trim() || undefined
+        : current.imageUrl;
+
+  const nextConsignor =
+    input.consignorName === null
+      ? undefined
+      : input.consignorName !== undefined
+        ? input.consignorName.trim() || undefined
+        : current.consignorName;
+
+  const updated: Product = {
+    ...current,
+    name: input.name.trim(),
+    price: parsePositiveRupiahInput(input.price),
+    minStock: parseNonNegativeIntegerInput(input.minStock),
+    stock:
+      input.stock !== undefined
+        ? parseNonNegativeIntegerInput(input.stock)
+        : current.stock,
+    category: input.category?.trim() || current.category,
+    imageUrl: nextImageUrl,
+    consignorName: nextConsignor,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const nextProducts = cached.map((p) => (p.id === id ? updated : p));
+  writeProductsCache(nextProducts);
+
+  enqueueMutation({
+    id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    kind: "product_update",
+    createdAt: updated.updatedAt,
+    productId: id,
+    payload: input,
+  });
+  broadcastClientSync("products");
+
+  return { ok: true, product: updated, products: nextProducts };
+}
+
+function queueOfflineTransaction(
+  items: CartItem[],
+  cashierEmail?: string
+): CreateTransactionResult {
+  if (!items || items.length === 0) {
+    return { ok: false, error: "Pilih minimal 1 produk sebelum menyimpan." };
+  }
+
+  const cachedProducts = readProductsCache();
+  const productMap = new Map(cachedProducts.map((p) => [p.id, p]));
+
+  for (const item of items) {
+    const product = productMap.get(item.productId);
+    if (product && item.qty > product.stock) {
+      return {
+        ok: false,
+        error: `Stok ${product.name} tidak mencukupi (tersisa ${product.stock}).`,
+      };
+    }
+  }
+
+  const now = new Date().toISOString();
+  const nextProducts = cachedProducts.map((product) => {
+    const sold = items.find((i) => i.productId === product.id);
+    if (!sold) return product;
+    return {
+      ...product,
+      stock: Math.max(0, product.stock - sold.qty),
+      updatedAt: now,
+    };
+  });
+
+  const cachedTransactions = readTransactionsCache();
+  const transaction: Transaction = {
+    id: `offline-trx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    code: `TRX-TMP-${String(cachedTransactions.length + 1).padStart(3, "0")}`,
+    items,
+    totalItems: items.reduce((sum, i) => sum + i.qty, 0),
+    totalAmount: items.reduce((sum, i) => sum + i.subtotal, 0),
+    cashierEmail: cashierEmail || readSessionCache()?.email || "pengelola@ceashyr.id",
+    recordingMode: "per_sale",
+    createdAt: now,
+  };
+
+  writeProductsCache(nextProducts);
+  writeTransactionsCache([transaction, ...cachedTransactions]);
+
+  enqueueMutation({
+    id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    kind: "transaction_create",
+    createdAt: now,
+    payload: { items, cashierEmail },
+  });
+  broadcastClientSync("transactions");
+
+  return { ok: true, transaction, products: nextProducts };
+}
+
+function queueOfflineDailyClosing(
+  input: DailyClosingInput
+): DailyClosingResult {
+  const cachedTransactions = readTransactionsCache();
+  const existing = cachedTransactions.find(
+    (trx) =>
+      trx.recordingMode === "closing_stock" &&
+      trx.closingDateKey === input.dateKey
+  );
+  if (existing) {
+    return {
+      ok: false,
+      error: "Rekap tutup toko untuk tanggal hari ini sudah dicatat.",
+    };
+  }
+
+  const cachedProducts = readProductsCache();
+  const remainingMap = new Map(
+    input.items.map((entry) => [entry.productId, entry.remainingStock])
+  );
+
+  const closingItems: ClosingStockRecordItem[] = [];
+  const soldItems: CartItem[] = [];
+  const now = new Date().toISOString();
+
+  const nextProducts = cachedProducts.map((product) => {
+    const remaining = remainingMap.get(product.id);
+    if (remaining === undefined) return product;
+
+    const safeRemaining = Math.max(0, Math.min(product.stock, remaining));
+    const soldQty = Math.max(0, product.stock - safeRemaining);
+    const subtotal = soldQty * product.price;
+
+    closingItems.push({
+      productId: product.id,
+      name: product.name,
+      unitPrice: product.price,
+      openingStock: product.stock,
+      remainingStock: safeRemaining,
+      soldQty,
+      subtotal,
+    });
+
+    if (soldQty > 0) {
+      soldItems.push({
+        productId: product.id,
+        name: product.name,
+        unitPrice: product.price,
+        qty: soldQty,
+        subtotal,
+      });
+    }
+
+    return {
+      ...product,
+      stock: safeRemaining,
+      updatedAt: now,
+    };
+  });
+
+  const transaction: Transaction = {
+    id: `offline-close-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    code: `CLS-TMP-${input.dateKey}`,
+    items: soldItems,
+    closingItems,
+    totalItems: soldItems.reduce((sum, i) => sum + i.qty, 0),
+    totalAmount: soldItems.reduce((sum, i) => sum + i.subtotal, 0),
+    cashierEmail:
+      input.cashierEmail || readSessionCache()?.email || "pengelola@ceashyr.id",
+    recordingMode: "closing_stock",
+    closingDateKey: input.dateKey,
+    createdAt: now,
+  };
+
+  writeProductsCache(nextProducts);
+  writeTransactionsCache([transaction, ...cachedTransactions]);
+
+  enqueueMutation({
+    id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    kind: "daily_closing",
+    createdAt: now,
+    payload: input,
+  });
+  broadcastClientSync("transactions");
+
+  return { ok: true, transaction, products: nextProducts };
+}
+
+function queueOfflineIncomingGoods(
+  input: IncomingGoodsFormInput
+): CreateIncomingGoodsResult {
+  const errors = validateIncomingGoodsForm(input);
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+
+  const cachedProducts = readProductsCache();
+  const product = cachedProducts.find((p) => p.id === input.productId);
+  if (!product) {
+    return {
+      ok: false,
+      errors: {
+        productId: "Produk tidak ditemukan.",
+        banner: "Pilih produk yang tersedia di daftar.",
+      },
+    };
+  }
+
+  const noteQty = parseNonNegativeIntegerInput(input.noteQty);
+  const receivedQty = parseNonNegativeIntegerInput(input.receivedQty);
+  const discrepancy = receivedQty - noteQty;
+  const discrepancyStatus: IncomingGoodsRecord["discrepancyStatus"] =
+    discrepancy === 0 ? "matched" : discrepancy < 0 ? "less" : "more";
+
+  const stockBefore = product.stock;
+  const stockAfter = Math.min(MAX_PRODUCT_STOCK, stockBefore + receivedQty);
+  const now = new Date().toISOString();
+
+  const nextProducts = cachedProducts.map((p) =>
+    p.id === product.id ? { ...p, stock: stockAfter, updatedAt: now } : p
+  );
+
+  const cachedRecords = readIncomingGoodsCache();
+  const record: IncomingGoodsRecord = {
+    id: `offline-in-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    code: `BM-TMP-${String(cachedRecords.length + 1).padStart(3, "0")}`,
+    supplierName: input.supplierName.trim(),
+    invoiceNumber: input.invoiceNumber.trim(),
+    receivedDate: input.receivedDate.trim(),
+    productId: product.id,
+    productName: product.name,
+    noteQty,
+    receivedQty,
+    discrepancy,
+    discrepancyStatus,
+    stockBefore,
+    stockAfter,
+    note: input.note.trim(),
+    recordedBy: readSessionCache()?.email || "pengelola@ceashyr.id",
+    createdAt: now,
+  };
+
+  const nextRecords = [record, ...cachedRecords];
+  writeProductsCache(nextProducts);
+  writeIncomingGoodsCache(nextRecords);
+
+  enqueueMutation({
+    id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    kind: "incoming_goods_create",
+    createdAt: now,
+    payload: input,
+  });
+  broadcastClientSync("all");
+
+  return { ok: true, record, records: nextRecords };
+}
+
 export const apiDataProvider: DataProvider = {
   auth: {
     async getExtraAccounts(): Promise<UserAccount[]> {
@@ -169,8 +595,13 @@ export const apiDataProvider: DataProvider = {
         const res = await apiJson<{ session: SessionState | null }>(
           "/api/auth/session"
         );
-        return res.data.session ?? null;
-      } catch {
+        const session = res.data.session ?? null;
+        writeSessionCache(session);
+        return session;
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return readSessionCache();
+        }
         return null;
       }
     },
@@ -180,6 +611,9 @@ export const apiDataProvider: DataProvider = {
           method: "POST",
           body: JSON.stringify({ email, password }),
         });
+        if (res.data.ok) {
+          writeSessionCache(res.data.session);
+        }
         return res.data;
       } catch {
         return {
@@ -205,7 +639,10 @@ export const apiDataProvider: DataProvider = {
         await apiJson<{ ok: boolean }>("/api/auth/logout", {
           method: "POST",
         });
+      } catch {
+        // Abaikan kegagalan jaringan saat logout
       } finally {
+        writeSessionCache(null);
         broadcastClientSync("all");
       }
     },
@@ -213,29 +650,56 @@ export const apiDataProvider: DataProvider = {
 
   products: {
     async list(): Promise<Product[]> {
-      const res = await apiJson<{ products: Product[] }>("/api/products");
-      return res.data.products ?? [];
+      try {
+        const stillHasPending = await ensureQueueFlushedIfOnline();
+        if (stillHasPending) {
+          return readProductsCache();
+        }
+        const res = await apiJson<{ products: Product[] }>("/api/products");
+        const products = res.data.products ?? [];
+        writeProductsCache(products);
+        return products;
+      } catch {
+        return readProductsCache();
+      }
     },
     async getById(id: string): Promise<Product | undefined> {
-      const res = await apiJson<{ product?: Product }>(
-        `/api/products/${encodeURIComponent(id)}`
-      );
-      return res.data.product;
+      try {
+        const res = await apiJson<{ product?: Product }>(
+          `/api/products/${encodeURIComponent(id)}`
+        );
+        return res.data.product;
+      } catch {
+        return readProductsCache().find((p) => p.id === id);
+      }
     },
     async create(input: ProductFormInput): Promise<AddProductResult> {
+      const validationErrors = validateProductForm(input);
+      if (Object.keys(validationErrors).length > 0) {
+        return { ok: false, errors: validationErrors };
+      }
+
+      if (isBrowserOffline()) {
+        return queueOfflineProductCreate(input);
+      }
+
       try {
         const res = await apiJson<AddProductResult>("/api/products", {
           method: "POST",
           body: JSON.stringify(input),
         });
         if (res.data.ok) {
+          writeProductsCache(res.data.products);
           broadcastClientSync("products");
         }
         return res.data;
-      } catch {
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return queueOfflineProductCreate(input);
+        }
         return {
           ok: false,
-          errors: { banner: "Gagal menyimpan produk ke database server." },
+          errors: { banner: "Gagal menyimpan produk ke server." },
         };
       }
     },
@@ -243,6 +707,15 @@ export const apiDataProvider: DataProvider = {
       id: string,
       input: ProductUpdateInput
     ): Promise<UpdateProductResult> {
+      const validationErrors = validateProductEditForm(input);
+      if (Object.keys(validationErrors).length > 0) {
+        return { ok: false, errors: validationErrors };
+      }
+
+      if (isBrowserOffline() || id.startsWith("offline-prod-")) {
+        return queueOfflineProductUpdate(id, input);
+      }
+
       try {
         const res = await apiJson<UpdateProductResult>(
           `/api/products/${encodeURIComponent(id)}`,
@@ -252,13 +725,17 @@ export const apiDataProvider: DataProvider = {
           }
         );
         if (res.data.ok) {
+          writeProductsCache(res.data.products);
           broadcastClientSync("products");
         }
         return res.data;
-      } catch {
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return queueOfflineProductUpdate(id, input);
+        }
         return {
           ok: false,
-          errors: { banner: "Gagal memperbarui produk di database server." },
+          errors: { banner: "Gagal memperbarui produk di server." },
         };
       }
     },
@@ -266,42 +743,84 @@ export const apiDataProvider: DataProvider = {
 
   transactions: {
     async list() {
-      const res = await apiJson<{
-        transactions: Awaited<ReturnType<DataProvider["transactions"]["list"]>>;
-      }>("/api/transactions");
-      return res.data.transactions ?? [];
+      try {
+        const stillHasPending = await ensureQueueFlushedIfOnline();
+        if (stillHasPending) {
+          return readTransactionsCache();
+        }
+        const res = await apiJson<{
+          transactions: Awaited<ReturnType<DataProvider["transactions"]["list"]>>;
+        }>("/api/transactions");
+        const transactions = res.data.transactions ?? [];
+        writeTransactionsCache(transactions);
+        return transactions;
+      } catch {
+        return readTransactionsCache();
+      }
     },
     async create(
       items: CartItem[],
       cashierEmail?: string
     ): Promise<CreateTransactionResult> {
+      if (isBrowserOffline()) {
+        return queueOfflineTransaction(items, cashierEmail);
+      }
+
       try {
         const res = await apiJson<CreateTransactionResult>("/api/transactions", {
           method: "POST",
           body: JSON.stringify({ items, cashierEmail }),
         });
         if (res.data.ok) {
+          writeProductsCache(res.data.products);
           broadcastClientSync("transactions");
         }
         return res.data;
-      } catch {
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return queueOfflineTransaction(items, cashierEmail);
+        }
         return {
           ok: false,
-          error: "Gagal menyimpan transaksi ke database server.",
+          error: "Gagal menyimpan transaksi ke server.",
         };
       }
     },
     async getDailyClosing(dateKey: string) {
-      const res = await apiJson<{
-        closing: Awaited<
-          ReturnType<DataProvider["transactions"]["getDailyClosing"]>
-        >;
-      }>(`/api/transactions?closingDateKey=${encodeURIComponent(dateKey)}`);
-      return res.data.closing ?? null;
+      try {
+        const stillHasPending = await ensureQueueFlushedIfOnline();
+        if (stillHasPending) {
+          return (
+            readTransactionsCache().find(
+              (trx) =>
+                trx.recordingMode === "closing_stock" &&
+                trx.closingDateKey === dateKey
+            ) ?? null
+          );
+        }
+        const res = await apiJson<{
+          closing: Awaited<
+            ReturnType<DataProvider["transactions"]["getDailyClosing"]>
+          >;
+        }>(`/api/transactions?closingDateKey=${encodeURIComponent(dateKey)}`);
+        return res.data.closing ?? null;
+      } catch {
+        return (
+          readTransactionsCache().find(
+            (trx) =>
+              trx.recordingMode === "closing_stock" &&
+              trx.closingDateKey === dateKey
+          ) ?? null
+        );
+      }
     },
     async recordDailyClosing(
       input: DailyClosingInput
     ): Promise<DailyClosingResult> {
+      if (isBrowserOffline()) {
+        return queueOfflineDailyClosing(input);
+      }
+
       try {
         const res = await apiJson<DailyClosingResult>(
           "/api/transactions/daily-closing",
@@ -311,13 +830,23 @@ export const apiDataProvider: DataProvider = {
           }
         );
         if (res.data.ok) {
+          const savedTrx = res.data.transaction;
+          writeProductsCache(res.data.products);
+          const currentTrx = readTransactionsCache();
+          writeTransactionsCache([
+            savedTrx,
+            ...currentTrx.filter((t) => t.id !== savedTrx.id),
+          ]);
           broadcastClientSync("transactions");
         }
         return res.data;
-      } catch {
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return queueOfflineDailyClosing(input);
+        }
         return {
           ok: false,
-          error: "Gagal menyimpan rekap tutup toko ke database server.",
+          error: "Gagal menyimpan rekap tutup toko ke server.",
         };
       }
     },
@@ -326,17 +855,32 @@ export const apiDataProvider: DataProvider = {
   incomingGoods: {
     async list(): Promise<IncomingGoodsRecord[]> {
       try {
+        const stillHasPending = await ensureQueueFlushedIfOnline();
+        if (stillHasPending) {
+          return readIncomingGoodsCache();
+        }
         const res = await apiJson<{ records: IncomingGoodsRecord[] }>(
           "/api/incoming-goods"
         );
-        return res.data.records ?? [];
+        const records = res.data.records ?? [];
+        writeIncomingGoodsCache(records);
+        return records;
       } catch {
-        return [];
+        return readIncomingGoodsCache();
       }
     },
     async create(
       input: IncomingGoodsFormInput
     ): Promise<CreateIncomingGoodsResult> {
+      const validationErrors = validateIncomingGoodsForm(input);
+      if (Object.keys(validationErrors).length > 0) {
+        return { ok: false, errors: validationErrors };
+      }
+
+      if (isBrowserOffline()) {
+        return queueOfflineIncomingGoods(input);
+      }
+
       try {
         const res = await apiJson<CreateIncomingGoodsResult>(
           "/api/incoming-goods",
@@ -346,13 +890,17 @@ export const apiDataProvider: DataProvider = {
           }
         );
         if (res.data.ok) {
+          writeIncomingGoodsCache(res.data.records);
           broadcastClientSync("all");
         }
         return res.data;
-      } catch {
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return queueOfflineIncomingGoods(input);
+        }
         return {
           ok: false,
-          errors: { banner: "Gagal menyimpan barang masuk ke database server." },
+          errors: { banner: "Gagal menyimpan barang masuk ke server." },
         };
       }
     },
@@ -372,10 +920,20 @@ export const apiDataProvider: DataProvider = {
       }
     },
     async listReports(): Promise<OcrReportRecord[]> {
-      const res = await apiJson<{ reports: OcrReportRecord[] }>(
-        "/api/ocr/reports"
-      );
-      return res.data.reports ?? [];
+      try {
+        const stillHasPending = await ensureQueueFlushedIfOnline();
+        if (stillHasPending) {
+          return readOcrReportsCache();
+        }
+        const res = await apiJson<{ reports: OcrReportRecord[] }>(
+          "/api/ocr/reports"
+        );
+        const reports = res.data.reports ?? [];
+        writeOcrReportsCache(reports);
+        return reports;
+      } catch {
+        return readOcrReportsCache();
+      }
     },
     async enqueueOffline(
       fileName: string,
@@ -427,20 +985,60 @@ export const apiDataProvider: DataProvider = {
       fileName: string,
       imagePreviewUrl?: string
     ): Promise<OcrReportRecord> {
-      const res = await apiJson<{ report: OcrReportRecord }>(
-        "/api/ocr/reports",
-        {
-          method: "POST",
-          body: JSON.stringify({ items, fileName, imagePreviewUrl }),
+      const queueOfflineSave = (): OcrReportRecord => {
+        const now = new Date().toISOString();
+        const cached = readOcrReportsCache();
+        const report: OcrReportRecord = {
+          id: `offline-ocr-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          code: `OCR-TMP-${String(cached.length + 1).padStart(3, "0")}`,
+          fileName,
+          imagePreviewUrl,
+          status: "saved",
+          items,
+          totalItems: items.reduce((sum, item) => sum + item.qtySold, 0),
+          totalAmount: items.reduce((sum, item) => sum + item.subtotal, 0),
+          createdAt: now,
+          notes: "Disimpan sementara di perangkat, akan dikirim ke server saat online",
+        };
+        writeOcrReportsCache([report, ...cached]);
+        enqueueMutation({
+          id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          kind: "ocr_save",
+          createdAt: now,
+          payload: { items, fileName, imagePreviewUrl },
+        });
+        broadcastClientSync("ocr");
+        return report;
+      };
+
+      if (isBrowserOffline()) {
+        return queueOfflineSave();
+      }
+
+      try {
+        const res = await apiJson<{ report: OcrReportRecord }>(
+          "/api/ocr/reports",
+          {
+            method: "POST",
+            body: JSON.stringify({ items, fileName, imagePreviewUrl }),
+          }
+        );
+        const cached = readOcrReportsCache();
+        writeOcrReportsCache([res.data.report, ...cached]);
+        broadcastClientSync("ocr");
+        return res.data.report;
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return queueOfflineSave();
         }
-      );
-      broadcastClientSync("ocr");
-      return res.data.report;
+        throw err;
+      }
     },
   },
 
   async resetToSeed(): Promise<void> {
     writeOutbox([]);
+    clearOperationalCaches();
     await apiJson<{ ok: boolean }>("/api/reset", { method: "POST" });
     broadcastClientSync("all");
   },
