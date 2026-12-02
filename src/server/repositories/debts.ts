@@ -1,6 +1,12 @@
 import crypto from "node:crypto";
 import type { Row } from "@libsql/client";
 import { parseNonNegativeIntegerInput, validateDebtForm } from "@/lib/validators";
+import {
+  CACHE_TAGS,
+  cacheExpireTags,
+  cacheGet,
+  cacheSet,
+} from "@/server/cache";
 import { getDb } from "@/server/db/client";
 import {
   bumpSyncVersion,
@@ -92,8 +98,19 @@ async function nextDebtCode(executor: SqlExecutor): Promise<string> {
 }
 
 export async function listDebtsDb(): Promise<CustomerDebtRecord[]> {
+  const cached = await cacheGet<CustomerDebtRecord[]>("debts:list");
+  if (cached) {
+    return cached;
+  }
+
   const db = await getDb();
-  return listDebtsInsideTx(db);
+  const debts = await listDebtsInsideTx(db);
+  await cacheSet("debts:list", debts, {
+    ttl: 120,
+    tags: [CACHE_TAGS.DEBTS],
+    name: "debts-list",
+  });
+  return debts;
 }
 
 export async function createDebtDb(
@@ -195,6 +212,11 @@ export async function createDebtDb(
     ]);
     await tx.commit();
     publishSyncEvent(syncPayload);
+    await cacheExpireTags([
+      CACHE_TAGS.DEBTS,
+      CACHE_TAGS.PRODUCTS,
+      CACHE_TAGS.SYNC,
+    ]);
 
     const created = debts.find((d) => d.id === debtId) ?? {
       id: debtId,
@@ -249,6 +271,7 @@ export async function markDebtPaidDb(id: string): Promise<MarkDebtPaidResult> {
     const debts = await listDebtsInsideTx(tx);
     await tx.commit();
     publishSyncEvent(syncPayload);
+    await cacheExpireTags([CACHE_TAGS.DEBTS, CACHE_TAGS.SYNC]);
 
     const updated = debts.find((d) => d.id === id);
     if (!updated) {

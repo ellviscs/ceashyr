@@ -7,6 +7,7 @@ import { StatusBanner } from "@/components/ui/StatusBanner";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLiveSync } from "@/hooks/useLiveSync";
 import { useSession } from "@/hooks/useSession";
+import { readIncomingGoodsCache, readProductsCache } from "@/lib/offline-sync";
 import { dataProvider } from "@/services";
 import type {
   IncomingGoodsFormErrors,
@@ -44,6 +45,10 @@ export default function BarangMasukPage() {
   }, []);
 
   useEffect(() => {
+    const cachedProducts = readProductsCache();
+    const cachedRecords = readIncomingGoodsCache();
+    if (cachedProducts.length > 0) setProducts(cachedProducts);
+    if (cachedRecords.length > 0) setRecords(cachedRecords);
     void loadIncomingGoodsData();
   }, [loadIncomingGoodsData]);
 

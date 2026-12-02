@@ -1,6 +1,12 @@
 import crypto from "node:crypto";
 import type { Row } from "@libsql/client";
 import { parseNonNegativeIntegerInput, validateIncomingGoodsForm } from "@/lib/validators";
+import {
+  CACHE_TAGS,
+  cacheExpireTags,
+  cacheGet,
+  cacheSet,
+} from "@/server/cache";
 import { getDb } from "@/server/db/client";
 import { bumpSyncVersion, publishSyncEvent } from "@/server/sync-bus";
 import type {
@@ -35,12 +41,23 @@ const SELECT_FIELDS = `id, code, supplier_name, invoice_number, received_date,
   discrepancy_status, stock_before, stock_after, note, recorded_by, created_at`;
 
 export async function listIncomingGoodsDb(): Promise<IncomingGoodsRecord[]> {
+  const cached = await cacheGet<IncomingGoodsRecord[]>("incoming-goods:list");
+  if (cached) {
+    return cached;
+  }
+
   const db = await getDb();
   const result = await db.execute(
     `SELECT ${SELECT_FIELDS} FROM incoming_goods
      ORDER BY created_at DESC, rowid DESC`
   );
-  return result.rows.map(mapIncomingGoodsRow);
+  const records = result.rows.map(mapIncomingGoodsRow);
+  await cacheSet("incoming-goods:list", records, {
+    ttl: 120,
+    tags: [CACHE_TAGS.INCOMING_GOODS],
+    name: "incoming-goods-list",
+  });
+  return records;
 }
 
 export async function createIncomingGoodsDb(
@@ -136,6 +153,11 @@ export async function createIncomingGoodsDb(
     );
     await tx.commit();
     publishSyncEvent(syncPayload);
+    await cacheExpireTags([
+      CACHE_TAGS.INCOMING_GOODS,
+      CACHE_TAGS.PRODUCTS,
+      CACHE_TAGS.SYNC,
+    ]);
 
     return { ok: true, record, records: recordsResult.rows.map(mapIncomingGoodsRow) };
   } catch (error) {

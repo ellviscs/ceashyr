@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
+import { cacheDelete, cacheExpireTags, cacheGet, cacheSet } from "@/server/cache";
 import { getDb } from "@/server/db/client";
 import type { SessionState, UserRole } from "@/types";
 
@@ -51,8 +52,14 @@ export async function getSessionFromCookieValue(
     return null;
   }
 
-  const db = await getDb();
   const tokenHash = hashSessionToken(rawToken);
+  const cacheKey = `session:${tokenHash}`;
+  const cached = await cacheGet<SessionState>(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  const db = await getDb();
   const nowIso = new Date().toISOString();
 
   const res = await db.execute({
@@ -75,7 +82,7 @@ export async function getSessionFromCookieValue(
 
   const role = String(row.role) as UserRole;
   const email = String(row.email);
-  return {
+  const session: SessionState = {
     accountId: String(row.user_id),
     email,
     name: String(row.name),
@@ -83,6 +90,13 @@ export async function getSessionFromCookieValue(
     label: buildRoleLabel(role, email),
     loggedInAt: String(row.session_created_at),
   };
+
+  await cacheSet(cacheKey, session, {
+    ttl: 300,
+    tags: [cacheKey],
+    name: "auth-session",
+  });
+  return session;
 }
 
 export async function getCurrentSession(): Promise<SessionState | null> {
@@ -105,6 +119,10 @@ export async function revokeSession(rawToken?: string | null): Promise<void> {
     sql: "DELETE FROM sessions WHERE token_hash = ?",
     args: [tokenHash],
   });
+  await Promise.all([
+    cacheDelete(`session:${tokenHash}`),
+    cacheExpireTags(`session:${tokenHash}`),
+  ]);
 }
 
 export function attachSessionCookie(

@@ -9,6 +9,12 @@ import {
   validateProductEditForm,
   validateProductForm,
 } from "@/lib/validators";
+import {
+  CACHE_TAGS,
+  cacheExpireTags,
+  cacheGet,
+  cacheSet,
+} from "@/server/cache";
 import { getDb } from "@/server/db/client";
 import {
   bumpSyncVersion,
@@ -167,8 +173,19 @@ async function queryProductsList(executor: SqlExecutor): Promise<Product[]> {
 }
 
 export async function listProductsDb(): Promise<Product[]> {
+  const cached = await cacheGet<Product[]>("products:list");
+  if (cached) {
+    return cached;
+  }
+
   const db = await getDb();
-  return queryProductsList(db);
+  const products = await queryProductsList(db);
+  await cacheSet("products:list", products, {
+    ttl: 120,
+    tags: [CACHE_TAGS.PRODUCTS],
+    name: "products-list",
+  });
+  return products;
 }
 
 export async function getProductByIdDb(
@@ -278,6 +295,7 @@ export async function createProductDb(
     const products = await queryProductsList(tx);
     await tx.commit();
     publishSyncEvent(syncPayload);
+    await cacheExpireTags([CACHE_TAGS.PRODUCTS, CACHE_TAGS.SYNC]);
     return { ok: true, product: newProduct, products };
   } catch (err) {
     await tx.rollback().catch(() => undefined);
@@ -393,6 +411,7 @@ export async function updateProductDb(
     const products = await queryProductsList(tx);
     await tx.commit();
     publishSyncEvent(syncPayload);
+    await cacheExpireTags([CACHE_TAGS.PRODUCTS, CACHE_TAGS.SYNC]);
 
     const updatedProduct =
       products.find((p) => p.id === id) ?? {
@@ -447,6 +466,7 @@ export async function deleteProductDb(
     const products = await queryProductsList(tx);
     await tx.commit();
     publishSyncEvent(syncPayload);
+    await cacheExpireTags([CACHE_TAGS.PRODUCTS, CACHE_TAGS.SYNC]);
 
     return { ok: true, deletedId: id, products };
   } catch (err) {

@@ -13,6 +13,7 @@ import { ReportTransactionsTable } from "@/features/reports/components/ReportTra
 import { useLiveSync } from "@/hooks/useLiveSync";
 import { useSession } from "@/hooks/useSession";
 import { formatDateShortId, formatRupiah } from "@/lib/formatters";
+import { readProductsCache, readTransactionsCache } from "@/lib/offline-sync";
 import { downloadSalesReportCsv } from "@/lib/reports/export-csv";
 import { downloadSalesReportPdf } from "@/lib/reports/export-pdf";
 import {
@@ -67,6 +68,10 @@ export default function LaporanPenjualanPage() {
   }, []);
 
   useEffect(() => {
+    const cachedTransactions = readTransactionsCache();
+    const cachedProducts = readProductsCache();
+    if (cachedTransactions.length > 0) setTransactions(cachedTransactions);
+    if (cachedProducts.length > 0) setProducts(cachedProducts);
     void loadReportSources();
   }, [loadReportSources]);
 

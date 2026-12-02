@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SyncEventPayload, SyncScope } from "@/server/sync-bus";
 
 const BROADCAST_CHANNEL_NAME = "ceashyr-sync";
-const POLL_INTERVAL_MS = 12000;
+const POLL_INTERVAL_MS = 15000;
 const OFFLINE_SYNC_FLUSHED_EVENT = "ceashyr-offline-sync-flushed";
 
 export interface UseLiveSyncOptions {
@@ -93,21 +93,7 @@ export function useLiveSync({
       }
     };
 
-    // 1. SSE live updates
-    let eventSource: EventSource | null = null;
-    if (typeof EventSource !== "undefined") {
-      eventSource = new EventSource("/api/sync/events");
-      eventSource.addEventListener("sync", (event: MessageEvent<string>) => {
-        try {
-          const payload = JSON.parse(event.data) as SyncEventPayload;
-          handleVersionPayload(payload);
-        } catch {
-          // Abaikan event malformed
-        }
-      });
-    }
-
-    // 2. BroadcastChannel untuk sinkronisasi instan antar-tab di browser yang sama
+    // 1. BroadcastChannel untuk sinkronisasi instan antar-tab di browser yang sama
     let channel: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== "undefined") {
       channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
@@ -119,7 +105,7 @@ export function useLiveSync({
       };
     }
 
-    // 3. Fallback polling + visibility/focus/online listeners
+    // 2. Fallback polling ringan + visibility/focus/online listeners
     const intervalId = setInterval(() => {
       void checkServerVersion();
     }, POLL_INTERVAL_MS);
@@ -137,7 +123,6 @@ export function useLiveSync({
 
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      if (eventSource) eventSource.close();
       if (channel) channel.close();
       clearInterval(intervalId);
       window.removeEventListener("focus", handleWakeup);

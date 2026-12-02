@@ -1,5 +1,11 @@
 import crypto from "node:crypto";
 import type { Row } from "@libsql/client";
+import {
+  CACHE_TAGS,
+  cacheExpireTags,
+  cacheGet,
+  cacheSet,
+} from "@/server/cache";
 import { getDb } from "@/server/db/client";
 import { listProductsDb } from "@/server/repositories/products";
 import {
@@ -112,6 +118,11 @@ function hydrateTransactions(
 }
 
 export async function listTransactionsDb(): Promise<Transaction[]> {
+  const cached = await cacheGet<Transaction[]>("transactions:list");
+  if (cached) {
+    return cached;
+  }
+
   const db = await getDb();
   const [trxRes, itemsRes] = await Promise.all([
     db.execute(
@@ -126,12 +137,24 @@ export async function listTransactionsDb(): Promise<Transaction[]> {
     ),
   ]);
 
-  return hydrateTransactions(trxRes.rows, itemsRes.rows);
+  const transactions = hydrateTransactions(trxRes.rows, itemsRes.rows);
+  await cacheSet("transactions:list", transactions, {
+    ttl: 120,
+    tags: [CACHE_TAGS.TRANSACTIONS],
+    name: "transactions-list",
+  });
+  return transactions;
 }
 
 export async function getDailyClosingDb(
   dateKey: string
 ): Promise<Transaction | null> {
+  const cacheKey = `transactions:closing:${dateKey}`;
+  const cached = await cacheGet<{ closing: Transaction | null }>(cacheKey);
+  if (cached) {
+    return cached.closing;
+  }
+
   const db = await getDb();
   const trxRes = await db.execute({
     sql: `SELECT id, code, total_items, total_amount, cashier_email, recording_mode, closing_date_key, created_at
@@ -142,6 +165,11 @@ export async function getDailyClosingDb(
   });
 
   if (trxRes.rows.length === 0) {
+    await cacheSet(
+      cacheKey,
+      { closing: null },
+      { ttl: 60, tags: [CACHE_TAGS.TRANSACTIONS], name: "daily-closing" }
+    );
     return null;
   }
 
@@ -154,7 +182,13 @@ export async function getDailyClosingDb(
     args: [trxId],
   });
 
-  return hydrateTransactions(trxRes.rows, itemsRes.rows)[0] ?? null;
+  const closing = hydrateTransactions(trxRes.rows, itemsRes.rows)[0] ?? null;
+  await cacheSet(
+    cacheKey,
+    { closing },
+    { ttl: 120, tags: [CACHE_TAGS.TRANSACTIONS], name: "daily-closing" }
+  );
+  return closing;
 }
 
 async function listProductsInsideTx(executor: SqlExecutor): Promise<Product[]> {
@@ -291,6 +325,11 @@ export async function createTransactionDb(
     const updatedProducts = await listProductsInsideTx(tx);
     await tx.commit();
     publishSyncEvent(syncPayload);
+    await cacheExpireTags([
+      CACHE_TAGS.TRANSACTIONS,
+      CACHE_TAGS.PRODUCTS,
+      CACHE_TAGS.SYNC,
+    ]);
 
     return {
       ok: true,
@@ -455,6 +494,11 @@ export async function recordDailyClosingDb(
     const updatedProducts = await listProductsInsideTx(tx);
     await tx.commit();
     publishSyncEvent(syncPayload);
+    await cacheExpireTags([
+      CACHE_TAGS.TRANSACTIONS,
+      CACHE_TAGS.PRODUCTS,
+      CACHE_TAGS.SYNC,
+    ]);
 
     return {
       ok: true,
@@ -835,6 +879,11 @@ export async function updateTransactionDb(
     const updatedProducts = await listProductsInsideTx(tx);
     await tx.commit();
     publishSyncEvent(syncPayload);
+    await cacheExpireTags([
+      CACHE_TAGS.TRANSACTIONS,
+      CACHE_TAGS.PRODUCTS,
+      CACHE_TAGS.SYNC,
+    ]);
 
     return {
       ok: true,

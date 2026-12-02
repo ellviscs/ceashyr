@@ -16,6 +16,7 @@ import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useLiveSync } from "@/hooks/useLiveSync";
 import { useSession } from "@/hooks/useSession";
 import { formatDateTimeId, formatRupiah } from "@/lib/formatters";
+import { readDebtsCache, readProductsCache } from "@/lib/offline-sync";
 import { parseNonNegativeIntegerInput } from "@/lib/validators";
 import { dataProvider } from "@/services";
 import type {
@@ -73,6 +74,10 @@ export default function UtangPage() {
   }, []);
 
   useEffect(() => {
+    const cachedProducts = readProductsCache();
+    const cachedDebts = readDebtsCache();
+    if (cachedProducts.length > 0) setProducts(cachedProducts);
+    if (cachedDebts.length > 0) setDebts(cachedDebts);
     void loadDebtData();
   }, [loadDebtData]);
 
