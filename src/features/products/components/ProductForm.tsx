@@ -172,6 +172,7 @@ export function ProductForm({
           <input
             id="prod-name"
             type="text"
+            maxLength={100}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -209,6 +210,7 @@ export function ProductForm({
               id="prod-price"
               type="text"
               inputMode="numeric"
+              maxLength={14}
               value={price}
               onChange={(e) => {
                 setPrice(e.target.value);
@@ -266,6 +268,7 @@ export function ProductForm({
               id="prod-stock"
               type="text"
               inputMode="numeric"
+              maxLength={7}
               value={stock}
               onChange={(e) => {
                 setStock(e.target.value);
@@ -302,6 +305,7 @@ export function ProductForm({
               id="prod-min-stock"
               type="text"
               inputMode="numeric"
+              maxLength={7}
               value={minStock}
               onChange={(e) => {
                 setMinStock(e.target.value);

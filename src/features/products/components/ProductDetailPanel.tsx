@@ -47,7 +47,7 @@ export function ProductDetailPanel({
       }}
       className="fixed inset-0 z-50 bg-[var(--ceashyr-overlay)] backdrop-blur-[2px] flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-[460px] rounded-xl bg-ceashyr-cream border border-ceashyr-border p-5 sm:p-6 shadow-ceashyr-float space-y-4 animate-ceashyr-enter">
+      <div className="w-full max-w-[460px] overflow-hidden rounded-xl bg-ceashyr-cream border border-ceashyr-border p-5 sm:p-6 shadow-ceashyr-float space-y-4 animate-ceashyr-enter">
         <div className="flex items-center justify-between gap-2">
           <h2
             id="detail-product-title"
@@ -76,7 +76,7 @@ export function ProductDetailPanel({
         )}
 
         <div
-          className={`rounded-xl bg-ceashyr-field border border-ceashyr-border border-l-2 p-4 space-y-1 ${
+          className={`rounded-xl bg-ceashyr-field border border-ceashyr-border border-l-2 p-4 space-y-1 min-w-0 ${
             status === "out"
               ? "border-l-ceashyr-red"
               : status === "low"
@@ -84,30 +84,30 @@ export function ProductDetailPanel({
                 : "border-l-ceashyr-green"
           }`}
         >
-          <p className="text-base font-medium text-ceashyr-ink">{product.name}</p>
-          <p className="text-xs text-ceashyr-muted">
+          <p className="text-base font-medium text-ceashyr-ink truncate">{product.name}</p>
+          <p className="text-xs text-ceashyr-muted truncate">
             {product.category || "Produk Kantin"} · Produk Kantin Aktif
           </p>
         </div>
 
         <div className="space-y-2.5 text-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-ceashyr-muted text-xs">Harga jual</span>
-            <span className="font-mono tabular-nums font-medium text-ceashyr-ink">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-ceashyr-muted text-xs shrink-0">Harga jual</span>
+            <span className="font-mono tabular-nums font-medium text-ceashyr-ink truncate min-w-0">
               {formatRupiah(product.price, true)}
             </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-ceashyr-muted text-xs">Stok tersedia</span>
-            <span className="font-mono tabular-nums font-medium text-ceashyr-ink">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-ceashyr-muted text-xs shrink-0">Stok tersedia</span>
+            <span className="font-mono tabular-nums font-medium text-ceashyr-ink truncate min-w-0">
               {product.stock} unit
             </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-ceashyr-muted text-xs">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-ceashyr-muted text-xs shrink-0">
               Batas stok minimum
             </span>
-            <span className="font-mono tabular-nums font-medium text-ceashyr-ink">
+            <span className="font-mono tabular-nums font-medium text-ceashyr-ink truncate min-w-0">
               {product.minStock} unit
             </span>
           </div>

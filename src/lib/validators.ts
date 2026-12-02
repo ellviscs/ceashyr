@@ -55,9 +55,14 @@ export function authenticateAccount(
   return { account: found };
 }
 
+export const MAX_PRODUCT_NAME_LENGTH = 100;
+export const MAX_PRODUCT_PRICE = 100_000_000;
+export const MAX_PRODUCT_STOCK = 100_000;
+export const MAX_INCOMING_QTY = 100_000;
+
 /**
  * Mem-parsing input harga Rupiah bulat positif (`"2500"`, `"2.500"`, `"Rp 2.500"`).
- * Menolak angka negatif, desimal tidak valid, atau karakter non-angka.
+ * Menolak angka negatif, desimal tidak valid, atau karakter non-angka / overflow.
  */
 export function parsePositiveRupiahInput(raw: string): number {
   const cleaned = raw
@@ -66,13 +71,13 @@ export function parsePositiveRupiahInput(raw: string): number {
     .replace(/\s+/g, "");
   if (!cleaned) return NaN;
 
+  let parsed = NaN;
   if (/^\d{1,3}(\.\d{3})+$/.test(cleaned)) {
-    return Number(cleaned.replace(/\./g, ""));
+    parsed = Number(cleaned.replace(/\./g, ""));
+  } else if (/^\d+$/.test(cleaned)) {
+    parsed = Number(cleaned);
   }
-  if (/^\d+$/.test(cleaned)) {
-    return Number(cleaned);
-  }
-  return NaN;
+  return Number.isSafeInteger(parsed) ? parsed : NaN;
 }
 
 /**
@@ -81,36 +86,46 @@ export function parsePositiveRupiahInput(raw: string): number {
 export function parseNonNegativeIntegerInput(raw: string): number {
   const trimmed = raw.trim();
   if (!/^\d+$/.test(trimmed)) return NaN;
-  return Number(trimmed);
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) ? parsed : NaN;
 }
 
 /**
  * Memvalidasi input Form Tambah Produk sesuai aturan validasi US-01 & US-09:
- * - Nama produk wajib diisi
- * - Harga jual harus bilangan positif (> Rp 0)
- * - Stok awal minimal 1 unit
- * - Batas stok minimum harus bilangan bulat tidak negatif (>= 0)
+ * - Nama produk wajib diisi (maksimal 100 karakter)
+ * - Harga jual harus bilangan positif (> Rp 0, maksimal Rp 100.000.000)
+ * - Stok awal minimal 1 unit (maksimal 100.000 unit)
+ * - Batas stok minimum harus bilangan bulat tidak negatif (>= 0, maksimal 100.000 unit)
  */
 export function validateProductForm(input: ProductFormInput): ProductFormErrors {
   const errors: ProductFormErrors = {};
+  const trimmedName = input.name.trim();
 
-  if (!input.name.trim()) {
+  if (!trimmedName) {
     errors.name = "Nama produk wajib diisi.";
+  } else if (trimmedName.length > MAX_PRODUCT_NAME_LENGTH) {
+    errors.name = "Nama produk maksimal 100 karakter.";
   }
 
   const parsedPrice = parsePositiveRupiahInput(input.price);
   if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
     errors.price = "Harga jual harus lebih dari Rp 0.";
+  } else if (parsedPrice > MAX_PRODUCT_PRICE) {
+    errors.price = "Harga jual maksimal Rp 100.000.000.";
   }
 
   const parsedStock = parseNonNegativeIntegerInput(input.stock);
   if (!Number.isFinite(parsedStock) || parsedStock < 1) {
     errors.stock = "Stok awal minimal 1 unit.";
+  } else if (parsedStock > MAX_PRODUCT_STOCK) {
+    errors.stock = "Stok maksimal 100.000 unit.";
   }
 
   const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
   if (!Number.isFinite(parsedMinStock) || parsedMinStock < 0) {
     errors.minStock = "Batas stok minimum harus berupa angka bulat (≥ 0).";
+  } else if (parsedMinStock > MAX_PRODUCT_STOCK) {
+    errors.minStock = "Batas stok minimum maksimal 100.000 unit.";
   }
 
   if (errors.name || errors.price || errors.stock || errors.minStock) {
@@ -149,11 +164,15 @@ export function validateIncomingGoodsForm(
   const noteQty = parseNonNegativeIntegerInput(input.noteQty);
   if (!Number.isFinite(noteQty) || noteQty < 1) {
     errors.noteQty = "Jumlah di nota minimal 1 unit.";
+  } else if (noteQty > MAX_INCOMING_QTY) {
+    errors.noteQty = "Jumlah di nota maksimal 100.000 unit.";
   }
 
   const receivedQty = parseNonNegativeIntegerInput(input.receivedQty);
   if (!Number.isFinite(receivedQty) || receivedQty < 0) {
     errors.receivedQty = "Jumlah diterima minimal 0 unit.";
+  } else if (receivedQty > MAX_INCOMING_QTY) {
+    errors.receivedQty = "Jumlah diterima maksimal 100.000 unit.";
   }
 
   if (
@@ -174,25 +193,34 @@ export function validateProductEditForm(
   input: ProductUpdateInput
 ): ProductFormErrors {
   const errors: ProductFormErrors = {};
+  const trimmedName = input.name.trim();
 
-  if (!input.name.trim()) {
+  if (!trimmedName) {
     errors.name = "Nama produk tidak boleh kosong.";
+  } else if (trimmedName.length > MAX_PRODUCT_NAME_LENGTH) {
+    errors.name = "Nama produk maksimal 100 karakter.";
   }
 
   const parsedPrice = parsePositiveRupiahInput(input.price);
   if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
     errors.price = "Harga jual harus berupa angka positif (> Rp 0).";
+  } else if (parsedPrice > MAX_PRODUCT_PRICE) {
+    errors.price = "Harga jual maksimal Rp 100.000.000.";
   }
 
   const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
   if (!Number.isFinite(parsedMinStock) || parsedMinStock < 0) {
     errors.minStock = "Batas stok minimum harus berupa angka bulat (≥ 0).";
+  } else if (parsedMinStock > MAX_PRODUCT_STOCK) {
+    errors.minStock = "Batas stok minimum maksimal 100.000 unit.";
   }
 
   if (input.stock !== undefined) {
     const parsedStock = parseNonNegativeIntegerInput(input.stock);
     if (!Number.isFinite(parsedStock) || parsedStock < 0) {
       errors.stock = "Jumlah stok harus berupa angka bulat (≥ 0).";
+    } else if (parsedStock > MAX_PRODUCT_STOCK) {
+      errors.stock = "Stok maksimal 100.000 unit.";
     }
   }
 

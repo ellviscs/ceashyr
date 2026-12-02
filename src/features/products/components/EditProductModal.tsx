@@ -182,6 +182,7 @@ export function EditProductModal({
             <input
               id="edit-prod-name"
               type="text"
+              maxLength={100}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -229,6 +230,7 @@ export function EditProductModal({
                 id="edit-prod-price"
                 type="text"
                 inputMode="numeric"
+                maxLength={14}
                 value={price}
                 onChange={(e) => {
                   setPrice(e.target.value);
@@ -264,6 +266,7 @@ export function EditProductModal({
                 id="edit-prod-min-stock"
                 type="text"
                 inputMode="numeric"
+                maxLength={7}
                 value={minStock}
                 onChange={(e) => {
                   setMinStock(e.target.value);
@@ -309,6 +312,7 @@ export function EditProductModal({
                   id="edit-prod-stock"
                   type="text"
                   inputMode="numeric"
+                  maxLength={7}
                   value={stock}
                   onChange={(e) => {
                     setStock(e.target.value);

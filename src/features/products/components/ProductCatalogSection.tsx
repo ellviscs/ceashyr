@@ -148,7 +148,7 @@ export function ProductCatalogSection({
                     onSelectProduct(product);
                   }
                 }}
-                className={`rounded-xl bg-ceashyr-cream border px-4 py-3 shadow-ceashyr-card flex flex-wrap items-center justify-between gap-3 cursor-pointer transition-[border-color,background-color] duration-150 ease-ceashyr ${getCardBorderClass(
+                className={`overflow-hidden rounded-xl bg-ceashyr-cream border px-4 py-3 shadow-ceashyr-card flex flex-wrap items-center justify-between gap-3 cursor-pointer transition-[border-color,background-color] duration-150 ease-ceashyr ${getCardBorderClass(
                   status,
                   isSel
                 )}`}
@@ -230,7 +230,7 @@ export function ProductCatalogSection({
                     onSelectProduct(product);
                   }
                 }}
-                className={`rounded-xl bg-ceashyr-cream border p-3.5 shadow-ceashyr-card flex flex-col justify-between gap-3 cursor-pointer transition-[border-color,background-color] duration-150 ease-ceashyr ${getCardBorderClass(
+                className={`overflow-hidden rounded-xl bg-ceashyr-cream border p-3.5 shadow-ceashyr-card flex flex-col justify-between gap-3 cursor-pointer transition-[border-color,background-color] duration-150 ease-ceashyr ${getCardBorderClass(
                   status,
                   isSel
                 )}`}
@@ -264,7 +264,7 @@ export function ProductCatalogSection({
                     <p className="text-sm font-medium text-ceashyr-ink truncate">
                       {product.name}
                     </p>
-                    <p className="font-mono tabular-nums text-xs text-ceashyr-muted mt-0.5">
+                    <p className="font-mono tabular-nums text-xs text-ceashyr-muted truncate mt-0.5">
                       {formatRupiah(product.price, true)}
                     </p>
                     {product.consignorName && (

@@ -138,4 +138,14 @@ export async function ensureSchema(db: Client): Promise<void> {
   if (!hasConsignorName) {
     await db.execute("ALTER TABLE products ADD COLUMN consignor_name TEXT");
   }
+
+  await db.execute(
+    "UPDATE products SET price = 100000000 WHERE price > 100000000"
+  );
+  await db.execute(
+    "UPDATE products SET stock = 100000 WHERE stock > 100000"
+  );
+  await db.execute(
+    "UPDATE products SET min_stock = 100000 WHERE min_stock > 100000"
+  );
 }

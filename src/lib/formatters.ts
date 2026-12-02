@@ -4,9 +4,18 @@
  * dan `withSpace = true` untuk total ringkasan (`Rp 10.500`).
  */
 export function formatRupiah(amount: number, withSpace = false): string {
-  const safeValue = Number.isFinite(amount) ? Math.round(amount) : 0;
-  const formatted = new Intl.NumberFormat("id-ID").format(Math.abs(safeValue));
-  const prefix = safeValue < 0 ? "-Rp" : "Rp";
+  if (!Number.isFinite(amount)) {
+    return withSpace ? "Rp 0" : "Rp0";
+  }
+  const absVal = Math.abs(Math.round(amount));
+  const prefix = amount < 0 ? "-Rp" : "Rp";
+  const formatted =
+    absVal > 999_999_999_999
+      ? new Intl.NumberFormat("id-ID", {
+          notation: "compact",
+          maximumFractionDigits: 1,
+        }).format(absVal)
+      : new Intl.NumberFormat("id-ID").format(absVal);
   return withSpace ? `${prefix} ${formatted}` : `${prefix}${formatted}`;
 }
 
@@ -14,8 +23,18 @@ export function formatRupiah(amount: number, withSpace = false): string {
  * Memformat jumlah stok untuk sudut kanan bawah kartu produk.
  */
 export function formatStockLabel(stock: number): string {
-  const safeStock = Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : 0;
-  return `Stok ${safeStock}`;
+  if (!Number.isFinite(stock) || stock < 0) {
+    return "Stok 0";
+  }
+  const safeStock = Math.floor(stock);
+  const formatted =
+    safeStock > 999_999_999
+      ? new Intl.NumberFormat("id-ID", {
+          notation: "compact",
+          maximumFractionDigits: 1,
+        }).format(safeStock)
+      : new Intl.NumberFormat("id-ID").format(safeStock);
+  return `Stok ${formatted}`;
 }
 
 /**
