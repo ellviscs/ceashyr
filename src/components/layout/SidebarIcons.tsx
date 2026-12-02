@@ -581,3 +581,39 @@ export function TrashIcon({ className = "w-4 h-4" }: { className?: string }) {
     </svg>
   );
 }
+
+/**
+ * Ikon Utang Pelanggan (dompet/catatan tagihan, stroke 1.5).
+ */
+export function WalletIcon({
+  active = false,
+  className = "w-[18px] h-[18px]",
+}: IconProps) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`${active ? "text-ceashyr-orange" : "text-current"} ${className}`.trim()}
+      aria-hidden="true"
+    >
+      <path
+        d="M15.833 5.833H4.167C3.246 5.833 2.5 6.58 2.5 7.5V15C2.5 15.92 3.246 16.667 4.167 16.667H15.833C16.754 16.667 17.5 15.92 17.5 15V7.5C17.5 6.58 16.754 5.833 15.833 5.833Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14.167 5.833V4.167C14.167 3.725 13.991 3.301 13.679 2.988C13.366 2.676 12.942 2.5 12.5 2.5H5C4.558 2.5 4.134 2.676 3.821 2.988C3.509 3.301 3.333 3.725 3.333 4.167V6.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="14.167" cy="11.25" r="1" fill="currentColor" />
+    </svg>
+  );
+}

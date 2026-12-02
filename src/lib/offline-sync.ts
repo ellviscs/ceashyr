@@ -1,7 +1,10 @@
 import type {
   AddProductResult,
   CartItem,
+  CreateDebtResult,
+  CustomerDebtRecord,
   DailyClosingInput,
+  DebtFormInput,
   IncomingGoodsFormInput,
   IncomingGoodsRecord,
   Product,
@@ -19,6 +22,7 @@ const CACHE_SESSION_KEY = "ceashyr_cache_session_v1";
 const CACHE_PRODUCTS_KEY = "ceashyr_cache_products_v1";
 const CACHE_TRANSACTIONS_KEY = "ceashyr_cache_transactions_v1";
 const CACHE_INCOMING_GOODS_KEY = "ceashyr_cache_incoming_goods_v1";
+const CACHE_DEBTS_KEY = "ceashyr_cache_debts_v1";
 const OFFLINE_QUEUE_KEY = "ceashyr_offline_queue_v1";
 const BROADCAST_CHANNEL_NAME = "ceashyr-sync";
 
@@ -67,6 +71,19 @@ export type QueuedMutation =
       kind: "incoming_goods_create";
       createdAt: string;
       payload: IncomingGoodsFormInput;
+    }
+  | {
+      id: string;
+      kind: "debt_create";
+      createdAt: string;
+      tempId: string;
+      payload: DebtFormInput;
+    }
+  | {
+      id: string;
+      kind: "debt_mark_paid";
+      createdAt: string;
+      debtId: string;
     };
 
 export interface OfflineSyncSnapshot {
@@ -150,10 +167,19 @@ export function writeIncomingGoodsCache(records: IncomingGoodsRecord[]): void {
   writeJsonStorage(CACHE_INCOMING_GOODS_KEY, records);
 }
 
+export function readDebtsCache(): CustomerDebtRecord[] {
+  return readJsonStorage<CustomerDebtRecord[]>(CACHE_DEBTS_KEY, []);
+}
+
+export function writeDebtsCache(debts: CustomerDebtRecord[]): void {
+  writeJsonStorage(CACHE_DEBTS_KEY, debts);
+}
+
 export function clearOperationalCaches(): void {
   removeStorage(CACHE_PRODUCTS_KEY);
   removeStorage(CACHE_TRANSACTIONS_KEY);
   removeStorage(CACHE_INCOMING_GOODS_KEY);
+  removeStorage(CACHE_DEBTS_KEY);
   removeStorage(OFFLINE_QUEUE_KEY);
   emitSyncStateChanged();
 }
@@ -315,6 +341,17 @@ function remapMutationIds(
       }));
       return { ...item, payload: { ...item.payload, items: nextItems } };
     }
+    case "debt_create": {
+      const mappedId =
+        tempIdMap.get(item.payload.productId) ?? item.payload.productId;
+      return mappedId === item.payload.productId
+        ? item
+        : { ...item, payload: { ...item.payload, productId: mappedId } };
+    }
+    case "debt_mark_paid": {
+      const mappedId = tempIdMap.get(item.debtId) ?? item.debtId;
+      return mappedId === item.debtId ? item : { ...item, debtId: mappedId };
+    }
     default:
       return item;
   }
@@ -357,6 +394,15 @@ async function sendQueuedMutation(
       url = "/api/incoming-goods";
       method = "POST";
       break;
+    case "debt_create":
+      url = "/api/debts";
+      method = "POST";
+      break;
+    case "debt_mark_paid":
+      url = `/api/debts/${encodeURIComponent(item.debtId)}/pay`;
+      method = "PATCH";
+      body = undefined;
+      break;
   }
 
   const response = await fetch(url, {
@@ -373,6 +419,15 @@ async function sendQueuedMutation(
       const data = (await response.clone().json()) as AddProductResult;
       if (data.ok) {
         tempServerId = data.product.id;
+      }
+    } catch {
+      // Abaikan kegagalan parsing opsional
+    }
+  } else if (item.kind === "debt_create" && response.ok) {
+    try {
+      const data = (await response.clone().json()) as CreateDebtResult;
+      if (data.ok) {
+        tempServerId = data.debt.id;
       }
     } catch {
       // Abaikan kegagalan parsing opsional
@@ -424,7 +479,10 @@ export async function flushOfflineQueue(): Promise<number> {
           (current.kind === "daily_closing" && result.status === 409) ||
           (current.kind === "product_delete" && result.status === 404)
         ) {
-          if (current.kind === "product_create" && result.tempServerId) {
+          if (
+            (current.kind === "product_create" || current.kind === "debt_create") &&
+            result.tempServerId
+          ) {
             tempIdMap.set(current.tempId, result.tempServerId);
           }
           remaining.shift();

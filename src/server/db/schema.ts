@@ -96,6 +96,28 @@ export async function ensureSchema(db: Client): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_incoming_goods_received_date
       ON incoming_goods(received_date DESC);
 
+    CREATE TABLE IF NOT EXISTS customer_debts (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      customer_name TEXT NOT NULL,
+      product_id TEXT NOT NULL,
+      product_name TEXT NOT NULL,
+      unit_price INTEGER NOT NULL CHECK(unit_price > 0),
+      qty INTEGER NOT NULL CHECK(qty > 0),
+      total_amount INTEGER NOT NULL CHECK(total_amount > 0),
+      status TEXT NOT NULL DEFAULT 'unpaid' CHECK(status IN ('unpaid', 'paid')),
+      note TEXT NOT NULL DEFAULT '',
+      recorded_by TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      paid_at TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_customer_debts_status_created
+      ON customer_debts(status, created_at DESC);
+
+    CREATE INDEX IF NOT EXISTS idx_customer_debts_customer_name
+      ON customer_debts(customer_name COLLATE NOCASE);
+
     CREATE TABLE IF NOT EXISTS ocr_reports (
       id TEXT PRIMARY KEY,
       code TEXT NOT NULL UNIQUE,

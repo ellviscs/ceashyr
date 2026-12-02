@@ -4,11 +4,13 @@ import {
   flushOfflineQueue,
   isNetworkError,
   isRetryableHttpStatus,
+  readDebtsCache,
   readIncomingGoodsCache,
   readMutationQueue,
   readProductsCache,
   readSessionCache,
   readTransactionsCache,
+  writeDebtsCache,
   writeIncomingGoodsCache,
   writeMutationQueue,
   writeProductsCache,
@@ -19,6 +21,7 @@ import {
   MAX_PRODUCT_STOCK,
   parseNonNegativeIntegerInput,
   parsePositiveRupiahInput,
+  validateDebtForm,
   validateIncomingGoodsForm,
   validateProductEditForm,
   validateProductForm,
@@ -28,14 +31,18 @@ import type {
   AddProductResult,
   CartItem,
   ClosingStockRecordItem,
+  CreateDebtResult,
   CreateIncomingGoodsResult,
   CreateTransactionResult,
+  CustomerDebtRecord,
   DailyClosingInput,
   DailyClosingResult,
+  DebtFormInput,
   DeleteProductResult,
   IncomingGoodsFormInput,
   IncomingGoodsRecord,
   LoginResult,
+  MarkDebtPaidResult,
   Product,
   ProductFormInput,
   ProductOwnershipType,
@@ -756,6 +763,104 @@ function queueOfflineIncomingGoods(
   return { ok: true, record, records: nextRecords };
 }
 
+function queueOfflineDebtCreate(input: DebtFormInput): CreateDebtResult {
+  const errors = validateDebtForm(input);
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+
+  const cachedProducts = readProductsCache();
+  const product = cachedProducts.find((p) => p.id === input.productId);
+  if (!product) {
+    return {
+      ok: false,
+      errors: {
+        productId: "Produk tidak ditemukan.",
+        banner: "Pilih produk yang tersedia di katalog.",
+      },
+    };
+  }
+
+  const qty = parseNonNegativeIntegerInput(input.qty);
+  if (product.stock < qty) {
+    return {
+      ok: false,
+      errors: {
+        qty: `Stok '${product.name}' tidak mencukupi (tersisa ${product.stock} unit).`,
+        banner: "Kurangi jumlah utang atau perbarui stok produk.",
+      },
+    };
+  }
+
+  const now = new Date().toISOString();
+  const nextProducts = cachedProducts.map((p) =>
+    p.id === product.id
+      ? { ...p, stock: Math.max(0, p.stock - qty), updatedAt: now }
+      : p
+  );
+
+  const cachedDebts = readDebtsCache();
+  const debt: CustomerDebtRecord = {
+    id: `offline-debt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    code: `UTG-TMP-${String(cachedDebts.length + 1).padStart(3, "0")}`,
+    customerName: input.customerName.trim(),
+    productId: product.id,
+    productName: product.name,
+    unitPrice: product.price,
+    qty,
+    totalAmount: product.price * qty,
+    status: "unpaid",
+    note: input.note.trim(),
+    recordedBy: readSessionCache()?.email || "pengelola@ceashyr.id",
+    createdAt: now,
+  };
+
+  const nextDebts = [debt, ...cachedDebts];
+  writeProductsCache(nextProducts);
+  writeDebtsCache(nextDebts);
+
+  enqueueMutation({
+    id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    kind: "debt_create",
+    createdAt: now,
+    tempId: debt.id,
+    payload: input,
+  });
+  broadcastClientSync("all");
+
+  return { ok: true, debt, debts: nextDebts, products: nextProducts };
+}
+
+function queueOfflineDebtMarkPaid(id: string): MarkDebtPaidResult {
+  const cachedDebts = readDebtsCache();
+  const target = cachedDebts.find((d) => d.id === id);
+  if (!target) {
+    return { ok: false, error: "Catatan utang tidak ditemukan di cache lokal." };
+  }
+  if (target.status === "paid") {
+    return { ok: false, error: "Catatan utang ini sudah ditandai lunas." };
+  }
+
+  const now = new Date().toISOString();
+  const updated: CustomerDebtRecord = {
+    ...target,
+    status: "paid",
+    paidAt: now,
+  };
+  const nextDebts = cachedDebts.map((d) => (d.id === id ? updated : d));
+  writeDebtsCache(nextDebts);
+
+  enqueueMutation({
+    id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    kind: "debt_mark_paid",
+    createdAt: now,
+    debtId: id,
+  });
+  broadcastClientSync("all");
+
+  return { ok: true, debt: updated, debts: nextDebts };
+}
+
 export const apiDataProvider: DataProvider = {
   auth: {
     async getExtraAccounts(): Promise<UserAccount[]> {
@@ -1157,6 +1262,79 @@ export const apiDataProvider: DataProvider = {
         return {
           ok: false,
           errors: { banner: "Gagal menyimpan barang masuk ke server." },
+        };
+      }
+    },
+  },
+
+  debts: {
+    async list(): Promise<CustomerDebtRecord[]> {
+      try {
+        const stillHasPending = await ensureQueueFlushedIfOnline();
+        if (stillHasPending) {
+          return readDebtsCache();
+        }
+        const res = await apiJson<{ debts: CustomerDebtRecord[] }>("/api/debts");
+        const debts = res.data.debts ?? [];
+        writeDebtsCache(debts);
+        return debts;
+      } catch {
+        return readDebtsCache();
+      }
+    },
+    async create(input: DebtFormInput): Promise<CreateDebtResult> {
+      const validationErrors = validateDebtForm(input);
+      if (Object.keys(validationErrors).length > 0) {
+        return { ok: false, errors: validationErrors };
+      }
+
+      if (isBrowserOffline() || input.productId.startsWith("offline-prod-")) {
+        return queueOfflineDebtCreate(input);
+      }
+
+      try {
+        const res = await apiJson<CreateDebtResult>("/api/debts", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        if (res.data.ok) {
+          writeDebtsCache(res.data.debts);
+          writeProductsCache(res.data.products);
+          broadcastClientSync("all");
+        }
+        return res.data;
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return queueOfflineDebtCreate(input);
+        }
+        return {
+          ok: false,
+          errors: { banner: "Gagal menyimpan catatan utang ke server." },
+        };
+      }
+    },
+    async markPaid(id: string): Promise<MarkDebtPaidResult> {
+      if (isBrowserOffline() || id.startsWith("offline-debt-")) {
+        return queueOfflineDebtMarkPaid(id);
+      }
+
+      try {
+        const res = await apiJson<MarkDebtPaidResult>(
+          `/api/debts/${encodeURIComponent(id)}/pay`,
+          { method: "PATCH" }
+        );
+        if (res.data.ok) {
+          writeDebtsCache(res.data.debts);
+          broadcastClientSync("all");
+        }
+        return res.data;
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return queueOfflineDebtMarkPaid(id);
+        }
+        return {
+          ok: false,
+          error: "Gagal menandai pelunasan utang di server.",
         };
       }
     },

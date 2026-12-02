@@ -19,6 +19,7 @@ import {
   LogoutDoorIcon,
   ProductCubeIcon,
   SalesReportIcon,
+  WalletIcon,
 } from "@/components/layout/SidebarIcons";
 import { OfflineSyncBanner } from "@/components/ui/OfflineSyncBanner";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -46,6 +47,8 @@ function renderNavIcon(icon: NavIconName, active: boolean): React.ReactNode {
       return <CashierCartIcon active={active} />;
     case "incoming":
       return <IncomingGoodsIcon active={active} />;
+    case "debt":
+      return <WalletIcon active={active} />;
     case "report":
       return <SalesReportIcon active={active} />;
   }

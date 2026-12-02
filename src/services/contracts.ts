@@ -1,14 +1,18 @@
 import type {
   AddProductResult,
   CartItem,
+  CreateDebtResult,
+  CreateIncomingGoodsResult,
   CreateTransactionResult,
+  CustomerDebtRecord,
   DailyClosingInput,
   DailyClosingResult,
+  DebtFormInput,
   DeleteProductResult,
   IncomingGoodsFormInput,
-  CreateIncomingGoodsResult,
   IncomingGoodsRecord,
   LoginResult,
+  MarkDebtPaidResult,
   Product,
   ProductFormInput,
   ProductUpdateInput,
@@ -75,6 +79,15 @@ export interface IncomingGoodsRepository {
 }
 
 /**
+ * Kontrak repository pencatatan dan pelunasan utang pelanggan (US-12 & US-13).
+ */
+export interface DebtRepository {
+  list(): Promise<CustomerDebtRecord[]>;
+  create(input: DebtFormInput): Promise<CreateDebtResult>;
+  markPaid(id: string): Promise<MarkDebtPaidResult>;
+}
+
+/**
  * Kontrak DataProvider terpadu agar adapter lokal (localStorage/IndexedDB)
  * dapat ditukar ke backend API / SQL terpusat tanpa menyentuh layer UI.
  */
@@ -83,5 +96,6 @@ export interface DataProvider {
   products: ProductRepository;
   transactions: TransactionRepository;
   incomingGoods: IncomingGoodsRepository;
+  debts: DebtRepository;
   resetToSeed(): Promise<void>;
 }

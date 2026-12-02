@@ -1,4 +1,6 @@
 import type {
+  DebtFormErrors,
+  DebtFormInput,
   IncomingGoodsFormErrors,
   IncomingGoodsFormInput,
   LoginValidationErrors,
@@ -294,6 +296,39 @@ export function validateProductEditForm(
   ) {
     errors.banner =
       "Perubahan ditolak: pastikan seluruh kolom wajib produk terisi dengan benar.";
+  }
+
+  return errors;
+}
+
+/**
+ * Memvalidasi input form pencatatan utang pelanggan (US-12).
+ */
+export function validateDebtForm(input: DebtFormInput): DebtFormErrors {
+  const errors: DebtFormErrors = {};
+  const trimmedCustomer = input.customerName.trim();
+
+  if (!trimmedCustomer) {
+    errors.customerName = "Nama pelanggan wajib diisi.";
+  } else if (trimmedCustomer.length < 2) {
+    errors.customerName = "Nama pelanggan minimal 2 karakter.";
+  } else if (trimmedCustomer.length > 80) {
+    errors.customerName = "Nama pelanggan maksimal 80 karakter.";
+  }
+
+  if (!input.productId.trim()) {
+    errors.productId = "Pilih produk terlebih dahulu.";
+  }
+
+  const parsedQty = parseNonNegativeIntegerInput(input.qty);
+  if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
+    errors.qty = "Jumlah barang harus lebih dari 0.";
+  } else if (parsedQty > MAX_PRODUCT_STOCK) {
+    errors.qty = "Jumlah barang maksimal 100.000 unit.";
+  }
+
+  if (errors.customerName || errors.productId || errors.qty) {
+    errors.banner = "Periksa kembali data utang yang belum lengkap atau tidak valid.";
   }
 
   return errors;

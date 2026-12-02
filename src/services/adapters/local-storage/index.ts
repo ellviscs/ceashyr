@@ -35,6 +35,23 @@ export const localStorageDataProvider: DataProvider = {
       };
     },
   },
+  debts: {
+    async list() {
+      return [];
+    },
+    async create() {
+      return {
+        ok: false,
+        errors: { banner: "Gunakan adapter API untuk menyimpan catatan utang." },
+      };
+    },
+    async markPaid() {
+      return {
+        ok: false,
+        error: "Gunakan adapter API untuk menandai utang lunas.",
+      };
+    },
+  },
   async resetToSeed() {
     resetAllDataToSeedSync();
   },
