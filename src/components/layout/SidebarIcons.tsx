@@ -566,3 +566,18 @@ export function MonitorIcon({ className = "w-4 h-4" }: { className?: string }) {
     </svg>
   );
 }
+
+export function TrashIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M3.75 5.5H16.25M7.5 5.5V3.75C7.5 3.34 7.84 3 8.25 3H11.75C12.16 3 12.5 3.34 12.5 3.75V5.5M5.5 5.5L6.2 15.6C6.24 16.39 6.9 17 7.69 17H12.31C13.1 17 13.76 16.39 13.8 15.6L14.5 5.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 9V13.5M11.5 9V13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}

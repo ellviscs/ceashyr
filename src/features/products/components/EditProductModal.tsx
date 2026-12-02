@@ -6,6 +6,7 @@ import {
   CloseIcon,
   MinusIcon,
   PlusIcon,
+  TrashIcon,
 } from "@/components/layout/SidebarIcons";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { ProductImagePicker } from "@/features/products/components/ProductImagePicker";
@@ -17,6 +18,7 @@ import {
   validateProductEditForm,
 } from "@/lib/validators";
 import type {
+  DeleteProductResult,
   Product,
   ProductFormErrors,
   ProductOwnershipType,
@@ -28,6 +30,11 @@ interface EditProductModalProps {
   product: Product;
   onSave: (id: string, input: ProductUpdateInput) => Promise<UpdateProductResult>;
   onSuccess: (result: Extract<UpdateProductResult, { ok: true }>) => void;
+  onDelete?: (id: string) => Promise<DeleteProductResult>;
+  onDeleted?: (
+    result: Extract<DeleteProductResult, { ok: true }>,
+    productName: string
+  ) => void;
   onCancel: () => void;
 }
 
@@ -50,6 +57,8 @@ export function EditProductModal({
   product,
   onSave,
   onSuccess,
+  onDelete,
+  onDeleted,
   onCancel,
 }: EditProductModalProps) {
   const [name, setName] = useState(product.name);
@@ -66,6 +75,8 @@ export function EditProductModal({
   const [imageUrl, setImageUrl] = useState<string | null>(product.imageUrl ?? null);
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     setName(product.name);
@@ -79,17 +90,34 @@ export function EditProductModal({
     );
     setImageUrl(product.imageUrl ?? null);
     setErrors({});
+    setConfirmDelete(false);
   }, [product]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isSaving) {
+      if (e.key === "Escape" && !isSaving && !isDeleting) {
         onCancel();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onCancel, isSaving]);
+  }, [onCancel, isSaving, isDeleting]);
+
+  const handleConfirmDelete = async () => {
+    if (!onDelete) return;
+    setIsDeleting(true);
+    try {
+      const res = await onDelete(product.id);
+      if (!res.ok) {
+        setErrors((prev) => ({ ...prev, banner: res.error }));
+        setConfirmDelete(false);
+        return;
+      }
+      onDeleted?.(res, product.name);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const handleStepStock = (delta: number) => {
     const parsed = parseNonNegativeIntegerInput(stock);
@@ -614,23 +642,65 @@ export function EditProductModal({
           </div>
 
           {/* Tombol Footer */}
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={isSaving}
-              className="px-4 h-10 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="px-5 h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
-            >
-              {isSaving ? "Menyimpan..." : "Simpan perubahan"}
-            </button>
-          </div>
+          {confirmDelete && onDelete ? (
+            <div className="rounded-xl border border-ceashyr-red/30 bg-ceashyr-red-soft p-3.5 space-y-2.5">
+              <p className="text-xs font-medium text-ceashyr-red">
+                Hapus <span className="font-semibold">&ldquo;{product.name}&rdquo;</span>{" "}
+                dari katalog? Riwayat transaksi lama tetap tersimpan.
+              </p>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => setConfirmDelete(false)}
+                  className="px-3.5 h-9 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => void handleConfirmDelete()}
+                  className="px-4 h-9 rounded-lg bg-ceashyr-red text-white text-xs font-medium hover:opacity-90 transition-opacity duration-150 ease-ceashyr disabled:opacity-60"
+                >
+                  {isDeleting ? "Menghapus..." : "Ya, hapus"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+              {onDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  disabled={isSaving}
+                  className="px-3.5 h-10 rounded-lg bg-ceashyr-red-soft border border-ceashyr-red/30 text-ceashyr-red text-xs font-medium hover:bg-ceashyr-red hover:text-white transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5"
+                >
+                  <TrashIcon className="w-3.5 h-3.5" />
+                  <span>Hapus produk</span>
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  disabled={isSaving}
+                  className="px-4 h-10 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="px-5 h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
+                >
+                  {isSaving ? "Menyimpan..." : "Simpan perubahan"}
+                </button>
+              </div>
+            </div>
+          )}
         </form>
       </div>
     </div>

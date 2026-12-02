@@ -17,6 +17,7 @@ import {
 } from "@/server/sync-bus";
 import type {
   AddProductResult,
+  DeleteProductResult,
   Product,
   ProductFormInput,
   ProductOwnershipType,
@@ -159,6 +160,7 @@ async function queryProductsList(executor: SqlExecutor): Promise<Product[]> {
   const res = await executor.execute(
     `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, consignor_price, is_new, created_at, updated_at
      FROM products
+     WHERE deleted_at IS NULL
      ORDER BY created_at DESC, rowid ASC`
   );
   return res.rows.map(mapProductRow);
@@ -175,7 +177,7 @@ export async function getProductByIdDb(
   const db = await getDb();
   const res = await db.execute({
     sql: `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, consignor_price, is_new, created_at, updated_at
-          FROM products WHERE id = ? LIMIT 1`,
+          FROM products WHERE id = ? AND deleted_at IS NULL LIMIT 1`,
     args: [id],
   });
   return res.rows[0] ? mapProductRow(res.rows[0]) : undefined;
@@ -328,7 +330,7 @@ export async function updateProductDb(
   try {
     const existingRes = await tx.execute({
       sql: `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, consignor_price, is_new, created_at, updated_at
-            FROM products WHERE id = ? LIMIT 1`,
+            FROM products WHERE id = ? AND deleted_at IS NULL LIMIT 1`,
       args: [id],
     });
     const existingRow = existingRes.rows[0];
@@ -408,6 +410,45 @@ export async function updateProductDb(
       };
 
     return { ok: true, product: updatedProduct, products };
+  } catch (err) {
+    await tx.rollback().catch(() => undefined);
+    throw err;
+  } finally {
+    tx.close();
+  }
+}
+
+export async function deleteProductDb(
+  id: string
+): Promise<DeleteProductResult> {
+  const db = await getDb();
+  const tx = await db.transaction("write");
+  try {
+    const existingRes = await tx.execute({
+      sql: `SELECT id FROM products WHERE id = ? AND deleted_at IS NULL LIMIT 1`,
+      args: [id],
+    });
+    if (!existingRes.rows[0]) {
+      await tx.rollback().catch(() => undefined);
+      return { ok: false, error: "Produk tidak ditemukan." };
+    }
+
+    const now = new Date().toISOString();
+    await tx.execute({
+      sql: `UPDATE products SET deleted_at = ?, is_new = 0, updated_at = ? WHERE id = ?`,
+      args: [now, now, id],
+    });
+
+    const syncPayload = await bumpSyncVersion(
+      tx,
+      "products",
+      "product_deleted"
+    );
+    const products = await queryProductsList(tx);
+    await tx.commit();
+    publishSyncEvent(syncPayload);
+
+    return { ok: true, deletedId: id, products };
   } catch (err) {
     await tx.rollback().catch(() => undefined);
     throw err;

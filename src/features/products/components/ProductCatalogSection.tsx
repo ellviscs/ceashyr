@@ -5,6 +5,7 @@ import {
   AlertTriangleIcon,
   ImageIcon,
   PencilIcon,
+  TrashIcon,
 } from "@/components/layout/SidebarIcons";
 import { getProductStockStatus } from "@/features/products/stock-status";
 import { formatRupiah } from "@/lib/formatters";
@@ -21,6 +22,7 @@ interface ProductCatalogSectionProps {
   recentlyAdded: boolean;
   onSelectProduct: (product: Product) => void;
   onEditProduct: (product: Product) => void;
+  onRequestDeleteProduct?: (product: Product) => void;
 }
 
 function getCardBorderClass(
@@ -95,6 +97,7 @@ export function ProductCatalogSection({
   recentlyAdded,
   onSelectProduct,
   onEditProduct,
+  onRequestDeleteProduct,
 }: ProductCatalogSectionProps) {
   const showEditAction = isEditMode && !isPengelola;
 
@@ -199,17 +202,32 @@ export function ProductCatalogSection({
                   />
 
                   {showEditAction && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEditProduct(product);
-                      }}
-                      className="h-8 px-3 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/35 text-ceashyr-peach-ink text-xs font-medium hover:bg-ceashyr-orange hover:text-ceashyr-on-orange transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
-                    >
-                      <PencilIcon className="w-3 h-3" />
-                      <span>Edit</span>
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditProduct(product);
+                        }}
+                        className="h-8 px-3 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/35 text-ceashyr-peach-ink text-xs font-medium hover:bg-ceashyr-orange hover:text-ceashyr-on-orange transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
+                      >
+                        <PencilIcon className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                      {onRequestDeleteProduct && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRequestDeleteProduct(product);
+                          }}
+                          aria-label={`Hapus ${product.name}`}
+                          className="w-8 h-8 rounded-lg bg-ceashyr-red-soft border border-ceashyr-red/30 text-ceashyr-red hover:bg-ceashyr-red hover:text-white transition-colors duration-150 ease-ceashyr flex items-center justify-center"
+                        >
+                          <TrashIcon className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
@@ -286,17 +304,32 @@ export function ProductCatalogSection({
                   </div>
 
                   {showEditAction && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEditProduct(product);
-                      }}
-                      className="shrink-0 h-7 px-2.5 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/35 text-ceashyr-peach-ink text-xs font-medium hover:bg-ceashyr-orange hover:text-ceashyr-on-orange transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
-                    >
-                      <PencilIcon className="w-3 h-3" />
-                      <span>Edit</span>
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditProduct(product);
+                        }}
+                        className="shrink-0 h-7 px-2.5 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/35 text-ceashyr-peach-ink text-xs font-medium hover:bg-ceashyr-orange hover:text-ceashyr-on-orange transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
+                      >
+                        <PencilIcon className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                      {onRequestDeleteProduct && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRequestDeleteProduct(product);
+                          }}
+                          aria-label={`Hapus ${product.name}`}
+                          className="w-7 h-7 rounded-lg bg-ceashyr-red-soft border border-ceashyr-red/30 text-ceashyr-red hover:bg-ceashyr-red hover:text-white transition-colors duration-150 ease-ceashyr flex items-center justify-center shrink-0"
+                        >
+                          <TrashIcon className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>

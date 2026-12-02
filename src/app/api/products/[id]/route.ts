@@ -1,6 +1,7 @@
 import { requireSession } from "@/server/auth/session";
 import { noStoreJson, unauthorizedJson } from "@/server/http";
 import {
+  deleteProductDb,
   getProductByIdDb,
   updateProductDb,
 } from "@/server/repositories/products";
@@ -86,6 +87,21 @@ export async function PATCH(
     const status =
       result.errors.banner === "Produk tidak ditemukan di database." ? 404 : 400;
     return noStoreJson(result, { status });
+  }
+  return noStoreJson(result, { status: 200 });
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await requireSession();
+  if (!session) return unauthorizedJson();
+
+  const { id } = await context.params;
+  const result = await deleteProductDb(id);
+  if (!result.ok) {
+    return noStoreJson(result, { status: 404 });
   }
   return noStoreJson(result, { status: 200 });
 }

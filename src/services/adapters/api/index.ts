@@ -10,6 +10,7 @@ import {
   readSessionCache,
   readTransactionsCache,
   writeIncomingGoodsCache,
+  writeMutationQueue,
   writeProductsCache,
   writeSessionCache,
   writeTransactionsCache,
@@ -31,6 +32,7 @@ import type {
   CreateTransactionResult,
   DailyClosingInput,
   DailyClosingResult,
+  DeleteProductResult,
   IncomingGoodsFormInput,
   IncomingGoodsRecord,
   LoginResult,
@@ -285,6 +287,31 @@ function queueOfflineProductUpdate(
   broadcastClientSync("products");
 
   return { ok: true, product: updated, products: nextProducts };
+}
+
+function queueOfflineProductDelete(id: string): DeleteProductResult {
+  const cached = readProductsCache();
+  const nextProducts = cached.filter((p) => p.id !== id);
+  writeProductsCache(nextProducts);
+
+  if (id.startsWith("offline-prod-")) {
+    const filteredQueue = readMutationQueue().filter(
+      (item) =>
+        !(item.kind === "product_create" && item.tempId === id) &&
+        !(item.kind === "product_update" && item.productId === id)
+    );
+    writeMutationQueue(filteredQueue);
+  } else {
+    enqueueMutation({
+      id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      kind: "product_delete",
+      createdAt: new Date().toISOString(),
+      productId: id,
+    });
+  }
+
+  broadcastClientSync("products");
+  return { ok: true, deletedId: id, products: nextProducts };
 }
 
 function queueOfflineTransaction(
@@ -671,6 +698,31 @@ export const apiDataProvider: DataProvider = {
         return {
           ok: false,
           errors: { banner: "Gagal memperbarui produk di server." },
+        };
+      }
+    },
+    async remove(id: string): Promise<DeleteProductResult> {
+      if (isBrowserOffline() || id.startsWith("offline-prod-")) {
+        return queueOfflineProductDelete(id);
+      }
+
+      try {
+        const res = await apiJson<DeleteProductResult>(
+          `/api/products/${encodeURIComponent(id)}`,
+          { method: "DELETE" }
+        );
+        if (res.data.ok) {
+          writeProductsCache(res.data.products);
+          broadcastClientSync("products");
+        }
+        return res.data;
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return queueOfflineProductDelete(id);
+        }
+        return {
+          ok: false,
+          error: "Gagal menghapus produk di server.",
         };
       }
     },

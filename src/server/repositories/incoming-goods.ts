@@ -67,7 +67,7 @@ export async function createIncomingGoodsDb(
 
   try {
     const productResult = await tx.execute({
-      sql: `SELECT id, name, stock FROM products WHERE id = ? LIMIT 1`,
+      sql: `SELECT id, name, stock FROM products WHERE id = ? AND deleted_at IS NULL LIMIT 1`,
       args: [input.productId],
     });
     const productRow = productResult.rows[0];
@@ -85,8 +85,10 @@ export async function createIncomingGoodsDb(
     const now = new Date().toISOString();
     const id = `incoming-${crypto.randomUUID()}`;
 
-    const codeCount = await tx.execute("SELECT COUNT(*) AS total FROM incoming_goods");
-    const code = `NOTA-${String(Number(codeCount.rows[0]?.total ?? 0) + 1).padStart(3, "0")}`;
+    const codeMaxRes = await tx.execute(
+      "SELECT COALESCE(MAX(CAST(SUBSTR(code, 6) AS INTEGER)), 0) AS max_num FROM incoming_goods WHERE code LIKE 'NOTA-%'"
+    );
+    const code = `NOTA-${String(Number(codeMaxRes.rows[0]?.max_num ?? 0) + 1).padStart(3, "0")}`;
 
     const record: IncomingGoodsRecord = {
       id,

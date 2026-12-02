@@ -4,6 +4,7 @@ import type {
   CreateTransactionResult,
   DailyClosingInput,
   DailyClosingResult,
+  DeleteProductResult,
   IncomingGoodsFormInput,
   CreateIncomingGoodsResult,
   IncomingGoodsRecord,
@@ -43,6 +44,7 @@ export interface ProductRepository {
   getById(id: string): Promise<Product | undefined>;
   create(input: ProductFormInput): Promise<AddProductResult>;
   update(id: string, input: ProductUpdateInput): Promise<UpdateProductResult>;
+  remove(id: string): Promise<DeleteProductResult>;
 }
 
 /**

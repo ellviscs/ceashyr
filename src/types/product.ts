@@ -86,3 +86,10 @@ export type AddProductResult =
 export type UpdateProductResult =
   | { ok: true; product: Product; products: Product[] }
   | { ok: false; errors: ProductFormErrors };
+
+/**
+ * Hasil operasi penghapusan produk dari ProductRepository.
+ */
+export type DeleteProductResult =
+  | { ok: true; deletedId: string; products: Product[] }
+  | { ok: false; error: string };

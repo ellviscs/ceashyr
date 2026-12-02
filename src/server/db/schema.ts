@@ -36,6 +36,7 @@ export async function ensureSchema(db: Client): Promise<void> {
       consignor_name TEXT,
       consignor_price INTEGER,
       is_new INTEGER NOT NULL DEFAULT 0,
+      deleted_at TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -144,6 +145,12 @@ export async function ensureSchema(db: Client): Promise<void> {
   );
   if (!hasConsignorPrice) {
     await db.execute("ALTER TABLE products ADD COLUMN consignor_price INTEGER");
+  }
+  const hasDeletedAt = productCols.rows.some(
+    (row) => String(row.name) === "deleted_at"
+  );
+  if (!hasDeletedAt) {
+    await db.execute("ALTER TABLE products ADD COLUMN deleted_at TEXT");
   }
 
   await db.execute(

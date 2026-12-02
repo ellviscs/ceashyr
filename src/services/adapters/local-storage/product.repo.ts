@@ -10,6 +10,7 @@ import {
 import type { ProductRepository } from "@/services/contracts";
 import type {
   AddProductResult,
+  DeleteProductResult,
   Product,
   ProductFormInput,
   ProductUpdateInput,
@@ -125,6 +126,17 @@ export function updateProductSync(
   return { ok: true, product: updatedProduct, products: updatedProducts };
 }
 
+export function deleteProductSync(id: string): DeleteProductResult {
+  const current = getProductsSync();
+  const exists = current.some((p) => p.id === id);
+  if (!exists) {
+    return { ok: false, error: "Produk tidak ditemukan." };
+  }
+  const updated = current.filter((p) => p.id !== id);
+  writeJson(STORAGE_KEYS.PRODUCTS, updated);
+  return { ok: true, deletedId: id, products: updated };
+}
+
 /**
  * Implementasi ProductRepository berbasis localStorage.
  */
@@ -140,5 +152,8 @@ export const localProductRepository: ProductRepository = {
   },
   async update(id, input) {
     return updateProductSync(id, input);
+  },
+  async remove(id) {
+    return deleteProductSync(id);
   },
 };

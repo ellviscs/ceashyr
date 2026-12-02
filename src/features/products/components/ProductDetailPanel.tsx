@@ -1,17 +1,27 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { CloseIcon, PencilIcon } from "@/components/layout/SidebarIcons";
+import {
+  CloseIcon,
+  PencilIcon,
+  TrashIcon,
+} from "@/components/layout/SidebarIcons";
 import { getProductStockStatus } from "@/features/products/stock-status";
 import { formatRupiah } from "@/lib/formatters";
-import type { Product } from "@/types";
+import type { DeleteProductResult, Product } from "@/types";
 
 interface ProductDetailPanelProps {
   product: Product;
   isPengelola: boolean;
+  initialConfirmDelete?: boolean;
   onClose: () => void;
   onEdit: (product: Product) => void;
+  onDelete?: (product: Product) => Promise<DeleteProductResult>;
+  onDeleted?: (
+    result: Extract<DeleteProductResult, { ok: true }>,
+    productName: string
+  ) => void;
 }
 
 /**
@@ -19,21 +29,47 @@ interface ProductDetailPanelProps {
  */
 export function ProductDetailPanel({
   product,
-  isPengelola,
+  initialConfirmDelete = false,
   onClose,
   onEdit,
+  onDelete,
+  onDeleted,
 }: ProductDetailPanelProps) {
   const status = getProductStockStatus(product.stock, product.minStock);
+  const [confirmDelete, setConfirmDelete] = useState(initialConfirmDelete);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setConfirmDelete(initialConfirmDelete);
+    setDeleteError(null);
+  }, [product.id, initialConfirmDelete]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !isDeleting) {
         onClose();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, isDeleting]);
+
+  const handleConfirmDelete = async () => {
+    if (!onDelete) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await onDelete(product);
+      if (!res.ok) {
+        setDeleteError(res.error);
+        return;
+      }
+      onDeleted?.(res, product.name);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const modalContent = (
     <div
@@ -176,14 +212,59 @@ export function ProductDetailPanel({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onEdit(product)}
-          className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
-        >
-          <PencilIcon className="w-3.5 h-3.5" />
-          <span>Edit produk</span>
-        </button>
+        {confirmDelete && onDelete ? (
+          <div className="rounded-xl border border-ceashyr-red/30 bg-ceashyr-red-soft p-3.5 space-y-3">
+            <p className="text-xs font-medium text-ceashyr-red leading-relaxed">
+              Hapus <span className="font-semibold">&ldquo;{product.name}&rdquo;</span>{" "}
+              dari katalog? Riwayat transaksi lama tetap tersimpan.
+            </p>
+            {deleteError && (
+              <p className="text-xs text-ceashyr-red font-medium">{deleteError}</p>
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => {
+                  setConfirmDelete(false);
+                  setDeleteError(null);
+                }}
+                className="flex-1 h-9 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => void handleConfirmDelete()}
+                className="flex-1 h-9 rounded-lg bg-ceashyr-red text-white text-xs font-medium hover:opacity-90 transition-opacity duration-150 ease-ceashyr disabled:opacity-60"
+              >
+                {isDeleting ? "Menghapus..." : "Ya, hapus produk"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2.5">
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="h-10 px-3.5 rounded-lg bg-ceashyr-red-soft border border-ceashyr-red/30 text-ceashyr-red text-xs font-medium hover:bg-ceashyr-red hover:text-white transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5 shrink-0"
+              >
+                <TrashIcon className="w-3.5 h-3.5" />
+                <span>Hapus</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onEdit(product)}
+              className="flex-1 h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
+            >
+              <PencilIcon className="w-3.5 h-3.5" />
+              <span>Edit produk</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

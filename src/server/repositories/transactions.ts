@@ -157,22 +157,36 @@ export async function getDailyClosingDb(
 
 async function listProductsInsideTx(executor: SqlExecutor): Promise<Product[]> {
   const res = await executor.execute(
-    `SELECT id, name, price, stock, min_stock, category, image_url, is_new, created_at, updated_at
+    `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, consignor_price, is_new, created_at, updated_at
      FROM products
+     WHERE deleted_at IS NULL
      ORDER BY created_at DESC, rowid ASC`
   );
-  return res.rows.map((row) => ({
-    id: String(row.id),
-    name: String(row.name),
-    price: Number(row.price),
-    stock: Number(row.stock),
-    minStock: Number(row.min_stock ?? 5),
-    category: row.category ? String(row.category) : "Produk Kantin",
-    imageUrl: row.image_url ? String(row.image_url) : undefined,
-    isNew: Number(row.is_new ?? 0) === 1,
-    createdAt: String(row.created_at),
-    updatedAt: String(row.updated_at),
-  }));
+  return res.rows.map((row) => {
+    const consignorName = row.consignor_name
+      ? String(row.consignor_name)
+      : undefined;
+    const consignorPrice =
+      row.consignor_price !== null && row.consignor_price !== undefined
+        ? Number(row.consignor_price)
+        : undefined;
+    return {
+      id: String(row.id),
+      name: String(row.name),
+      price: Number(row.price),
+      stock: Number(row.stock),
+      minStock: Number(row.min_stock ?? 5),
+      category: row.category ? String(row.category) : "Produk Kantin",
+      imageUrl: row.image_url ? String(row.image_url) : undefined,
+      ownershipType:
+        consignorName || consignorPrice !== undefined ? "consignment" : "own",
+      consignorName,
+      consignorPrice,
+      isNew: Number(row.is_new ?? 0) === 1,
+      createdAt: String(row.created_at),
+      updatedAt: String(row.updated_at),
+    };
+  });
 }
 
 export async function createTransactionDb(

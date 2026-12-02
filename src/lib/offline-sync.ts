@@ -38,6 +38,12 @@ export type QueuedMutation =
     }
   | {
       id: string;
+      kind: "product_delete";
+      createdAt: string;
+      productId: string;
+    }
+  | {
+      id: string;
       kind: "daily_closing";
       createdAt: string;
       payload: DailyClosingInput;
@@ -262,6 +268,10 @@ function remapMutationIds(
       const mappedId = tempIdMap.get(item.productId) ?? item.productId;
       return mappedId === item.productId ? item : { ...item, productId: mappedId };
     }
+    case "product_delete": {
+      const mappedId = tempIdMap.get(item.productId) ?? item.productId;
+      return mappedId === item.productId ? item : { ...item, productId: mappedId };
+    }
     case "incoming_goods_create": {
       const mappedId =
         tempIdMap.get(item.payload.productId) ?? item.payload.productId;
@@ -292,8 +302,8 @@ async function sendQueuedMutation(
   item: QueuedMutation
 ): Promise<{ ok: boolean; status: number; tempServerId?: string }> {
   let url = "";
-  let method: "POST" | "PATCH" = "POST";
-  let body: unknown = item.payload;
+  let method: "POST" | "PATCH" | "DELETE" = "POST";
+  let body: unknown = "payload" in item ? item.payload : undefined;
 
   switch (item.kind) {
     case "product_create":
@@ -303,6 +313,11 @@ async function sendQueuedMutation(
     case "product_update":
       url = `/api/products/${encodeURIComponent(item.productId)}`;
       method = "PATCH";
+      break;
+    case "product_delete":
+      url = `/api/products/${encodeURIComponent(item.productId)}`;
+      method = "DELETE";
+      body = undefined;
       break;
     case "daily_closing":
       url = "/api/transactions/daily-closing";
@@ -322,8 +337,8 @@ async function sendQueuedMutation(
     method,
     credentials: "same-origin",
     cache: "no-store",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
   let tempServerId: string | undefined;
@@ -378,7 +393,11 @@ export async function flushOfflineQueue(): Promise<number> {
       const current = remapMutationIds(remaining[0], tempIdMap);
       try {
         const result = await sendQueuedMutation(current);
-        if (result.ok || (current.kind === "daily_closing" && result.status === 409)) {
+        if (
+          result.ok ||
+          (current.kind === "daily_closing" && result.status === 409) ||
+          (current.kind === "product_delete" && result.status === 404)
+        ) {
           if (current.kind === "product_create" && result.tempServerId) {
             tempIdMap.set(current.tempId, result.tempServerId);
           }

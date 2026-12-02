@@ -30,6 +30,7 @@ import { useSession } from "@/hooks/useSession";
 import { dataProvider } from "@/services";
 import type {
   AddProductResult,
+  DeleteProductResult,
   Product,
   ProductCategoryFilter,
   UpdateProductResult,
@@ -46,6 +47,7 @@ function ProdukContent() {
 
   const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [confirmDeleteOnOpen, setConfirmDeleteOnOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [viewMode, setViewMode] = useState<"list" | "form">("list");
 
@@ -112,6 +114,7 @@ function ProdukContent() {
   };
 
   const handleSelectProduct = (prod: Product) => {
+    setConfirmDeleteOnOpen(false);
     if (selectedProduct?.id === prod.id) {
       setSelectedProduct(null);
       return;
@@ -119,10 +122,28 @@ function ProdukContent() {
     setSelectedProduct(prod);
   };
 
+  const handleRequestDeleteProduct = (prod: Product) => {
+    setEditingProduct(null);
+    setConfirmDeleteOnOpen(true);
+    setSelectedProduct(prod);
+  };
+
   const handleOpenEdit = (prod: Product) => {
     setSuccessBanner(null);
+    setConfirmDeleteOnOpen(false);
     setSelectedProduct(null);
     setEditingProduct(prod);
+  };
+
+  const handleProductDeleted = (
+    res: Extract<DeleteProductResult, { ok: true }>,
+    productName: string
+  ) => {
+    setProducts(res.products);
+    setSelectedProduct(null);
+    setConfirmDeleteOnOpen(false);
+    setEditingProduct(null);
+    setSuccessBanner(`Produk "${productName}" berhasil dihapus.`);
   };
 
   const handleProductCreated = (
@@ -224,6 +245,7 @@ function ProdukContent() {
             recentlyAdded={recentlyAdded}
             onSelectProduct={handleSelectProduct}
             onEditProduct={handleOpenEdit}
+            onRequestDeleteProduct={handleRequestDeleteProduct}
           />
         </div>
       )}
@@ -232,8 +254,14 @@ function ProdukContent() {
         <ProductDetailPanel
           product={selectedProduct}
           isPengelola={false}
-          onClose={() => setSelectedProduct(null)}
+          initialConfirmDelete={confirmDeleteOnOpen}
+          onClose={() => {
+            setSelectedProduct(null);
+            setConfirmDeleteOnOpen(false);
+          }}
           onEdit={handleOpenEdit}
+          onDelete={(prod) => dataProvider.products.remove(prod.id)}
+          onDeleted={handleProductDeleted}
         />
       )}
 
@@ -242,6 +270,8 @@ function ProdukContent() {
           product={editingProduct}
           onSave={(id, input) => dataProvider.products.update(id, input)}
           onSuccess={handleProductUpdated}
+          onDelete={(id) => dataProvider.products.remove(id)}
+          onDeleted={handleProductDeleted}
           onCancel={() => setEditingProduct(null)}
         />
       )}
