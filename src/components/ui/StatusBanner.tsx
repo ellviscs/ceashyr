@@ -47,7 +47,7 @@ export function StatusBanner({
             type="button"
             onClick={onDismiss}
             aria-label={dismissLabel}
-            className="w-6 h-6 rounded-md inline-flex items-center justify-center hover:bg-black/5 transition-colors duration-150 ease-ceashyr shrink-0"
+            className="w-6 h-6 rounded-md inline-flex items-center justify-center hover:bg-ceashyr-ink/10 transition-colors duration-150 ease-ceashyr shrink-0"
           >
             <CloseIcon className="w-3.5 h-3.5" />
           </button>

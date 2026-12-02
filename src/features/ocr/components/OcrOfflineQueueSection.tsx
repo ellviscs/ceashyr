@@ -65,7 +65,7 @@ export function OcrOfflineQueueSection({
               <button
                 type="button"
                 onClick={() => onProcessQueue(rec.id)}
-                className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+                className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
               >
                 Proses sekarang
               </button>
@@ -91,7 +91,7 @@ export function OcrOfflineQueueSection({
         <button
           type="button"
           onClick={() => onProcessQueue()}
-          className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+          className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
         >
           Proses semua antrean ({queue.length})
         </button>

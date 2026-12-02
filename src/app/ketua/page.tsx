@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
-import { PlusIcon } from "@/components/layout/SidebarIcons";
+import { ArrowRightIcon, PlusIcon } from "@/components/layout/SidebarIcons";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -17,14 +17,14 @@ import type { Product } from "@/types";
 
 const QUICK_ACTIONS = [
   {
-    href: "/produk",
-    title: "Tambah & kelola produk",
-    desc: "Atur harga jual, stok awal, dan batas minimum barang kantin",
-  },
-  {
     href: "/kasir",
     title: "Catat tutup toko harian",
     desc: "Rekap sisa stok fisik sebelum toko ditutup dan audit penjualan",
+  },
+  {
+    href: "/produk",
+    title: "Tambah & kelola produk",
+    desc: "Atur harga jual, stok awal, dan batas minimum barang kantin",
   },
   {
     href: "/rekap-kertas",
@@ -78,28 +78,30 @@ export default function KetuaDashboardPage() {
       subtitle="Ringkasan penjualan, peringatan stok, katalog barang, dan jalan pintas operasional kantin"
     >
       <div className="space-y-6">
-        {/* 4 Kartu KPI */}
+        {/* 4 Kartu KPI — satu aksen terakota pada Total penjualan */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
           <KpiCard
             label="Total penjualan"
             value={formatRupiah(totalSales, true)}
+            valueTone="orange"
             valueClassName="text-2xl md:text-[26px]"
           />
           <KpiCard
             label="Nota transaksi"
             value={`${trxCount} Nota`}
-            valueTone="orange"
+            valueTone="ink"
             valueClassName="text-2xl md:text-[26px]"
           />
           <KpiCard
             label="Katalog produk"
             value={`${products.length} Item`}
-            valueTone="green"
+            valueTone="ink"
             valueClassName="text-2xl md:text-[26px]"
           />
           <KpiCard
             label="Rekap kertas"
             value={`${reportCount} Laporan`}
+            valueTone="ink"
             valueClassName="text-2xl md:text-[26px]"
           />
         </div>
@@ -107,53 +109,65 @@ export default function KetuaDashboardPage() {
         {/* Peringatan Stok Minimum */}
         <StockAlertBanner products={products} />
 
-        {/* Kartu Daftar Produk 3 Kolom */}
-        <SurfaceCard as="section" className="p-5 md:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Layout Asimetris 8:4 — Katalog Produk & Aksi Cepat Vertikal */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <SurfaceCard as="section" className="lg:col-span-8 p-5 md:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-medium text-ceashyr-ink">
+                  Katalog produk kantin
+                </h2>
+                <p className="text-xs text-ceashyr-muted mt-0.5">
+                  Menampilkan {products.length} produk terdaftar
+                </p>
+              </div>
+              <Link
+                href="/produk?action=tambah"
+                className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium inline-flex items-center gap-1.5 hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+              >
+                <PlusIcon className="w-3.5 h-3.5" />
+                <span>Tambah produk</span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </SurfaceCard>
+
+          <SurfaceCard as="aside" className="lg:col-span-4 p-5 md:p-6 space-y-3">
             <div>
               <h2 className="text-base font-medium text-ceashyr-ink">
-                Katalog produk kantin
+                Aksi cepat
               </h2>
               <p className="text-xs text-ceashyr-muted mt-0.5">
-                Menampilkan {products.length} produk terdaftar
+                Pintasan modul operasional harian
               </p>
             </div>
-            <Link
-              href="/produk?action=tambah"
-              className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-white text-xs font-medium inline-flex items-center gap-1.5 hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
-            >
-              <PlusIcon className="w-3.5 h-3.5" />
-              <span>Tambah produk</span>
-            </Link>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        </SurfaceCard>
-
-        {/* Aksi Cepat */}
-        <SurfaceCard as="section" className="p-5 md:p-6 space-y-4">
-          <h2 className="text-base font-medium text-ceashyr-ink">Aksi cepat</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {QUICK_ACTIONS.map((action) => (
-              <Link
-                key={action.href}
-                href={action.href}
-                className="rounded-lg bg-ceashyr-field/70 border border-ceashyr-border p-4 flex flex-col justify-between gap-2 hover:border-ceashyr-border-strong hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
-              >
-                <p className="text-sm font-medium text-ceashyr-ink">
-                  {action.title}
-                </p>
-                <p className="text-xs text-ceashyr-secondary leading-relaxed">
-                  {action.desc}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </SurfaceCard>
+            <div className="divide-y divide-dashed divide-ceashyr-border border-t border-ceashyr-border">
+              {QUICK_ACTIONS.map((action) => (
+                <Link
+                  key={action.href}
+                  href={action.href}
+                  className="py-3.5 flex items-start justify-between gap-3 group hover:bg-ceashyr-field/40 -mx-2 px-2 rounded-lg transition-colors duration-150 ease-ceashyr"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-medium text-ceashyr-ink group-hover:text-ceashyr-orange transition-colors duration-150 ease-ceashyr">
+                      {action.title}
+                    </p>
+                    <p className="text-xs text-ceashyr-secondary leading-relaxed">
+                      {action.desc}
+                    </p>
+                  </div>
+                  <ArrowRightIcon className="w-4 h-4 text-ceashyr-muted group-hover:text-ceashyr-orange shrink-0 mt-0.5 transition-colors duration-150 ease-ceashyr" />
+                </Link>
+              ))}
+            </div>
+          </SurfaceCard>
+        </div>
       </div>
     </AppShell>
   );

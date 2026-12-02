@@ -9,7 +9,7 @@ interface SurfaceCardProps {
 }
 
 /**
- * Kontainer kartu kertas hangat standar Ceashyr (`rounded-xl`, latar `#FDFBF7`, bayangan halus).
+ * Kontainer kartu buku kas standar Ceashyr adaptif mode Terang (Warm Paper) & Gelap (Warm Graphite).
  */
 export function SurfaceCard({
   as = "div",

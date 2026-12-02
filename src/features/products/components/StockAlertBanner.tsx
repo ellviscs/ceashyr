@@ -43,8 +43,10 @@ export function StockAlertBanner({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs md:text-sm font-medium">
           <span
-            className={`w-6 h-6 rounded-md text-white inline-flex items-center justify-center shrink-0 ${
-              hasOut ? "bg-ceashyr-red" : "bg-ceashyr-amber-ink"
+            className={`w-6 h-6 rounded-md inline-flex items-center justify-center shrink-0 ${
+              hasOut
+                ? "bg-ceashyr-red/15 text-ceashyr-red"
+                : "bg-ceashyr-amber-ink/15 text-ceashyr-amber-ink"
             }`}
           >
             <AlertTriangleIcon className="w-3.5 h-3.5" />

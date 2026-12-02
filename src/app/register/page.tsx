@@ -10,6 +10,7 @@ import {
   CheckIcon,
   InfoIcon,
 } from "@/components/layout/SidebarIcons";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { dataProvider } from "@/services";
 
 /**
@@ -80,11 +81,15 @@ function RegisterContent() {
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-ceashyr-mint relative overflow-x-hidden">
       <div className="w-full md:w-[49%] min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 py-10 relative z-10">
+        <div className="absolute top-4 right-4 z-20">
+          <ThemeToggle variant="compact" />
+        </div>
+
         <div className="w-full max-w-[420px] rounded-xl bg-ceashyr-cream shadow-ceashyr-float p-6 sm:p-8 border border-ceashyr-border space-y-5">
           <div className="flex items-center gap-2.5">
             <CeashyrBrandMark className="w-7 h-7 shrink-0" />
             <div>
-              <p className="text-sm font-semibold leading-none text-ceashyr-ink">
+              <p className="text-sm font-medium leading-none text-ceashyr-ink">
                 Ceashyr
               </p>
               <p className="text-xs text-ceashyr-muted mt-1">
@@ -160,7 +165,7 @@ function RegisterContent() {
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
                   placeholder="nama@ceashyr.id"
-                  className="w-full h-10 px-3.5 rounded-lg border border-ceashyr-border bg-ceashyr-field/70 text-sm text-ceashyr-ink focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
+                  className="w-full h-10 px-3.5 rounded-lg border border-ceashyr-border bg-ceashyr-field/70 text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
                 />
               </div>
 
@@ -173,7 +178,7 @@ function RegisterContent() {
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
                   placeholder="Minimal 8 karakter"
-                  className="w-full h-10 px-3.5 rounded-lg border border-ceashyr-border bg-ceashyr-field/70 text-sm text-ceashyr-ink focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
+                  className="w-full h-10 px-3.5 rounded-lg border border-ceashyr-border bg-ceashyr-field/70 text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
                 />
               </div>
 
@@ -186,14 +191,14 @@ function RegisterContent() {
                   value={regConfirm}
                   onChange={(e) => setRegConfirm(e.target.value)}
                   placeholder="Ulangi kata sandi"
-                  className="w-full h-10 px-3.5 rounded-lg border border-ceashyr-border bg-ceashyr-field/70 text-sm text-ceashyr-ink focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
+                  className="w-full h-10 px-3.5 rounded-lg border border-ceashyr-border bg-ceashyr-field/70 text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
+                className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
               >
                 {isSubmitting ? "Mendaftarkan akun..." : "Daftar akun"}
               </button>
@@ -206,15 +211,15 @@ function RegisterContent() {
               <div className="rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-3.5 py-3 text-xs leading-relaxed flex items-start gap-2.5">
                 <InfoIcon className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>
-                  Kata sandi disimpan terenkripsi (`scrypt`) di database server.
-                  Hubungi Admin Kantin KWU atau perbarui variabel{" "}
-                  <code className="font-mono">SEED_*</code> untuk menyetel ulang
-                  kredensial akun awal.
+                  Kata sandi disimpan terenkripsi (<code className="font-mono">scrypt</code>)
+                  di database server. Hubungi Admin Kantin KWU atau perbarui
+                  variabel <code className="font-mono">SEED_*</code> untuk
+                  menyetel ulang kredensial akun awal.
                 </span>
               </div>
               <Link
                 href="/login"
-                className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium inline-flex items-center justify-center hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+                className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium inline-flex items-center justify-center hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
               >
                 Kembali ke halaman masuk
               </Link>
@@ -243,11 +248,11 @@ function RegisterContent() {
         <img
           src="/images/login-canteen-illustration.png"
           alt="Pengunjung menikmati makanan di meja kantin Ceashyr"
-          className="w-full h-full object-cover object-right"
+          className="w-full h-full object-cover object-right ceashyr-dark-media"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-28 bg-gradient-to-r from-[#F7F5F0] to-transparent"
+          className="pointer-events-none absolute inset-y-0 left-0 w-28 bg-gradient-to-r from-ceashyr-mint to-transparent"
         />
       </div>
     </div>

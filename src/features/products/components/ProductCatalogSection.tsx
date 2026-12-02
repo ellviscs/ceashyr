@@ -52,7 +52,7 @@ function StockIndicatorBadge({
 }) {
   if (status === "out") {
     return (
-      <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[11px] font-semibold text-ceashyr-red">
+      <span className="inline-flex items-center gap-1 font-mono tabular-nums text-xs font-medium text-ceashyr-red">
         <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
         <span>Stok {stock} · Habis</span>
       </span>
@@ -60,21 +60,21 @@ function StockIndicatorBadge({
   }
   if (status === "low") {
     return (
-      <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[11px] font-semibold text-ceashyr-amber-ink">
+      <span className="inline-flex items-center gap-1 font-mono tabular-nums text-xs font-medium text-ceashyr-amber-ink">
         <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
         <span>Stok {stock} · Menipis</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[11px] font-medium text-ceashyr-ink">
+    <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-xs font-medium text-ceashyr-ink">
       <span>Stok {stock}</span>
       {isNew && (
-        <span className="px-1.5 py-0.5 rounded-md bg-ceashyr-green text-white font-sans text-[10px] font-medium">
+        <span className="px-1.5 py-0.5 rounded-md bg-ceashyr-green-soft text-ceashyr-green font-sans text-xs font-medium">
           Baru
         </span>
       )}
-      <span className="text-[11px] font-normal text-ceashyr-muted">
+      <span className="text-xs font-normal text-ceashyr-muted">
         (Min {minStock})
       </span>
     </span>
@@ -194,7 +194,7 @@ export function ProductCatalogSection({
                         e.stopPropagation();
                         onEditProduct(product);
                       }}
-                      className="h-8 px-3 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/35 text-ceashyr-peach-ink text-xs font-medium hover:bg-ceashyr-orange hover:text-white transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
+                      className="h-8 px-3 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/35 text-ceashyr-peach-ink text-xs font-medium hover:bg-ceashyr-orange hover:text-ceashyr-on-orange transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
                     >
                       <PencilIcon className="w-3 h-3" />
                       <span>Edit</span>
@@ -241,7 +241,7 @@ export function ProductCatalogSection({
                 </div>
 
                 {/* Area Thumbnail / Placeholder Gambar Produk */}
-                <div className="h-[92px] rounded-lg bg-ceashyr-field border border-ceashyr-border flex items-center justify-center overflow-hidden text-ceashyr-muted">
+                <div className="h-24 rounded-lg bg-ceashyr-field border border-ceashyr-border flex items-center justify-center overflow-hidden text-ceashyr-muted">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
@@ -271,7 +271,7 @@ export function ProductCatalogSection({
                         e.stopPropagation();
                         onEditProduct(product);
                       }}
-                      className="shrink-0 h-7 px-2.5 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/35 text-ceashyr-peach-ink text-[11px] font-medium hover:bg-ceashyr-orange hover:text-white transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
+                      className="shrink-0 h-7 px-2.5 rounded-lg bg-ceashyr-peach border border-ceashyr-orange/35 text-ceashyr-peach-ink text-xs font-medium hover:bg-ceashyr-orange hover:text-ceashyr-on-orange transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
                     >
                       <PencilIcon className="w-3 h-3" />
                       <span>Edit</span>

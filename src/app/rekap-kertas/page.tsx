@@ -22,6 +22,13 @@ import type {
   Product,
 } from "@/types";
 
+const OCR_STEP_ITEMS: Array<{ key: OcrStep; num: string; label: string }> = [
+  { key: "empty", num: "01", label: "Unggah foto" },
+  { key: "ready", num: "02", label: "Siap pindai" },
+  { key: "converted", num: "03", label: "Verifikasi" },
+  { key: "saved", num: "04", label: "Tersimpan" },
+];
+
 type OcrStep = "empty" | "ready" | "converted" | "saved";
 
 /**
@@ -263,6 +270,33 @@ export default function RekapKertasPage() {
       />
 
       <div className="space-y-5">
+        {/* Indikator 4 Tahap Rekap OCR */}
+        <nav
+          aria-label="Tahap pemindaian OCR"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl bg-ceashyr-cream border border-ceashyr-border p-2 shadow-ceashyr-card"
+        >
+          {OCR_STEP_ITEMS.map((item, idx) => {
+            const currentIdx = OCR_STEP_ITEMS.findIndex((s) => s.key === step);
+            const isCurrent = item.key === step;
+            const isDone = idx < currentIdx;
+            return (
+              <div
+                key={item.key}
+                className={`h-9 px-3 rounded-lg flex items-center gap-2 text-xs font-medium border ${
+                  isCurrent
+                    ? "bg-ceashyr-peach border-ceashyr-orange/35 text-ceashyr-peach-ink"
+                    : isDone
+                      ? "bg-ceashyr-green-soft border-ceashyr-green/25 text-ceashyr-green"
+                      : "bg-ceashyr-field/50 border-transparent text-ceashyr-muted"
+                }`}
+              >
+                <span className="font-mono tabular-nums">{item.num}</span>
+                <span className="truncate">{item.label}</span>
+              </div>
+            );
+          })}
+        </nav>
+
         {statusNotice && (
           <StatusBanner variant={isOffline ? "warning" : "success"}>
             {statusNotice}

@@ -23,15 +23,15 @@ export function ReportProductRecapPanel({
         {report.isEmpty ? "Ringkasan laporan nihil" : "Rekap per produk"}
       </h2>
 
-      <div className="rounded-xl bg-ceashyr-forest text-white p-4 shadow-ceashyr-box">
-        <p className="text-sm font-medium">
+      <div className="rounded-xl bg-ceashyr-field border border-dashed border-ceashyr-border-strong p-4">
+        <p className="text-sm font-medium text-ceashyr-ink">
           {report.isEmpty
             ? "Status periode: Nihil (Rp 0)"
             : isWeekly
               ? `Ringkasan mingguan (${report.weekLabel})`
               : "Siap dilaporkan ke HIMATEKPAL ITS"}
         </p>
-        <p className="font-mono text-[11px] text-ceashyr-forest-sub mt-1 break-all">
+        <p className="font-mono text-xs text-ceashyr-muted mt-1 break-all">
           {report.isEmpty
             ? "Dokumen tetap sah untuk arsip nol transaksi"
             : `${report.fileBaseName}.pdf`}
@@ -101,7 +101,7 @@ export function ReportProductRecapPanel({
                     width: `${Math.min(100, Math.max(3, item.revenueSharePct))}%`,
                   }}
                   className={`h-full rounded-full ${
-                    idx === 0 ? "bg-ceashyr-orange" : "bg-ceashyr-forest"
+                    idx === 0 ? "bg-ceashyr-orange" : "bg-ceashyr-ink/30"
                   }`}
                 />
               </div>

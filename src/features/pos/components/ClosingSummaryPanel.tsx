@@ -106,12 +106,12 @@ export function ClosingSummaryPanel({
         memperbarui stok akhir di sistem.
       </div>
 
-      <div className="flex items-center justify-between pt-3 border-t border-ceashyr-border">
+      <div className="flex items-center justify-between pt-3 border-t border-dashed border-ceashyr-border-strong">
         <div>
           <p className="text-xs font-medium text-ceashyr-ink">
             Total penjualan hari ini
           </p>
-          <p className="font-mono tabular-nums text-[11px] text-ceashyr-muted">
+          <p className="font-mono tabular-nums text-xs text-ceashyr-muted">
             {soldRows.length} produk · {totalSoldItems} pcs terjual
           </p>
         </div>
@@ -139,7 +139,7 @@ export function ClosingSummaryPanel({
               type="button"
               disabled={!canSubmit}
               onClick={handleConfirmSubmit}
-              className="h-9 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-50"
+              className="h-9 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-50"
             >
               {isSaving ? "Menyimpan..." : "Ya, tutup toko"}
             </button>
@@ -150,7 +150,7 @@ export function ClosingSummaryPanel({
           type="button"
           disabled={!canSubmit}
           onClick={() => setConfirming(true)}
-          className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-45 disabled:cursor-not-allowed"
+          className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-45 disabled:cursor-not-allowed"
         >
           Simpan penjualan &amp; tutup toko
         </button>
@@ -174,19 +174,19 @@ export function MobileClosingFloatingBar({
   onScrollToSummary,
 }: MobileClosingFloatingBarProps) {
   return (
-    <div className="lg:hidden fixed bottom-[68px] inset-x-3 z-30 rounded-xl bg-ceashyr-forest text-white px-4 py-3 shadow-ceashyr-float flex items-center justify-between gap-3">
+    <div className="lg:hidden fixed bottom-20 inset-x-3 z-30 rounded-xl bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink px-4 py-3 shadow-ceashyr-float flex items-center justify-between gap-3">
       <div>
-        <p className="font-mono tabular-nums text-[11px] text-ceashyr-forest-sub">
+        <p className="font-mono tabular-nums text-xs text-ceashyr-muted">
           {totalSoldItems} pcs terjual hari ini
         </p>
-        <p className="font-mono tabular-nums text-sm font-medium">
+        <p className="font-mono tabular-nums text-sm font-medium text-ceashyr-ink">
           {formatRupiah(totalRevenue, true)}
         </p>
       </div>
       <button
         type="button"
         onClick={onScrollToSummary}
-        className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-white text-xs font-medium"
+        className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium"
       >
         Lihat / tutup toko
       </button>

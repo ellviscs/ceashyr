@@ -51,16 +51,16 @@ export function OcrReviewStep({
           {extractedItems.map((item) => (
             <div
               key={item.id}
-              className="h-28 rounded-xl bg-ceashyr-forest p-4 flex flex-col justify-between text-white"
+              className="h-28 rounded-xl bg-ceashyr-field border border-ceashyr-border p-4 flex flex-col justify-between text-ceashyr-ink"
             >
               <span className="text-sm font-medium line-clamp-2">
                 {item.productName}
               </span>
-              <div className="flex items-center justify-between font-mono tabular-nums text-xs">
-                <span className="text-ceashyr-forest-sub">
+              <div className="flex items-center justify-between font-mono tabular-nums text-xs pt-2 border-t border-dashed border-ceashyr-border">
+                <span className="text-ceashyr-secondary">
                   {formatRupiah(item.unitPrice, true)}
                 </span>
-                <span className="font-medium">{item.qtySold} pcs</span>
+                <span className="font-medium text-ceashyr-orange">{item.qtySold} pcs</span>
               </div>
             </div>
           ))}
@@ -112,7 +112,7 @@ export function OcrReviewStep({
                   type="button"
                   onClick={() => onAdjustQty(item.id, 1)}
                   aria-label={`Tambah ${item.productName}`}
-                  className="w-7 h-7 rounded-lg bg-ceashyr-orange text-white flex items-center justify-center hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+                  className="w-7 h-7 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange flex items-center justify-center hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
                 >
                   <PlusIcon className="w-3.5 h-3.5" />
                 </button>
@@ -137,7 +137,7 @@ export function OcrReviewStep({
           type="button"
           disabled={isSaving}
           onClick={onSaveDigitalReport}
-          className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
+          className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
         >
           {isSaving ? "Menyimpan..." : "Simpan rekap digital"}
         </button>

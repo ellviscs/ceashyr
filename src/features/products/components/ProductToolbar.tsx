@@ -88,9 +88,9 @@ export function ProductToolbar({
                 <span>{opt.label}</span>
                 {isLowStockPill && alertCount > 0 && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-md font-mono tabular-nums text-[10px] font-semibold leading-none ${
+                    className={`px-1.5 py-0.5 rounded-md font-mono tabular-nums text-xs font-medium leading-none ${
                       isActive
-                        ? "bg-ceashyr-orange text-white"
+                        ? "bg-ceashyr-orange text-ceashyr-on-orange"
                         : "bg-ceashyr-amber-bg text-ceashyr-amber-ink border border-ceashyr-amber-border"
                     }`}
                   >
@@ -147,7 +147,7 @@ export function ProductToolbar({
               aria-pressed={isEditMode}
               className={`h-9 px-3 rounded-lg border text-xs font-medium transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5 ${
                 isEditMode
-                  ? "bg-ceashyr-forest border-ceashyr-forest text-white"
+                  ? "bg-ceashyr-ink border-ceashyr-ink text-ceashyr-cream"
                   : "bg-ceashyr-cream border-ceashyr-border-strong text-ceashyr-ink hover:bg-ceashyr-field"
               }`}
             >
@@ -158,7 +158,7 @@ export function ProductToolbar({
             <button
               type="button"
               onClick={onAddProduct}
-              className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5"
+              className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5"
             >
               <PlusIcon className="w-3.5 h-3.5" />
               <span>Tambah produk</span>

@@ -45,9 +45,17 @@ export function ProductDetailPanel({
         </button>
       </div>
 
-      <div className="rounded-xl bg-ceashyr-forest p-4 space-y-1">
-        <p className="text-base font-medium text-white">{product.name}</p>
-        <p className="text-xs text-ceashyr-forest-sub">
+      <div
+        className={`rounded-xl bg-ceashyr-field border border-ceashyr-border border-l-2 p-4 space-y-1 ${
+          status === "out"
+            ? "border-l-ceashyr-red"
+            : status === "low"
+              ? "border-l-ceashyr-amber-ink"
+              : "border-l-ceashyr-green"
+        }`}
+      >
+        <p className="text-base font-medium text-ceashyr-ink">{product.name}</p>
+        <p className="text-xs text-ceashyr-muted">
           {product.category || "Produk Kantin"} · Produk Kantin Aktif
         </p>
       </div>
@@ -116,7 +124,7 @@ export function ProductDetailPanel({
           <button
             type="button"
             onClick={onAddNew}
-            className="h-10 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
+            className="h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
           >
             <PlusIcon className="w-3.5 h-3.5" />
             <span>Tambah baru</span>

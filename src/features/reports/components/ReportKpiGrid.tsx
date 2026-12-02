@@ -20,6 +20,7 @@ export function ReportKpiGrid({ report }: ReportKpiGridProps) {
       <KpiCard
         label="Total pendapatan"
         value={formatRupiah(report.totalRevenue, true)}
+        valueTone="orange"
         valueClassName="text-xl md:text-2xl"
         subtitle={
           report.isEmpty ? (
@@ -40,7 +41,7 @@ export function ReportKpiGrid({ report }: ReportKpiGridProps) {
       <KpiCard
         label="Jumlah transaksi"
         value={`${report.totalTransactions} Nota`}
-        valueTone="orange"
+        valueTone="ink"
         valueClassName="text-xl md:text-2xl"
         subtitle={
           report.isEmpty ? (
@@ -56,7 +57,7 @@ export function ReportKpiGrid({ report }: ReportKpiGridProps) {
       <KpiCard
         label="Total item terjual"
         value={`${report.totalItemsSold} pcs`}
-        valueTone="green"
+        valueTone="ink"
         valueClassName="text-xl md:text-2xl"
         subtitle={
           <span className="font-mono tabular-nums">

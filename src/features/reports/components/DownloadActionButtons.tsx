@@ -58,7 +58,7 @@ export function DownloadActionButtons({
         type="button"
         onClick={onDownloadPdf}
         disabled={isExportingPdf}
-        className={`inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60 ${
+        className={`inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60 ${
           variant === "panel" ? "order-1" : ""
         }`}
       >

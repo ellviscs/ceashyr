@@ -324,7 +324,7 @@ export function ProductForm({
           <button
             type="submit"
             disabled={isSaving}
-            className="flex-1 h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
+            className="flex-1 h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
           >
             {isSaving ? "Menyimpan..." : "Simpan produk"}
           </button>

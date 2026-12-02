@@ -95,7 +95,7 @@ export function ClosingReceipt({ transaction }: ClosingReceiptProps) {
 
       <Link
         href="/laporan"
-        className="w-full h-10 px-4 rounded-lg bg-ceashyr-forest text-white text-xs font-medium hover:bg-ceashyr-forest-hover transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
+        className="w-full h-10 px-4 rounded-lg bg-ceashyr-ink text-ceashyr-cream text-xs font-medium hover:opacity-90 transition-opacity duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
       >
         <span>Lihat laporan penjualan</span>
         <ArrowRightIcon className="w-3.5 h-3.5" />

@@ -118,7 +118,7 @@ export function EditProductModal({
           onCancel();
         }
       }}
-      className="fixed inset-0 z-50 bg-ceashyr-ink/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div className="w-full max-w-[520px] rounded-xl bg-ceashyr-cream border border-ceashyr-border p-5 sm:p-6 shadow-ceashyr-float space-y-4">
         {/* Header Modal */}
@@ -311,7 +311,7 @@ export function EditProductModal({
                   type="button"
                   onClick={() => handleStepStock(1)}
                   aria-label="Tambah stok"
-                  className="w-10 h-10 rounded-lg bg-ceashyr-orange text-white flex items-center justify-center hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr shrink-0"
+                  className="w-10 h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange flex items-center justify-center hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr shrink-0"
                 >
                   <PlusIcon className="w-4 h-4" />
                 </button>
@@ -361,7 +361,7 @@ export function EditProductModal({
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 h-10 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
+              className="px-5 h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
             >
               {isSaving ? "Menyimpan..." : "Simpan perubahan"}
             </button>

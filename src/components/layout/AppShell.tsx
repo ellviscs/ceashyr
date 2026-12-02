@@ -23,6 +23,7 @@ import {
   ProductCubeIcon,
   SalesReportIcon,
 } from "@/components/layout/SidebarIcons";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export type ActiveNavKey = NavKey;
 
@@ -56,9 +57,9 @@ function renderNavIcon(icon: NavIconName, active: boolean): React.ReactNode {
 }
 
 /**
- * Shell layout terpadu dengan palet kertas hangat netral (#F7F5F0 / #FDFBF7):
- * - Tablet/Desktop (`>= 768px`): sidebar berlabel 240px (#F2EFE9) + area konten fluid max 1360px
- * - Mobile (`< 768px`): top compact bar + bottom navigation bar
+ * Shell layout terpadu adaptif Mode Terang (Warm Paper) & Mode Gelap (Warm Graphite):
+ * - Tablet/Desktop (`>= 768px`): sidebar berlabel 256px + area konten fluid max 1440px
+ * - Mobile (`< 768px`): header ringkas dengan toggle tema + bottom navigation bar
  */
 export function AppShell({
   role,
@@ -89,16 +90,16 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-ceashyr-mint text-ceashyr-ink flex flex-col md:flex-row overflow-x-hidden">
-      {/* Sidebar Tablet / Desktop (240px) */}
-      <aside className="hidden md:flex md:flex-col md:justify-between md:w-60 bg-ceashyr-sidebar border-r border-ceashyr-border p-4 shrink-0 sticky top-0 h-screen">
+      {/* Sidebar Tablet / Desktop (256px) */}
+      <aside className="hidden md:flex md:flex-col md:justify-between md:w-64 bg-ceashyr-sidebar border-r border-ceashyr-border p-4 shrink-0 sticky top-0 h-screen">
         <div>
           <Link
             href="/"
-            className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-ceashyr-field/70 transition-colors duration-150 ease-ceashyr"
+            className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-ceashyr-field/70 transition-colors duration-150 ease-ceashyr"
           >
             <CeashyrBrandMark className="w-7 h-7 shrink-0" />
             <div className="min-w-0">
-              <p className="text-base font-semibold leading-none text-ceashyr-ink">
+              <p className="text-base font-medium leading-none text-ceashyr-ink">
                 Ceashyr
               </p>
               <p className="text-xs text-ceashyr-muted mt-1 truncate">
@@ -116,9 +117,9 @@ export function AppShell({
                   <Link
                     key={item.key}
                     href={item.href}
-                    className={`h-9 px-3 rounded-lg flex items-center gap-2.5 text-sm font-medium border transition-[background-color,border-color,color] duration-150 ease-ceashyr ${
+                    className={`relative h-9 px-3 rounded-lg flex items-center gap-2.5 text-sm font-medium border transition-[background-color,border-color,color] duration-150 ease-ceashyr ${
                       isActive
-                        ? "bg-ceashyr-cream text-ceashyr-ink border-ceashyr-border shadow-ceashyr-card"
+                        ? "bg-ceashyr-cream text-ceashyr-ink border-ceashyr-border shadow-ceashyr-card before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-ceashyr-orange"
                         : "text-ceashyr-secondary border-transparent hover:bg-ceashyr-field/70 hover:text-ceashyr-ink"
                     }`}
                   >
@@ -146,6 +147,8 @@ export function AppShell({
             />
             <span>{isOnline ? "Database tersinkron" : "Mode offline lokal"}</span>
           </div>
+
+          <ThemeToggle variant="segmented" />
 
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -181,7 +184,7 @@ export function AppShell({
             <p className="text-xs font-medium text-ceashyr-ink truncate">
               {roleShortTitle}
             </p>
-            <p className="text-[11px] text-ceashyr-muted truncate">
+            <p className="text-xs text-ceashyr-muted truncate">
               {resolvedEmail}
             </p>
           </div>
@@ -196,11 +199,12 @@ export function AppShell({
             />
             {isOnline ? "Online" : "Offline"}
           </span>
+          <ThemeToggle variant="compact" iconOnly />
           <button
             type="button"
             onClick={handleLogout}
             aria-label="Keluar"
-            className="w-8 h-8 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink flex items-center justify-center"
+            className="w-9 h-9 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink flex items-center justify-center"
           >
             <LogoutDoorIcon className="w-4 h-4" />
           </button>
@@ -209,10 +213,10 @@ export function AppShell({
 
       {/* Konten Utama */}
       <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
-        <div className="max-w-[1360px] w-full mx-auto px-4 md:px-8 pt-6 flex-1 flex flex-col">
+        <div className="max-w-[1440px] w-full mx-auto px-4 md:px-8 pt-6 flex-1 flex flex-col">
           <header className="min-h-14 flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-ceashyr-border">
             <div className="min-w-0">
-              <h1 className="text-2xl md:text-[28px] font-medium text-ceashyr-ink tracking-[-0.015em] leading-[1.15]">
+              <h1 className="text-2xl md:text-[30px] font-medium text-ceashyr-ink tracking-[-0.02em] leading-[1.15]">
                 {title}
               </h1>
               {subtitle && (
@@ -252,7 +256,7 @@ export function AppShell({
       {/* Bottom Navigation Mobile (< 768px) */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-ceashyr-cream border-t border-ceashyr-border flex items-center justify-around py-2 px-2"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-ceashyr-cream/95 backdrop-blur-sm border-t border-ceashyr-border flex items-center justify-around py-2 px-2"
       >
         {navItems.map((item) => {
           const isActive = item.key === activeNav;
@@ -260,7 +264,7 @@ export function AppShell({
             <Link
               key={item.key}
               href={item.href}
-              className={`flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors duration-150 ease-ceashyr ${
+              className={`flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 ease-ceashyr ${
                 isActive
                   ? "bg-ceashyr-peach text-ceashyr-peach-ink"
                   : "text-ceashyr-secondary"

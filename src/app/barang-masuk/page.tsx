@@ -125,7 +125,7 @@ export default function BarangMasukPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <KpiCard label="Total penerimaan hari ini" value={`${todayRecords.length} Nota`} subtitle={`${todayUnits} unit diterima`} />
-          <KpiCard label="Catatan sesuai nota" value={`${matchedRecords.length} Nota`} subtitle="Selisih 0 unit" valueTone="green" />
+          <KpiCard label="Catatan sesuai nota" value={`${matchedRecords.length} Nota`} subtitle="Selisih 0 unit" />
           <KpiCard label="Catatan ada selisih" value={`${discrepancyRecords.length} Nota`} subtitle="Perlu konfirmasi pemasok" valueTone="orange" />
         </div>
 
@@ -182,8 +182,8 @@ export default function BarangMasukPage() {
               </Field>
 
               <div className="flex gap-2">
-                <button type="submit" className="h-10 flex-1 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover">Simpan barang masuk</button>
-                <button type="button" onClick={resetForm} className="h-10 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-sm font-medium">Reset</button>
+                <button type="submit" className="h-10 flex-1 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr">Simpan barang masuk</button>
+                <button type="button" onClick={resetForm} className="h-10 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-sm font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr">Reset</button>
               </div>
             </form>
           </SurfaceCard>
@@ -207,18 +207,18 @@ export default function BarangMasukPage() {
             <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-ceashyr-border text-ceashyr-muted">
-                    <th className="text-left py-2 px-2 font-medium">Nota & Pemasok</th>
-                    <th className="text-left py-2 px-2 font-medium">Produk</th>
-                    <th className="text-right py-2 px-2 font-medium">Nota</th>
-                    <th className="text-right py-2 px-2 font-medium">Terima</th>
-                    <th className="text-right py-2 px-2 font-medium">Selisih</th>
-                    <th className="text-right py-2 px-2 font-medium">Stok</th>
+                  <tr className="bg-ceashyr-field border-y border-ceashyr-border text-ceashyr-muted">
+                    <th className="text-left py-2.5 px-2.5 font-medium">Nota & Pemasok</th>
+                    <th className="text-left py-2.5 px-2.5 font-medium">Produk</th>
+                    <th className="text-right py-2.5 px-2.5 font-medium">Nota</th>
+                    <th className="text-right py-2.5 px-2.5 font-medium">Terima</th>
+                    <th className="text-right py-2.5 px-2.5 font-medium">Selisih</th>
+                    <th className="text-right py-2.5 px-2.5 font-medium">Stok</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredRecords.map((record) => (
-                    <tr key={record.id} className="border-b border-ceashyr-border/60 last:border-0">
+                    <tr key={record.id} className="border-b border-ceashyr-border/60 last:border-0 hover:bg-ceashyr-field/40 transition-colors duration-150 ease-ceashyr">
                       <td className="py-3 px-2"><p className="font-mono font-medium">{record.invoiceNumber}</p><p className="text-ceashyr-muted mt-1">{record.supplierName}</p></td>
                       <td className="py-3 px-2 font-medium">{record.productName}</td>
                       <td className="py-3 px-2 text-right font-mono tabular-nums">{record.noteQty}</td>

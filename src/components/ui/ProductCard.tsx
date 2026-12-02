@@ -14,15 +14,14 @@ interface ProductCardProps {
 }
 
 const BADGE_CLASSES = {
-  orange: "bg-ceashyr-orange text-white",
-  green: "bg-ceashyr-green text-white",
-  amber: "bg-ceashyr-amber-ink text-white",
-  muted: "bg-white/15 text-ceashyr-forest-sub",
+  orange: "bg-ceashyr-peach text-ceashyr-peach-ink border border-ceashyr-orange/25",
+  green: "bg-ceashyr-green-soft text-ceashyr-green border border-ceashyr-green/25",
+  amber: "bg-ceashyr-amber-bg text-ceashyr-amber-ink border border-ceashyr-amber-border",
+  muted: "bg-ceashyr-field text-ceashyr-muted border border-ceashyr-border",
 };
 
 /**
- * Kartu produk papan kantin hijau hutan (#3A4C3C) dengan angka harga & stok tabular sejajar.
- * Menampilkan penanda otomatis `Habis` / `Menipis` saat stok mencapai atau di bawah `minStock`.
+ * Kartu produk buku kas kantin adaptif mode Terang & Gelap dengan aksen strip kiri & rel harga tabular.
  */
 export function ProductCard({
   product,
@@ -34,7 +33,6 @@ export function ProductCard({
   disabled = false,
 }: ProductCardProps) {
   const stockStatus = getProductStockStatus(product.stock, product.minStock);
-  const isNewHighlighted = product.isNew && !selected;
 
   let autoBadge: string | undefined;
   let autoVariant: "orange" | "green" | "muted" | "amber" = "orange";
@@ -52,15 +50,28 @@ export function ProductCard({
   const resolvedBadge = badgeText ?? autoBadge;
   const resolvedVariant = badgeVariant ?? (badgeText ? "orange" : autoVariant);
 
-  const ringClass = selected
+  const borderClass = selected
     ? "border-ceashyr-orange ring-1 ring-ceashyr-orange/35"
-    : isNewHighlighted
-      ? "border-ceashyr-green ring-1 ring-ceashyr-green/40"
-      : stockStatus === "out"
-        ? "border-ceashyr-red"
-        : stockStatus === "low"
-          ? "border-ceashyr-amber-ink/70"
-          : "border-transparent";
+    : stockStatus === "out"
+      ? "border-ceashyr-red/60"
+      : stockStatus === "low"
+        ? "border-ceashyr-amber-border"
+        : "border-ceashyr-border hover:border-ceashyr-border-strong";
+
+  const stripClass = selected
+    ? "before:bg-ceashyr-orange"
+    : stockStatus === "out"
+      ? "before:bg-ceashyr-red"
+      : stockStatus === "low"
+        ? "before:bg-ceashyr-amber-ink"
+        : "before:bg-ceashyr-green";
+
+  const stockColorClass =
+    stockStatus === "out"
+      ? "text-ceashyr-red"
+      : stockStatus === "low"
+        ? "text-ceashyr-amber-ink"
+        : "text-ceashyr-secondary";
 
   const Wrapper = onClick ? "button" : "div";
 
@@ -69,33 +80,38 @@ export function ProductCard({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       disabled={onClick ? disabled : undefined}
-      className={`w-full h-36 rounded-xl bg-ceashyr-forest p-4 flex flex-col justify-between text-left border shadow-ceashyr-box transition-[background-color,box-shadow,border-color] duration-150 ease-ceashyr ${ringClass} ${
-        onClick && !disabled
-          ? "cursor-pointer hover:bg-ceashyr-forest-hover"
-          : ""
+      className={`relative overflow-hidden w-full min-h-[136px] rounded-xl bg-ceashyr-cream p-4 pl-5 flex flex-col justify-between gap-3 text-left border shadow-ceashyr-card transition-[background-color,border-color,box-shadow] duration-150 ease-ceashyr before:content-[''] before:absolute before:left-0 before:top-3 before:bottom-3 before:w-[3px] before:rounded-r-full ${borderClass} ${stripClass} ${
+        onClick && !disabled ? "cursor-pointer hover:bg-ceashyr-field/60" : ""
       } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
     >
-      <div className="flex items-start justify-between gap-2 w-full">
-        <span className="text-[15px] font-medium text-white leading-snug line-clamp-2">
-          {product.name}
-        </span>
-
-        {resolvedBadge && (
-          <span
-            className={`shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium ${
-              BADGE_CLASSES[resolvedVariant]
-            }`}
-          >
-            {resolvedBadge}
+      <div className="space-y-1 w-full">
+        <div className="flex items-start justify-between gap-2 w-full">
+          <span className="text-[15px] font-medium text-ceashyr-ink leading-snug line-clamp-2">
+            {product.name}
           </span>
-        )}
+
+          {resolvedBadge && (
+            <span
+              className={`shrink-0 px-2 py-0.5 rounded-md text-xs font-medium ${
+                BADGE_CLASSES[resolvedVariant]
+              }`}
+            >
+              {resolvedBadge}
+            </span>
+          )}
+        </div>
+
+        <p className="text-xs text-ceashyr-muted truncate">
+          {product.category || "Produk Kantin"} · Min{" "}
+          <span className="font-mono tabular-nums">{product.minStock}</span>
+        </p>
       </div>
 
-      <div className="flex items-center justify-between gap-2 w-full">
-        <span className="font-mono tabular-nums text-sm text-ceashyr-forest-sub">
+      <div className="pt-2.5 border-t border-dashed border-ceashyr-border flex items-center justify-between gap-2 w-full">
+        <span className="font-mono tabular-nums text-sm font-medium text-ceashyr-ink">
           {formatRupiah(product.price, true)}
         </span>
-        <span className="font-mono tabular-nums text-xs font-medium text-white">
+        <span className={`font-mono tabular-nums text-xs font-medium ${stockColorClass}`}>
           {rightSubtleLabel ?? formatStockLabel(product.stock)}
         </span>
       </div>

@@ -50,8 +50,8 @@ export function RoleRestrictedView({
               href={action.href}
               className={
                 action.variant === "secondary"
-                  ? "h-10 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-xs font-semibold hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr inline-flex items-center"
-                  : "h-10 px-4 rounded-lg bg-ceashyr-orange hover:bg-ceashyr-orange-hover text-white text-xs font-semibold transition-colors duration-150 ease-ceashyr inline-flex items-center"
+                  ? "h-10 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr inline-flex items-center"
+                  : "h-10 px-4 rounded-lg bg-ceashyr-orange hover:bg-ceashyr-orange-hover text-ceashyr-on-orange text-xs font-medium transition-colors duration-150 ease-ceashyr inline-flex items-center"
               }
             >
               {action.label}

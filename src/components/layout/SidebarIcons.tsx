@@ -8,7 +8,7 @@ interface IconProps {
 }
 
 /**
- * Mark brand Ceashyr datar berbasis meja kasir & nota kantin (#3A4C3C).
+ * Mark brand Ceashyr datar berbasis meja kasir & nota kantin.
  */
 export function CeashyrBrandMark({ className = "w-7 h-7" }: { className?: string }) {
   return (
@@ -21,17 +21,18 @@ export function CeashyrBrandMark({ className = "w-7 h-7" }: { className?: string
       className={className}
       aria-hidden="true"
     >
-      <rect width="28" height="28" rx="8" fill="#3A4C3C" />
+      <rect width="28" height="28" rx="8" fill="rgb(var(--ceashyr-forest-rgb))" />
       <path
         d="M8.5 7.5H19.5V20.5L17 18.75L14 20.5L11 18.75L8.5 20.5V7.5Z"
-        stroke="#FDFBF7"
+        stroke="rgb(var(--ceashyr-forest-sub-rgb))"
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M11.5 11.5H16.5M11.5 14.5H14.5"
-        stroke="#C8D6C9"
+        stroke="#FFFFFF"
+        strokeOpacity="0.9"
         strokeWidth="1.5"
         strokeLinecap="round"
       />
@@ -40,7 +41,7 @@ export function CeashyrBrandMark({ className = "w-7 h-7" }: { className?: string
 }
 
 /**
- * Avatar kontak default lingkaran dengan siluet orang (#C84B24 di latar #F9EAE4).
+ * Avatar kontak default lingkaran dengan siluet orang adaptif Light & Dark.
  * Memakai clipPath ID unik per instance agar tidak bentrok antara sidebar desktop dan header mobile.
  */
 export function AvatarSilhouetteIcon({ className }: { className?: string }) {
@@ -60,14 +61,14 @@ export function AvatarSilhouetteIcon({ className }: { className?: string }) {
       aria-hidden="true"
     >
       <g clipPath={`url(#${clipId})`}>
-        <rect width="44" height="44" rx="22" fill="#F9EAE4" />
+        <rect width="44" height="44" rx="22" fill="rgb(var(--ceashyr-peach-rgb))" />
         <path
           d="M22 23C25.866 23 29 19.866 29 16C29 12.134 25.866 9 22 9C18.134 9 15 12.134 15 16C15 19.866 18.134 23 22 23Z"
-          fill="#C84B24"
+          fill="rgb(var(--ceashyr-orange-rgb))"
         />
         <path
           d="M8.5 44V39.5C8.5 32.5 14.5 27.5 22 27.5C29.5 27.5 35.5 32.5 35.5 39.5V44H8.5Z"
-          fill="#C84B24"
+          fill="rgb(var(--ceashyr-orange-rgb))"
         />
       </g>
       <rect
@@ -76,7 +77,7 @@ export function AvatarSilhouetteIcon({ className }: { className?: string }) {
         width="42.5"
         height="42.5"
         rx="21.25"
-        stroke="#C84B24"
+        stroke="rgb(var(--ceashyr-orange-rgb))"
         strokeOpacity="0.35"
         strokeWidth="1.5"
       />
@@ -525,6 +526,43 @@ export function GridIcon({ className = "w-4 h-4" }: { className?: string }) {
       <rect x="11" y="3" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
       <rect x="3" y="11" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
       <rect x="11" y="11" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export function SunIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <circle cx="10" cy="10" r="3.333" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M10 2.5V4.167M10 15.833V17.5M4.697 4.697L5.875 5.875M14.125 14.125L15.303 15.303M2.5 10H4.167M15.833 10H17.5M4.697 15.303L5.875 14.125M14.125 5.875L15.303 4.697"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function MoonIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M16.667 11.492A6.667 6.667 0 0 1 8.508 3.333a6.667 6.667 0 1 0 8.159 8.159Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function MonitorIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <rect x="2.5" y="3.333" width="15" height="10" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M6.667 16.667H13.333M10 13.333V16.667" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }

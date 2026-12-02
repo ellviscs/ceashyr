@@ -99,14 +99,14 @@ export function ReportTransactionsTable({
               <button
                 type="button"
                 onClick={() => onJumpToDate(latestActivityDateKey)}
-                className="h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+                className="h-9 px-4 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
               >
                 Buka tanggal data terakhir
               </button>
             ) : (
               <Link
                 href="/kasir"
-                className="h-9 px-4 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5"
+                className="h-9 px-4 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1.5"
               >
                 <span>Buka halaman kasir</span>
                 <ArrowRightIcon className="w-3.5 h-3.5" />
@@ -226,11 +226,11 @@ export function ReportTransactionsTable({
                         className="border-b border-ceashyr-border text-ceashyr-ink hover:bg-ceashyr-field/40 transition-colors duration-150 ease-ceashyr"
                       >
                         <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span className="inline-block px-2 py-0.5 rounded-md bg-ceashyr-field border border-ceashyr-border font-mono text-[11px] font-medium text-ceashyr-ink">
+                          <span className="inline-block px-2 py-0.5 rounded-md bg-ceashyr-field border border-ceashyr-border font-mono text-xs font-medium text-ceashyr-ink">
                             {entry.code}
                           </span>
                           {entry.source === "ocr" && (
-                            <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-ceashyr-green-soft text-ceashyr-green font-mono text-[10px] font-medium">
+                            <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-ceashyr-green-soft text-ceashyr-green font-mono text-xs font-medium">
                               OCR
                             </span>
                           )}

@@ -89,7 +89,7 @@ export function OcrReadyStep({
             type="button"
             onClick={onRunOcr}
             disabled={isProcessingOcr}
-            className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
+            className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
           >
             {isProcessingOcr
               ? "Membaca teks foto (OCR)..."
@@ -113,16 +113,16 @@ export function OcrReadyStep({
             {products.slice(0, 3).map((p) => (
               <div
                 key={p.id}
-                className="h-28 rounded-xl bg-ceashyr-forest p-3.5 flex flex-col justify-between text-white"
+                className="h-28 rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 flex flex-col justify-between text-ceashyr-ink"
               >
                 <span className="text-xs font-medium line-clamp-2">
                   {p.name}
                 </span>
-                <div className="flex items-center justify-between font-mono tabular-nums text-[11px]">
-                  <span className="text-ceashyr-forest-sub">
+                <div className="flex items-center justify-between font-mono tabular-nums text-xs pt-2 border-t border-dashed border-ceashyr-border">
+                  <span className="text-ceashyr-secondary">
                     {formatRupiah(p.price, true)}
                   </span>
-                  <span className="font-medium">Stok {p.stock}</span>
+                  <span className="font-medium text-ceashyr-muted">Stok {p.stock}</span>
                 </div>
               </div>
             ))}

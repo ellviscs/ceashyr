@@ -103,7 +103,7 @@ export function CartPanel({
         type="button"
         disabled={cart.length === 0 || isSaving}
         onClick={onSave}
-        className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-45 disabled:cursor-not-allowed"
+        className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-45 disabled:cursor-not-allowed"
       >
         {isSaving ? "Menyimpan..." : "Simpan penjualan"}
       </button>
@@ -126,19 +126,19 @@ export function MobileCartFloatingBar({
   onScrollToCart,
 }: MobileCartFloatingBarProps) {
   return (
-    <div className="lg:hidden fixed bottom-[68px] inset-x-3 z-30 rounded-xl bg-ceashyr-forest text-white px-4 py-3 shadow-ceashyr-float flex items-center justify-between gap-3">
+    <div className="lg:hidden fixed bottom-20 inset-x-3 z-30 rounded-xl bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink px-4 py-3 shadow-ceashyr-float flex items-center justify-between gap-3">
       <div>
-        <p className="font-mono tabular-nums text-[11px] text-ceashyr-forest-sub">
+        <p className="font-mono tabular-nums text-xs text-ceashyr-muted">
           {totalItems} item di keranjang
         </p>
-        <p className="font-mono tabular-nums text-sm font-medium">
+        <p className="font-mono tabular-nums text-sm font-medium text-ceashyr-ink">
           {formatRupiah(totalAmount, true)}
         </p>
       </div>
       <button
         type="button"
         onClick={onScrollToCart}
-        className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-white text-xs font-medium"
+        className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium"
       >
         Lihat / simpan
       </button>

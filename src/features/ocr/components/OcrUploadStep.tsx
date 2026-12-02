@@ -37,7 +37,7 @@ export function OcrUploadStep({
           <button
             type="button"
             onClick={onPickCamera}
-            className="h-10 px-3 rounded-lg bg-ceashyr-orange text-white text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
+            className="h-10 px-3 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
           >
             <PaperOcrCameraIcon className="w-4 h-4" />
             <span>Ambil foto</span>
@@ -90,14 +90,14 @@ export function OcrUploadStep({
           {products.slice(0, 3).map((p) => (
             <div
               key={p.id}
-              className="h-28 rounded-xl bg-ceashyr-forest p-4 flex flex-col justify-between text-white"
+              className="h-28 rounded-xl bg-ceashyr-field border border-ceashyr-border p-4 flex flex-col justify-between text-ceashyr-ink"
             >
               <span className="text-sm font-medium line-clamp-2">{p.name}</span>
-              <div className="flex items-center justify-between font-mono tabular-nums text-xs">
-                <span className="text-ceashyr-forest-sub">
+              <div className="flex items-center justify-between font-mono tabular-nums text-xs pt-2 border-t border-dashed border-ceashyr-border">
+                <span className="text-ceashyr-secondary">
                   {formatRupiah(p.price, true)}
                 </span>
-                <span className="font-medium">0 pcs</span>
+                <span className="font-medium text-ceashyr-muted">0 pcs</span>
               </div>
             </div>
           ))}
