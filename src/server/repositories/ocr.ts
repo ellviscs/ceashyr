@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
 import type { Row } from "@libsql/client";
-import { SAMPLE_OCR_PRESETS } from "@/constants/seed-data";
 import { getDb } from "@/server/db/client";
 import {
   bumpSyncVersion,
@@ -109,18 +108,15 @@ export async function listOcrReportsDb(): Promise<OcrReportRecord[]> {
 
 export async function enqueueOfflineOcrDb(
   fileName: string,
-  presetKey?: string,
+  _presetKey?: string,
   imagePreviewUrl?: string
 ): Promise<OcrReportRecord> {
-  const preset =
-    SAMPLE_OCR_PRESETS.find((p) => p.key === presetKey) ??
-    SAMPLE_OCR_PRESETS[0];
-  const items: OcrExtractedItem[] = preset.items.map((item) => ({ ...item }));
-  const totalItems = items.reduce((s, x) => s + x.qtySold, 0);
-  const totalAmount = items.reduce((s, x) => s + x.subtotal, 0);
+  const items: OcrExtractedItem[] = [];
+  const totalItems = 0;
+  const totalAmount = 0;
   const now = new Date().toISOString();
   const id = `qocr-${crypto.randomUUID()}`;
-  const notes = "Menunggu Proses OCR (Tersinkron ke antrean database)";
+  const notes = "Foto tersimpan — menunggu dipindai";
 
   const db = await getDb();
   const tx = await db.transaction("write");
@@ -132,7 +128,7 @@ export async function enqueueOfflineOcrDb(
       args: [
         id,
         code,
-        fileName || preset.fileName,
+        fileName || "foto-catatan.jpg",
         imagePreviewUrl ?? null,
         totalItems,
         totalAmount,
@@ -141,23 +137,6 @@ export async function enqueueOfflineOcrDb(
       ],
     });
 
-    for (let i = 0; i < items.length; i += 1) {
-      const item = items[i];
-      await tx.execute({
-        sql: `INSERT INTO ocr_report_items (id, report_id, product_name, matched_product_id, qty_sold, unit_price, subtotal)
-              VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: [
-          `${id}-item-${i + 1}`,
-          id,
-          item.productName,
-          item.matchedProductId ?? null,
-          item.qtySold,
-          item.unitPrice,
-          item.subtotal,
-        ],
-      });
-    }
-
     const syncPayload = await bumpSyncVersion(tx, "ocr", "ocr_enqueued");
     await tx.commit();
     publishSyncEvent(syncPayload);
@@ -165,7 +144,7 @@ export async function enqueueOfflineOcrDb(
     return {
       id,
       code,
-      fileName: fileName || preset.fileName,
+      fileName: fileName || "foto-catatan.jpg",
       imagePreviewUrl,
       status: "queued_offline",
       items,
@@ -174,6 +153,25 @@ export async function enqueueOfflineOcrDb(
       createdAt: now,
       notes,
     };
+  } catch (err) {
+    await tx.rollback().catch(() => undefined);
+    throw err;
+  } finally {
+    tx.close();
+  }
+}
+
+export async function deleteOcrQueueItemDb(recordId: string): Promise<void> {
+  const db = await getDb();
+  const tx = await db.transaction("write");
+  try {
+    await tx.execute({
+      sql: `DELETE FROM ocr_reports WHERE id = ? AND status = 'queued_offline'`,
+      args: [recordId],
+    });
+    const syncPayload = await bumpSyncVersion(tx, "ocr", "ocr_queue_deleted");
+    await tx.commit();
+    publishSyncEvent(syncPayload);
   } catch (err) {
     await tx.rollback().catch(() => undefined);
     throw err;

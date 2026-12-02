@@ -8,6 +8,8 @@ export interface OcrExtractedItem {
   qtySold: number;
   unitPrice: number;
   subtotal: number;
+  rawLine?: string;
+  matchConfidence?: number;
 }
 
 /**
@@ -53,4 +55,8 @@ export interface OcrScanResult {
   items: OcrExtractedItem[];
   previewUrl?: string;
   presetKey?: string;
+  confidence?: number;
+  engine?: "gemini" | "tesseract" | "manual";
+  warning?: string;
+  source?: "upload" | "queue";
 }

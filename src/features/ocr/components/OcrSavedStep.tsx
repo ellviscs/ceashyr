@@ -3,7 +3,6 @@
 import React from "react";
 import { CheckIcon } from "@/components/layout/SidebarIcons";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
-import { SAMPLE_OCR_PRESETS } from "@/constants/seed-data";
 import { formatDateTimeId, formatRupiah } from "@/lib/formatters";
 import type { OcrReportRecord, Product } from "@/types";
 
@@ -14,47 +13,41 @@ interface OcrSavedStepProps {
 }
 
 /**
- * State 4: Ringkasan rekap digital tersimpan & akurasi sampel OCR.
+ * State 4: Ringkasan rekap digital tersimpan beserta rincian item yang dicatat.
  */
 export function OcrSavedStep({
-  products,
   savedReport,
   onResetUpload,
 }: OcrSavedStepProps) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <SurfaceCard as="section" className="lg:col-span-7 p-5 md:p-6 space-y-4">
-        <h2 className="text-base font-medium text-ceashyr-ink">
-          Referensi produk dan akurasi pembacaan
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {products.slice(0, 3).map((p) => (
-            <div
-              key={p.id}
-              className="h-28 rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 flex flex-col justify-between text-ceashyr-ink"
-            >
-              <span className="text-xs font-medium line-clamp-2">{p.name}</span>
-              <div className="flex items-center justify-between font-mono tabular-nums text-xs pt-2 border-t border-dashed border-ceashyr-border">
-                <span className="text-ceashyr-secondary">
-                  {formatRupiah(p.price, true)}
-                </span>
-                <span className="font-medium text-ceashyr-muted">Stok {p.stock}</span>
-              </div>
-            </div>
-          ))}
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-medium text-ceashyr-ink">
+            Rincian item tersimpan ({savedReport.items.length} baris)
+          </h2>
+          <span className="font-mono text-xs text-ceashyr-muted truncate max-w-[200px]">
+            {savedReport.fileName}
+          </span>
         </div>
 
-        <div className="space-y-2 pt-1">
-          <p className="text-xs font-medium text-ceashyr-secondary">
-            Akurasi sampel foto laporan
-          </p>
-          {SAMPLE_OCR_PRESETS.map((preset) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {savedReport.items.map((item) => (
             <div
-              key={preset.key}
-              className="rounded-lg bg-ceashyr-green-soft border border-ceashyr-green/30 text-ceashyr-green px-3.5 py-2 text-xs font-medium"
+              key={item.id}
+              className="rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 space-y-2 text-ceashyr-ink"
             >
-              {preset.accuracyLabel.replace(/^✓\s*/, "")}
+              <p className="text-xs font-medium line-clamp-2">
+                {item.productName}
+              </p>
+              <div className="flex items-center justify-between font-mono tabular-nums text-xs pt-2 border-t border-dashed border-ceashyr-border">
+                <span className="text-ceashyr-secondary">
+                  {item.qtySold} × {formatRupiah(item.unitPrice, true)}
+                </span>
+                <span className="font-medium text-ceashyr-orange">
+                  {formatRupiah(item.subtotal, true)}
+                </span>
+              </div>
             </div>
           ))}
         </div>

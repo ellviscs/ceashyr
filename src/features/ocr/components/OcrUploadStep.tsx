@@ -1,31 +1,50 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   ImageIcon,
   PaperOcrCameraIcon,
 } from "@/components/layout/SidebarIcons";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
-import { SAMPLE_OCR_PRESETS } from "@/constants/seed-data";
 import { formatRupiah } from "@/lib/formatters";
-import type { OcrSamplePreset, Product } from "@/types";
+import type { Product } from "@/types";
 
 interface OcrUploadStepProps {
   products: Product[];
   onPickCamera: () => void;
   onPickGallery: () => void;
-  onSelectPreset: (preset: OcrSamplePreset) => void;
+  onFileDrop: (file: File) => void;
 }
 
 /**
- * State 1: Upload kosong & pemilihan sampel uji laporan kertas (US-16).
+ * State 1: Upload foto catatan kertas nyata (kamera, galeri, atau seret & lepas).
  */
 export function OcrUploadStep({
   products,
   onPickCamera,
   onPickGallery,
-  onSelectPreset,
+  onFileDrop,
 }: OcrUploadStepProps) {
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      onFileDrop(file);
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <SurfaceCard as="section" className="lg:col-span-5 p-5 md:p-6 space-y-4">
@@ -52,56 +71,90 @@ export function OcrUploadStep({
           </button>
         </div>
 
-        <div className="rounded-xl border border-dashed border-ceashyr-border-strong bg-ceashyr-field/50 p-6 text-center space-y-1.5">
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onClick={onPickGallery}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onPickGallery();
+            }
+          }}
+          className={`rounded-xl border border-dashed p-6 text-center space-y-1.5 cursor-pointer transition-colors duration-150 ease-ceashyr ${
+            isDragging
+              ? "border-ceashyr-orange bg-ceashyr-peach/40"
+              : "border-ceashyr-border-strong bg-ceashyr-field/50 hover:bg-ceashyr-field"
+          }`}
+        >
           <p className="text-xs font-medium text-ceashyr-ink">
-            Belum ada foto laporan
+            Klik atau seret foto catatan ke sini
           </p>
           <p className="text-xs text-ceashyr-muted leading-relaxed">
-            Ambil foto catatan penjualan harian di kertas atau pilih dari galeri
-            untuk diubah menjadi data digital.
+            Format JPG, PNG, atau WebP (maks. 15 MB).
           </p>
         </div>
 
-        <div className="pt-3 border-t border-ceashyr-border space-y-2">
+        <div className="pt-3 border-t border-ceashyr-border space-y-1.5">
           <p className="text-xs font-medium text-ceashyr-secondary">
-            Sampel foto catatan
+            Tips agar pembacaan lebih akurat
           </p>
-          <div className="space-y-1.5">
-            {SAMPLE_OCR_PRESETS.map((preset) => (
-              <button
-                key={preset.key}
-                type="button"
-                onClick={() => onSelectPreset(preset)}
-                className="w-full text-left px-3 py-2 rounded-lg bg-ceashyr-field/60 border border-ceashyr-border text-xs font-medium text-ceashyr-ink hover:border-ceashyr-border-strong hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
-              >
-                {preset.title}
-              </button>
-            ))}
-          </div>
+          <ul className="text-xs text-ceashyr-muted space-y-1 list-disc pl-4 leading-relaxed">
+            <li>Pastikan cahaya terang, kertas rata, dan tulisan tidak terpotong.</li>
+            <li>
+              Tulis per baris, misalnya{" "}
+              <span className="font-mono text-ceashyr-secondary">
+                Air Mineral 600 ml x 4
+              </span>{" "}
+              atau{" "}
+              <span className="font-mono text-ceashyr-secondary">
+                Bang-Bang : 3 pcs
+              </span>
+              .
+            </li>
+          </ul>
         </div>
       </SurfaceCard>
 
       <SurfaceCard as="section" className="lg:col-span-7 p-5 md:p-6 space-y-4">
-        <h2 className="text-base font-medium text-ceashyr-ink">
-          Katalog &amp; pratinjau konversi digital
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {products.slice(0, 3).map((p) => (
-            <div
-              key={p.id}
-              className="h-28 rounded-xl bg-ceashyr-field border border-ceashyr-border p-4 flex flex-col justify-between text-ceashyr-ink"
-            >
-              <span className="text-sm font-medium line-clamp-2">{p.name}</span>
-              <div className="flex items-center justify-between font-mono tabular-nums text-xs pt-2 border-t border-dashed border-ceashyr-border">
-                <span className="text-ceashyr-secondary">
-                  {formatRupiah(p.price, true)}
-                </span>
-                <span className="font-medium text-ceashyr-muted">0 pcs</span>
-              </div>
-            </div>
-          ))}
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-medium text-ceashyr-ink">
+            Referensi katalog kantin ({products.length} produk)
+          </h2>
+          <span className="text-xs text-ceashyr-muted">
+            Dipakai untuk mencocokkan nama barang
+          </span>
         </div>
+
+        {products.length === 0 ? (
+          <p className="text-xs text-ceashyr-muted py-6 text-center">
+            Belum ada produk di katalog.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-h-64 overflow-y-auto pr-1">
+            {products.map((p) => (
+              <div
+                key={p.id}
+                className="h-24 rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 flex flex-col justify-between text-ceashyr-ink"
+              >
+                <span className="text-xs font-medium line-clamp-2">
+                  {p.name}
+                </span>
+                <div className="flex items-center justify-between font-mono tabular-nums text-xs pt-2 border-t border-dashed border-ceashyr-border">
+                  <span className="text-ceashyr-secondary">
+                    {formatRupiah(p.price, true)}
+                  </span>
+                  <span className="font-medium text-ceashyr-muted">
+                    Stok {p.stock}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="flex items-center justify-between pt-3 border-t border-ceashyr-border">
           <span className="text-xs font-medium text-ceashyr-secondary">

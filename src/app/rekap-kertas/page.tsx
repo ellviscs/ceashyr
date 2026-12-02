@@ -3,14 +3,17 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { StatusBanner } from "@/components/ui/StatusBanner";
-import { SAMPLE_OCR_PRESETS, SEED_PRODUCTS } from "@/constants/seed-data";
 import { OcrHistorySection } from "@/features/ocr/components/OcrHistorySection";
 import { OcrOfflineQueueSection } from "@/features/ocr/components/OcrOfflineQueueSection";
 import { OcrReadyStep } from "@/features/ocr/components/OcrReadyStep";
 import { OcrReviewStep } from "@/features/ocr/components/OcrReviewStep";
 import { OcrSavedStep } from "@/features/ocr/components/OcrSavedStep";
 import { OcrUploadStep } from "@/features/ocr/components/OcrUploadStep";
-import { ocrEngine } from "@/features/ocr/ocr-engine";
+import {
+  ocrEngine,
+  type OcrProgressUpdate,
+  reparseOcrText,
+} from "@/features/ocr/ocr-engine";
 import { useLiveSync } from "@/hooks/useLiveSync";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useSession } from "@/hooks/useSession";
@@ -18,7 +21,6 @@ import { dataProvider } from "@/services";
 import type {
   OcrExtractedItem,
   OcrReportRecord,
-  OcrSamplePreset,
   Product,
 } from "@/types";
 
@@ -41,24 +43,31 @@ export default function RekapKertasPage() {
   const { role, email } = useSession({ fallbackRole: "pengelola" });
   const browserOnline = useOnlineStatus();
 
-  const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
   const [step, setStep] = useState<OcrStep>("empty");
-  const [activePresetKey, setActivePresetKey] = useState<string>(
-    SAMPLE_OCR_PRESETS[0].key
-  );
   const [activeFileName, setActiveFileName] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(undefined);
+  const [activeQueueRecordId, setActiveQueueRecordId] = useState<string | null>(
+    null
+  );
   const [rawText, setRawText] = useState("");
+  const [scanWarning, setScanWarning] = useState<string | undefined>(undefined);
+  const [scanConfidence, setScanConfidence] = useState<number | undefined>(
+    undefined
+  );
   const [extractedItems, setExtractedItems] = useState<OcrExtractedItem[]>([]);
   const [isProcessingOcr, setIsProcessingOcr] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState<OcrProgressUpdate | null>(null);
   const [isSavingReport, setIsSavingReport] = useState(false);
 
-  const [simulatedOffline, setSimulatedOffline] = useState(false);
   const [queue, setQueue] = useState<OcrReportRecord[]>([]);
   const [reports, setReports] = useState<OcrReportRecord[]>([]);
   const [lastSavedReport, setLastSavedReport] =
     useState<OcrReportRecord | null>(null);
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<{
+    variant: "success" | "warning" | "error";
+    text: string;
+  } | null>(null);
 
   const loadOcrData = useCallback(async () => {
     const [loadedProducts, loadedQueue, loadedReports] = await Promise.all([
@@ -80,41 +89,41 @@ export default function RekapKertasPage() {
     onSync: loadOcrData,
   });
 
-  const isOffline = simulatedOffline || !browserOnline;
+  const isOffline = !browserOnline;
 
-  const handleSelectPreset = (preset: OcrSamplePreset) => {
+  const handleSelectedFile = async (file: File) => {
     setStatusNotice(null);
-    const scan = ocrEngine.extractFromPreset(preset.key);
-    setActivePresetKey(scan.presetKey ?? preset.key);
-    setActiveFileName(scan.fileName);
-    setPreviewUrl(scan.previewUrl);
-    setRawText(scan.rawText);
-    setExtractedItems(scan.items);
+    setScanWarning(undefined);
+    setScanConfidence(undefined);
+    setActiveQueueRecordId(null);
+
+    const extracted = await ocrEngine.extractFromFile(file);
+    if (!extracted.ok || !extracted.scan) {
+      setStatusNotice({
+        variant: "error",
+        text: extracted.error || "Foto tidak dapat diproses.",
+      });
+      return;
+    }
+
+    setActiveFileName(extracted.scan.fileName);
+    setPreviewUrl(extracted.scan.previewUrl);
+    setRawText("");
+    setExtractedItems([]);
     setStep("ready");
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setStatusNotice(null);
-
-    const scan = await ocrEngine.extractFromFile(
-      file,
-      SAMPLE_OCR_PRESETS[0].key
-    );
-    setActivePresetKey(scan.presetKey ?? SAMPLE_OCR_PRESETS[0].key);
-    setActiveFileName(scan.fileName);
-    setPreviewUrl(scan.previewUrl);
-    setRawText(scan.rawText);
-    setExtractedItems(scan.items);
-    setStep("ready");
+    await handleSelectedFile(file);
     e.target.value = "";
   };
 
   const handleSaveOfflineQueue = async (autoFromOcr = false) => {
     await dataProvider.ocr.enqueueOffline(
       activeFileName,
-      activePresetKey,
+      undefined,
       previewUrl
     );
     const updatedQueue = await dataProvider.ocr.listQueue();
@@ -122,35 +131,58 @@ export default function RekapKertasPage() {
     setStep("empty");
     setActiveFileName("");
     setPreviewUrl(undefined);
-    setStatusNotice(
-      autoFromOcr
-        ? "Koneksi offline: foto otomatis disimpan ke antrean lokal perangkat agar data aman."
-        : "Foto laporan disimpan ke antrean offline lokal perangkat."
-    );
+    setActiveQueueRecordId(null);
+    setStatusNotice({
+      variant: "warning",
+      text: autoFromOcr
+        ? "Foto disimpan sementara ke antrean menunggu koneksi."
+        : "Foto laporan disimpan ke antrean untuk dipindai nanti.",
+    });
   };
 
   const handleRunOcr = async () => {
     if (step !== "ready") return;
-    if (isOffline) {
-      await handleSaveOfflineQueue(true);
-      return;
-    }
-
     setIsProcessingOcr(true);
     setStatusNotice(null);
+    setScanWarning(undefined);
+    setOcrProgress({ status: "Memulai pemindaian foto...", progress: 5 });
+
     try {
-      const processed = await ocrEngine.runOcr({
-        fileName: activeFileName,
-        rawText,
-        items: extractedItems,
-        previewUrl,
-        presetKey: activePresetKey,
-      });
+      const processed = await ocrEngine.runOcr(
+        {
+          fileName: activeFileName,
+          rawText: "",
+          items: [],
+          previewUrl,
+          source: activeQueueRecordId ? "queue" : "upload",
+        },
+        products,
+        setOcrProgress
+      );
       setExtractedItems(processed.items);
       setRawText(processed.rawText);
+      setScanWarning(processed.warning);
+      setScanConfidence(processed.confidence);
       setStep("converted");
     } finally {
       setIsProcessingOcr(false);
+      setOcrProgress(null);
+    }
+  };
+
+  const handleReparseFromRawText = () => {
+    const parsed = reparseOcrText(rawText, products);
+    setExtractedItems(parsed.items);
+    if (parsed.items.length === 0) {
+      setScanWarning(
+        "Belum ada baris item yang dapat dikenali dari teks. Contoh format: Air Mineral 600 ml x 4"
+      );
+    } else if (parsed.unmatchedCount > 0) {
+      setScanWarning(
+        `${parsed.unmatchedCount} item belum cocok otomatis dengan katalog produk. Pilih produk yang sesuai di panel kanan.`
+      );
+    } else {
+      setScanWarning(undefined);
     }
   };
 
@@ -158,7 +190,7 @@ export default function RekapKertasPage() {
     setExtractedItems((prev) =>
       prev.map((item) => {
         if (item.id !== itemId) return item;
-        const nextQty = Math.max(0, item.qtySold + delta);
+        const nextQty = Math.max(0, Math.min(500, item.qtySold + delta));
         return {
           ...item,
           qtySold: nextQty,
@@ -168,17 +200,111 @@ export default function RekapKertasPage() {
     );
   };
 
+  const handleSetQty = (itemId: string, nextQty: number) => {
+    setExtractedItems((prev) =>
+      prev.map((item) =>
+        item.id === itemId
+          ? { ...item, qtySold: nextQty, subtotal: nextQty * item.unitPrice }
+          : item
+      )
+    );
+  };
+
+  const handleSetPrice = (itemId: string, nextPrice: number) => {
+    setExtractedItems((prev) =>
+      prev.map((item) =>
+        item.id === itemId
+          ? {
+              ...item,
+              unitPrice: nextPrice,
+              subtotal: item.qtySold * nextPrice,
+            }
+          : item
+      )
+    );
+  };
+
+  const handleSelectCatalogProduct = (itemId: string, productId: string) => {
+    const catalogProduct = products.find((p) => p.id === productId);
+    setExtractedItems((prev) =>
+      prev.map((item) => {
+        if (item.id !== itemId) return item;
+        if (!catalogProduct) {
+          return {
+            ...item,
+            matchedProductId: undefined,
+            matchConfidence: undefined,
+          };
+        }
+        return {
+          ...item,
+          matchedProductId: catalogProduct.id,
+          productName: catalogProduct.name,
+          unitPrice: catalogProduct.price,
+          subtotal: item.qtySold * catalogProduct.price,
+          matchConfidence: 1,
+        };
+      })
+    );
+  };
+
+  const handleUpdateManualName = (itemId: string, name: string) => {
+    setExtractedItems((prev) =>
+      prev.map((item) =>
+        item.id === itemId ? { ...item, productName: name } : item
+      )
+    );
+  };
+
+  const handleRemoveItem = (itemId: string) => {
+    setExtractedItems((prev) => prev.filter((item) => item.id !== itemId));
+  };
+
+  const handleAddManualItem = () => {
+    const defaultProduct = products[0];
+    const unitPrice = defaultProduct?.price ?? 0;
+    const newItem: OcrExtractedItem = {
+      id: `ocr-manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      productName: defaultProduct?.name ?? "Item baru",
+      matchedProductId: defaultProduct?.id,
+      qtySold: 1,
+      unitPrice,
+      subtotal: unitPrice,
+      matchConfidence: defaultProduct ? 1 : undefined,
+    };
+    setExtractedItems((prev) => [...prev, newItem]);
+  };
+
   const handleSaveDigitalReport = async () => {
+    const validItems = extractedItems.filter(
+      (item) => item.qtySold > 0 && item.productName.trim().length > 0
+    );
+    if (validItems.length === 0) {
+      setStatusNotice({
+        variant: "error",
+        text: "Tambahkan minimal 1 item dengan jumlah lebih dari 0 sebelum menyimpan.",
+      });
+      return;
+    }
+
     setIsSavingReport(true);
     try {
       const saved = await dataProvider.ocr.saveReport(
-        extractedItems,
-        activeFileName,
+        validItems,
+        activeFileName || "rekap-kertas.jpg",
         previewUrl
       );
+
+      if (activeQueueRecordId && dataProvider.ocr.removeQueueItem) {
+        await dataProvider.ocr.removeQueueItem(activeQueueRecordId);
+        const updatedQueue = await dataProvider.ocr.listQueue();
+        setQueue(updatedQueue);
+      }
+
       const updatedReports = await dataProvider.ocr.listReports();
       setLastSavedReport(saved);
       setReports(updatedReports);
+      setActiveQueueRecordId(null);
       setStep("saved");
       setStatusNotice(null);
     } finally {
@@ -187,29 +313,57 @@ export default function RekapKertasPage() {
   };
 
   const handleProcessQueue = async (recordId?: string) => {
-    if (isOffline) {
-      setStatusNotice(
-        "Koneksi masih offline. Aktifkan mode WiFi normal untuk memproses antrean."
-      );
-      return;
+    const target =
+      (recordId ? queue.find((item) => item.id === recordId) : queue[0]) ??
+      null;
+    if (!target) return;
+
+    setStatusNotice(null);
+    setActiveQueueRecordId(target.id);
+    setActiveFileName(target.fileName);
+    setPreviewUrl(target.imagePreviewUrl);
+    setRawText("");
+    setExtractedItems([]);
+    setScanWarning(undefined);
+    setScanConfidence(undefined);
+    setStep("ready");
+
+    if (target.imagePreviewUrl) {
+      setIsProcessingOcr(true);
+      setOcrProgress({ status: "Memindai foto dari antrean...", progress: 10 });
+      try {
+        const processed = await ocrEngine.runOcr(
+          {
+            fileName: target.fileName,
+            rawText: "",
+            items: [],
+            previewUrl: target.imagePreviewUrl,
+            source: "queue",
+          },
+          products,
+          setOcrProgress
+        );
+        setExtractedItems(processed.items);
+        setRawText(processed.rawText);
+        setScanWarning(processed.warning);
+        setScanConfidence(processed.confidence);
+        setStep("converted");
+      } finally {
+        setIsProcessingOcr(false);
+        setOcrProgress(null);
+      }
     }
-    const [remaining, updatedReports] = await Promise.all([
-      dataProvider.ocr.processQueue(recordId),
-      dataProvider.ocr.listReports(),
-    ]);
-    setQueue(remaining);
-    setReports(updatedReports);
-    setStatusNotice(
-      recordId
-        ? "Satu foto dari antrean offline dikonversi ke rekap digital."
-        : "Seluruh foto di antrean offline diproses ke rekap digital."
-    );
   };
 
   const handleResetUpload = () => {
     setStep("empty");
     setActiveFileName("");
     setPreviewUrl(undefined);
+    setActiveQueueRecordId(null);
+    setRawText("");
+    setExtractedItems([]);
+    setScanWarning(undefined);
+    setScanConfidence(undefined);
     setLastSavedReport(null);
     setStatusNotice(null);
   };
@@ -230,28 +384,6 @@ export default function RekapKertasPage() {
       email={email}
       title="Rekap laporan kertas"
       subtitle="Unggah foto catatan harian kertas untuk dikonversi menjadi data digital"
-      headerRightSlot={
-        <button
-          type="button"
-          onClick={() => setSimulatedOffline((prev) => !prev)}
-          className={`h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-2 transition-colors duration-150 ease-ceashyr ${
-            isOffline
-              ? "bg-ceashyr-amber-bg border-ceashyr-amber-border text-ceashyr-amber-ink"
-              : "bg-ceashyr-cream border-ceashyr-border text-ceashyr-secondary hover:text-ceashyr-ink"
-          }`}
-        >
-          <span
-            className={`w-2 h-2 rounded-full ${
-              isOffline ? "bg-ceashyr-amber-ink" : "bg-ceashyr-green"
-            }`}
-          />
-          <span>
-            {isOffline
-              ? "Simulasi offline aktif"
-              : "WiFi normal (simulasi offline)"}
-          </span>
-        </button>
-      }
     >
       <input
         ref={cameraInputRef}
@@ -298,8 +430,11 @@ export default function RekapKertasPage() {
         </nav>
 
         {statusNotice && (
-          <StatusBanner variant={isOffline ? "warning" : "success"}>
-            {statusNotice}
+          <StatusBanner
+            variant={statusNotice.variant}
+            onDismiss={() => setStatusNotice(null)}
+          >
+            {statusNotice.text}
           </StatusBanner>
         )}
 
@@ -308,7 +443,7 @@ export default function RekapKertasPage() {
             products={products}
             onPickCamera={() => cameraInputRef.current?.click()}
             onPickGallery={() => galleryInputRef.current?.click()}
-            onSelectPreset={handleSelectPreset}
+            onFileDrop={handleSelectedFile}
           />
         )}
 
@@ -316,9 +451,9 @@ export default function RekapKertasPage() {
           <OcrReadyStep
             fileName={activeFileName}
             previewUrl={previewUrl}
-            rawText={rawText}
             products={products}
             isProcessingOcr={isProcessingOcr}
+            ocrProgress={ocrProgress}
             onPickCamera={() => cameraInputRef.current?.click()}
             onPickGallery={() => galleryInputRef.current?.click()}
             onRunOcr={handleRunOcr}
@@ -328,12 +463,26 @@ export default function RekapKertasPage() {
 
         {step === "converted" && (
           <OcrReviewStep
+            fileName={activeFileName}
+            previewUrl={previewUrl}
+            products={products}
             extractedItems={extractedItems}
             rawText={rawText}
+            warning={scanWarning}
+            confidence={scanConfidence}
             totalItems={totalExtractedItems}
             totalAmount={totalExtractedAmount}
             isSaving={isSavingReport}
+            onRawTextChange={setRawText}
+            onReparseFromRawText={handleReparseFromRawText}
+            onChangePhoto={handleResetUpload}
             onAdjustQty={handleAdjustOcrQty}
+            onSetQty={handleSetQty}
+            onSetPrice={handleSetPrice}
+            onSelectCatalogProduct={handleSelectCatalogProduct}
+            onUpdateManualName={handleUpdateManualName}
+            onRemoveItem={handleRemoveItem}
+            onAddManualItem={handleAddManualItem}
             onSaveDigitalReport={handleSaveDigitalReport}
           />
         )}

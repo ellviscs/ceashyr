@@ -1,4 +1,3 @@
-import { SAMPLE_OCR_PRESETS } from "@/constants/seed-data";
 import {
   clearOperationalCaches,
   emitSyncStateChanged,
@@ -99,21 +98,17 @@ function toPendingReportRecord(
   pending: PendingOfflineOcrItem,
   idx: number
 ): OcrReportRecord {
-  const preset =
-    SAMPLE_OCR_PRESETS.find((p) => p.key === pending.presetKey) ??
-    SAMPLE_OCR_PRESETS[0];
-  const items = preset.items.map((item) => ({ ...item }));
   return {
     id: pending.id,
     code: `OUT-${String(idx + 1).padStart(4, "0")}`,
-    fileName: pending.fileName || preset.fileName,
+    fileName: pending.fileName || "foto-catatan.jpg",
     imagePreviewUrl: pending.imagePreviewUrl,
     status: "queued_offline",
-    items,
-    totalItems: items.reduce((sum, item) => sum + item.qtySold, 0),
-    totalAmount: items.reduce((sum, item) => sum + item.subtotal, 0),
+    items: [],
+    totalItems: 0,
+    totalAmount: 0,
     createdAt: pending.createdAt,
-    notes: "Menunggu koneksi untuk dikirim ke server",
+    notes: "Foto tersimpan di perangkat — menunggu dipindai",
   };
 }
 
@@ -979,6 +974,22 @@ export const apiDataProvider: DataProvider = {
       );
       broadcastClientSync("ocr");
       return res.data.remaining ?? [];
+    },
+    async removeQueueItem(recordId: string): Promise<void> {
+      if (recordId.startsWith("outbox-")) {
+        writeOutbox(readOutbox().filter((item) => item.id !== recordId));
+        broadcastClientSync("ocr");
+        return;
+      }
+      try {
+        await apiJson<{ ok: boolean }>(
+          `/api/ocr/queue?id=${encodeURIComponent(recordId)}`,
+          { method: "DELETE" }
+        );
+        broadcastClientSync("ocr");
+      } catch {
+        // Abaikan jika gagal menghapus antrean sementara
+      }
     },
     async saveReport(
       items: OcrExtractedItem[],

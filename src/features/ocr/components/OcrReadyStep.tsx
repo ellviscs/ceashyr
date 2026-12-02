@@ -2,15 +2,16 @@
 
 import React from "react";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import type { OcrProgressUpdate } from "@/features/ocr/ocr-engine";
 import { formatRupiah } from "@/lib/formatters";
 import type { Product } from "@/types";
 
 interface OcrReadyStepProps {
   fileName: string;
   previewUrl?: string;
-  rawText: string;
   products: Product[];
   isProcessingOcr: boolean;
+  ocrProgress: OcrProgressUpdate | null;
   onPickCamera: () => void;
   onPickGallery: () => void;
   onRunOcr: () => void;
@@ -18,14 +19,14 @@ interface OcrReadyStepProps {
 }
 
 /**
- * State 2: Foto laporan siap dikonversi OCR atau disimpan ke antrean offline.
+ * State 2: Foto laporan siap dipindai OCR nyata atau disimpan ke antrean menunggu koneksi.
  */
 export function OcrReadyStep({
   fileName,
   previewUrl,
-  rawText,
   products,
   isProcessingOcr,
+  ocrProgress,
   onPickCamera,
   onPickGallery,
   onRunOcr,
@@ -48,31 +49,29 @@ export function OcrReadyStep({
         </p>
 
         {previewUrl && (
-          <div className="rounded-xl overflow-hidden border border-ceashyr-border bg-ceashyr-field max-h-48">
+          <div className="rounded-xl overflow-hidden border border-ceashyr-border bg-ceashyr-field">
             <img
               src={previewUrl}
               alt={fileName}
-              className="w-full h-44 object-contain"
+              className="w-full max-h-72 object-contain"
             />
           </div>
         )}
 
-        <pre className="rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 text-[11px] text-ceashyr-ink whitespace-pre-wrap font-mono leading-relaxed">
-          {rawText}
-        </pre>
-
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
+            disabled={isProcessingOcr}
             onClick={onPickCamera}
-            className="h-9 px-3 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
+            className="h-9 px-3 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr disabled:opacity-50"
           >
             Ganti via kamera
           </button>
           <button
             type="button"
+            disabled={isProcessingOcr}
             onClick={onPickGallery}
-            className="h-9 px-3 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
+            className="h-9 px-3 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr disabled:opacity-50"
           >
             Pilih ulang galeri
           </button>
@@ -84,6 +83,30 @@ export function OcrReadyStep({
           Konversi ke data digital
         </h2>
 
+        <p className="text-xs text-ceashyr-muted leading-relaxed">
+          Sistem akan membaca teks langsung dari foto di samping dan mencocokkan
+          baris penjualan ke katalog produk kantin.
+        </p>
+
+        {isProcessingOcr && ocrProgress && (
+          <div className="rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-ceashyr-ink">
+                {ocrProgress.status}
+              </span>
+              <span className="font-mono tabular-nums text-ceashyr-muted">
+                {ocrProgress.progress}%
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-ceashyr-cream overflow-hidden border border-ceashyr-border">
+              <div
+                className="h-full bg-ceashyr-orange transition-[width] duration-200 ease-out"
+                style={{ width: `${Math.max(6, ocrProgress.progress)}%` }}
+              />
+            </div>
+          </div>
+        )}
+
         <div className="space-y-2.5">
           <button
             type="button"
@@ -91,17 +114,16 @@ export function OcrReadyStep({
             disabled={isProcessingOcr}
             className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-60"
           >
-            {isProcessingOcr
-              ? "Membaca teks foto (OCR)..."
-              : "Baca teks foto (OCR)"}
+            {isProcessingOcr ? "Sedang membaca teks foto..." : "Pindai foto catatan"}
           </button>
 
           <button
             type="button"
+            disabled={isProcessingOcr}
             onClick={onSaveOfflineQueue}
-            className="w-full h-10 rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
+            className="w-full h-10 rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr disabled:opacity-50"
           >
-            Simpan ke antrean offline (jika WiFi bermasalah)
+            Simpan foto ke antrean (dipindai nanti)
           </button>
         </div>
 
@@ -109,11 +131,11 @@ export function OcrReadyStep({
           <p className="text-xs font-medium text-ceashyr-ink">
             Referensi produk kantin ({products.length} item)
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {products.slice(0, 3).map((p) => (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-h-48 overflow-y-auto pr-1">
+            {products.slice(0, 6).map((p) => (
               <div
                 key={p.id}
-                className="h-28 rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 flex flex-col justify-between text-ceashyr-ink"
+                className="h-24 rounded-xl bg-ceashyr-field border border-ceashyr-border p-3.5 flex flex-col justify-between text-ceashyr-ink"
               >
                 <span className="text-xs font-medium line-clamp-2">
                   {p.name}
@@ -122,7 +144,9 @@ export function OcrReadyStep({
                   <span className="text-ceashyr-secondary">
                     {formatRupiah(p.price, true)}
                   </span>
-                  <span className="font-medium text-ceashyr-muted">Stok {p.stock}</span>
+                  <span className="font-medium text-ceashyr-muted">
+                    Stok {p.stock}
+                  </span>
                 </div>
               </div>
             ))}

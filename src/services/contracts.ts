@@ -77,6 +77,7 @@ export interface OcrRepository {
     imagePreviewUrl?: string
   ): Promise<OcrReportRecord>;
   processQueue(recordId?: string): Promise<OcrReportRecord[]>;
+  removeQueueItem?(recordId: string): Promise<void>;
   saveReport(
     items: OcrExtractedItem[],
     fileName: string,

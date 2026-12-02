@@ -67,7 +67,7 @@ export function OcrOfflineQueueSection({
                 onClick={() => onProcessQueue(rec.id)}
                 className="h-9 px-3.5 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
               >
-                Proses sekarang
+                Pindai sekarang
               </button>
             </div>
           ))}
@@ -90,10 +90,10 @@ export function OcrOfflineQueueSection({
         </p>
         <button
           type="button"
-          onClick={() => onProcessQueue()}
+          onClick={() => onProcessQueue(queue[0]?.id)}
           className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
         >
-          Proses semua antrean ({queue.length})
+          Pindai foto pertama ({queue.length})
         </button>
       </SurfaceCard>
     </div>
