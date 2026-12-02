@@ -1,4 +1,6 @@
 import type {
+  IncomingGoodsFormErrors,
+  IncomingGoodsFormInput,
   LoginValidationErrors,
   ProductFormErrors,
   ProductFormInput,
@@ -126,6 +128,48 @@ export function validateProductForm(input: ProductFormInput): ProductFormErrors 
  * - Batas stok minimum harus bilangan bulat tidak negatif (>= 0)
  * - Stok (jika diubah) harus bilangan bulat tidak negatif (>= 0)
  */
+export function validateIncomingGoodsForm(
+  input: IncomingGoodsFormInput
+): IncomingGoodsFormErrors {
+  const errors: IncomingGoodsFormErrors = {};
+
+  if (!input.supplierName.trim()) {
+    errors.supplierName = "Nama pemasok wajib diisi.";
+  }
+  if (!input.invoiceNumber.trim()) {
+    errors.invoiceNumber = "Nomor nota wajib diisi.";
+  }
+  if (!input.receivedDate.trim()) {
+    errors.receivedDate = "Tanggal penerimaan wajib diisi.";
+  }
+  if (!input.productId.trim()) {
+    errors.productId = "Pilih produk yang diterima terlebih dahulu.";
+  }
+
+  const noteQty = parseNonNegativeIntegerInput(input.noteQty);
+  if (!Number.isFinite(noteQty) || noteQty < 1) {
+    errors.noteQty = "Jumlah di nota minimal 1 unit.";
+  }
+
+  const receivedQty = parseNonNegativeIntegerInput(input.receivedQty);
+  if (!Number.isFinite(receivedQty) || receivedQty < 0) {
+    errors.receivedQty = "Jumlah diterima minimal 0 unit.";
+  }
+
+  if (
+    errors.supplierName ||
+    errors.invoiceNumber ||
+    errors.receivedDate ||
+    errors.productId ||
+    errors.noteQty ||
+    errors.receivedQty
+  ) {
+    errors.banner = "Gagal menyimpan: periksa kolom bertanda merah.";
+  }
+
+  return errors;
+}
+
 export function validateProductEditForm(
   input: ProductUpdateInput
 ): ProductFormErrors {

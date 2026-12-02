@@ -9,4 +9,5 @@ export const STORAGE_KEYS = {
   TRANSACTIONS: "ceashyr:v1:transactions",
   OCR_QUEUE: "ceashyr:v1:ocr_queue",
   OCR_REPORTS: "ceashyr:v1:ocr_reports",
+  INCOMING_GOODS: "ceashyr:v1:incoming_goods",
 } as const;

@@ -6,6 +6,9 @@ import type {
   CreateTransactionResult,
   DailyClosingInput,
   DailyClosingResult,
+  IncomingGoodsFormInput,
+  IncomingGoodsRecord,
+  CreateIncomingGoodsResult,
   LoginResult,
   OcrExtractedItem,
   OcrReportRecord,
@@ -315,6 +318,41 @@ export const apiDataProvider: DataProvider = {
         return {
           ok: false,
           error: "Gagal menyimpan rekap tutup toko ke database server.",
+        };
+      }
+    },
+  },
+
+  incomingGoods: {
+    async list(): Promise<IncomingGoodsRecord[]> {
+      try {
+        const res = await apiJson<{ records: IncomingGoodsRecord[] }>(
+          "/api/incoming-goods"
+        );
+        return res.data.records ?? [];
+      } catch {
+        return [];
+      }
+    },
+    async create(
+      input: IncomingGoodsFormInput
+    ): Promise<CreateIncomingGoodsResult> {
+      try {
+        const res = await apiJson<CreateIncomingGoodsResult>(
+          "/api/incoming-goods",
+          {
+            method: "POST",
+            body: JSON.stringify(input),
+          }
+        );
+        if (res.data.ok) {
+          broadcastClientSync("all");
+        }
+        return res.data;
+      } catch {
+        return {
+          ok: false,
+          errors: { banner: "Gagal menyimpan barang masuk ke database server." },
         };
       }
     },

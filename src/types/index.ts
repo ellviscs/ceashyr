@@ -3,3 +3,4 @@ export * from "./product";
 export * from "./transaction";
 export * from "./ocr";
 export * from "./report";
+export * from "./incoming-goods";

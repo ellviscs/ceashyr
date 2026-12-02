@@ -24,6 +24,7 @@ export const config = {
     "/produk/:path*",
     "/kasir/:path*",
     "/rekap-kertas/:path*",
+    "/barang-masuk/:path*",
     "/laporan/:path*",
   ],
 };

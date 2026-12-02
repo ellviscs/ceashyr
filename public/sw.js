@@ -1,4 +1,4 @@
-const CACHE_NAME = "ceashyr-pwa-v3";
+const CACHE_NAME = "ceashyr-pwa-v4";
 
 const APP_SHELL_URLS = [
   "/",
@@ -8,6 +8,7 @@ const APP_SHELL_URLS = [
   "/produk",
   "/kasir",
   "/rekap-kertas",
+  "/barang-masuk",
   "/laporan",
   "/manifest.json",
   "/icons/icon-192.svg",

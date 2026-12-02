@@ -4,6 +4,9 @@ import type {
   CreateTransactionResult,
   DailyClosingInput,
   DailyClosingResult,
+  IncomingGoodsFormInput,
+  CreateIncomingGoodsResult,
+  IncomingGoodsRecord,
   LoginResult,
   OcrExtractedItem,
   OcrReportRecord,
@@ -60,6 +63,11 @@ export interface TransactionRepository {
 /**
  * Kontrak repository antrean offline & laporan rekap kertas OCR.
  */
+export interface IncomingGoodsRepository {
+  list(): Promise<IncomingGoodsRecord[]>;
+  create(input: IncomingGoodsFormInput): Promise<CreateIncomingGoodsResult>;
+}
+
 export interface OcrRepository {
   listQueue(): Promise<OcrReportRecord[]>;
   listReports(): Promise<OcrReportRecord[]>;
@@ -84,6 +92,7 @@ export interface DataProvider {
   auth: AuthRepository;
   products: ProductRepository;
   transactions: TransactionRepository;
+  incomingGoods: IncomingGoodsRepository;
   ocr: OcrRepository;
   resetToSeed(): Promise<void>;
 }

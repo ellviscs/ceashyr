@@ -1,4 +1,5 @@
 import type {
+  IncomingGoodsRecord,
   OcrReportRecord,
   OcrSamplePreset,
   Product,
@@ -206,3 +207,42 @@ export const SEED_OFFLINE_OCR_QUEUE: OcrReportRecord[] = [];
  * Riwayat rekap kertas tersimpan awal.
  */
 export const SEED_OCR_REPORTS: OcrReportRecord[] = [];
+
+export const SEED_INCOMING_GOODS: IncomingGoodsRecord[] = [
+  {
+    id: "incoming-seed-1",
+    code: "NOTA-003",
+    supplierName: "PT Sumber Segar",
+    invoiceNumber: "NOTA-2026-003",
+    receivedDate: "2026-12-01",
+    productId: "prod-air-mineral",
+    productName: "Air Mineral 600 ml",
+    noteQty: 24,
+    receivedQty: 24,
+    discrepancy: 0,
+    discrepancyStatus: "matched",
+    stockBefore: 15,
+    stockAfter: 39,
+    note: "Dus tersegel rapi, kondisi baik.",
+    recordedBy: "kasir@gmail.com",
+    createdAt: "2026-12-01T08:00:00.000Z",
+  },
+  {
+    id: "incoming-seed-2",
+    code: "NOTA-002",
+    supplierName: "CV Jaya Snack",
+    invoiceNumber: "NOTA-2026-002",
+    receivedDate: "2026-12-01",
+    productId: "prod-bang-bang",
+    productName: "Bang-Bang",
+    noteQty: 20,
+    receivedQty: 17,
+    discrepancy: -3,
+    discrepancyStatus: "less",
+    stockBefore: 10,
+    stockAfter: 27,
+    note: "3 bungkus kemasan rusak saat serah terima.",
+    recordedBy: "kasir@gmail.com",
+    createdAt: "2026-12-01T07:30:00.000Z",
+  },
+];

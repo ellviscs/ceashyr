@@ -1,6 +1,10 @@
 import crypto from "node:crypto";
 import type { Client } from "@libsql/client";
-import { SEED_PRODUCTS, SEED_TRANSACTIONS } from "@/constants/seed-data";
+import {
+  SEED_INCOMING_GOODS,
+  SEED_PRODUCTS,
+  SEED_TRANSACTIONS,
+} from "@/constants/seed-data";
 import { hashPassword } from "@/server/auth/password";
 import { bumpSyncVersion } from "@/server/sync-bus";
 import type { UserRole } from "@/types";
@@ -175,6 +179,7 @@ export async function resetOperationalDataToSeed(db: Client) {
     await tx.execute("DELETE FROM transactions");
     await tx.execute("DELETE FROM ocr_report_items");
     await tx.execute("DELETE FROM ocr_reports");
+    await tx.execute("DELETE FROM incoming_goods");
     await tx.execute("DELETE FROM products");
 
     for (const product of SEED_PRODUCTS) {
@@ -192,6 +197,34 @@ export async function resetOperationalDataToSeed(db: Client) {
           product.isNew ? 1 : 0,
           product.createdAt,
           product.updatedAt,
+        ],
+      });
+    }
+
+    for (const incoming of SEED_INCOMING_GOODS) {
+      await tx.execute({
+        sql: `INSERT INTO incoming_goods
+          (id, code, supplier_name, invoice_number, received_date, product_id,
+           product_name, note_qty, received_qty, discrepancy, discrepancy_status,
+           stock_before, stock_after, note, recorded_by, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          incoming.id,
+          incoming.code,
+          incoming.supplierName,
+          incoming.invoiceNumber,
+          incoming.receivedDate,
+          incoming.productId,
+          incoming.productName,
+          incoming.noteQty,
+          incoming.receivedQty,
+          incoming.discrepancy,
+          incoming.discrepancyStatus,
+          incoming.stockBefore,
+          incoming.stockAfter,
+          incoming.note,
+          incoming.recordedBy,
+          incoming.createdAt,
         ],
       });
     }

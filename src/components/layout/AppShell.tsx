@@ -17,6 +17,7 @@ import {
   CashierCartIcon,
   CeashyrBrandMark,
   DashboardGridIcon,
+  IncomingGoodsIcon,
   LogoutDoorIcon,
   PaperOcrCameraIcon,
   ProductCubeIcon,
@@ -47,6 +48,8 @@ function renderNavIcon(icon: NavIconName, active: boolean): React.ReactNode {
       return <CashierCartIcon active={active} />;
     case "ocr":
       return <PaperOcrCameraIcon active={active} />;
+    case "incoming":
+      return <IncomingGoodsIcon active={active} />;
     case "report":
       return <SalesReportIcon active={active} />;
   }

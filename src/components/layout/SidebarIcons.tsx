@@ -408,6 +408,16 @@ export function InfoIcon({ className = "w-4 h-4" }: { className?: string }) {
   );
 }
 
+export function IncomingGoodsIcon({ className = "w-4 h-4", active = false }: { className?: string; active?: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path d="M3.333 5.833L10 2.5L16.667 5.833V14.167L10 17.5L3.333 14.167V5.833Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M3.333 5.833L10 9.167L16.667 5.833M10 9.167V17.5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      {active && <path d="M6.667 12.5L10 14.167L13.333 12.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />}
+    </svg>
+  );
+}
+
 export function ArrowRightIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">

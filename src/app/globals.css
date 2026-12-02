@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  .ceashyr-input {
+    @apply w-full h-10 rounded-lg border border-ceashyr-border bg-ceashyr-cream px-3 text-sm text-ceashyr-ink placeholder:text-ceashyr-muted shadow-ceashyr-card outline-none transition-[border-color,background-color] duration-150 ease-ceashyr;
+  }
+
+  .ceashyr-input:focus {
+    @apply border-ceashyr-border-strong bg-white;
+  }
+}
+
 :root {
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;

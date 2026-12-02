@@ -33,6 +33,12 @@ const MODULES = [
   },
   {
     role: "Admin & Pengelola",
+    title: "Barang masuk & pencocokan nota",
+    href: "/barang-masuk",
+    desc: "Catat penerimaan pemasok, lihat selisih nota versus barang fisik, dan perbarui stok otomatis.",
+  },
+  {
+    role: "Admin & Pengelola",
     title: "Rekap kertas OCR",
     href: "/rekap-kertas",
     desc: "Ubah foto catatan penjualan kertas menjadi data digital dan antrekan saat offline.",

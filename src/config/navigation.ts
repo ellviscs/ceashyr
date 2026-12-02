@@ -1,12 +1,13 @@
 import type { UserRole } from "@/types";
 
-export type NavKey = "beranda" | "produk" | "kasir" | "rekap" | "laporan";
+export type NavKey = "beranda" | "produk" | "kasir" | "rekap" | "barang_masuk" | "laporan";
 
 export type NavIconName =
   | "dashboard"
   | "product"
   | "cashier"
   | "ocr"
+  | "incoming"
   | "report";
 
 export interface NavRouteConfig {
@@ -63,6 +64,14 @@ export const APP_NAV_ROUTES: readonly NavRouteConfig[] = [
     icon: "ocr",
     roles: ["ketua_kwu", "pengelola"],
     order: { ketua_kwu: 4, pengelola: 4 },
+  },
+  {
+    key: "barang_masuk",
+    label: "Barang Masuk",
+    href: "/barang-masuk",
+    icon: "incoming",
+    roles: ["ketua_kwu", "pengelola"],
+    order: { ketua_kwu: 5, pengelola: 3 },
   },
   {
     key: "laporan",

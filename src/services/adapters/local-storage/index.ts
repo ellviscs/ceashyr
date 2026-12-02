@@ -29,6 +29,17 @@ export const localStorageDataProvider: DataProvider = {
   auth: localAuthRepository,
   products: localProductRepository,
   transactions: localTransactionRepository,
+  incomingGoods: {
+    async list() {
+      return [];
+    },
+    async create(input) {
+      return {
+        ok: false,
+        errors: { banner: "Gunakan adapter API untuk menyimpan barang masuk." },
+      };
+    },
+  },
   ocr: localOcrRepository,
   async resetToSeed() {
     resetAllDataToSeedSync();
