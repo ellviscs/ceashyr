@@ -245,7 +245,7 @@ export function ProductForm({
               id="prod-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full h-10 px-3 rounded-lg border border-ceashyr-border bg-ceashyr-field/70 text-sm text-ceashyr-ink focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
+              className="w-full h-10 px-3 rounded-lg border border-ceashyr-border bg-ceashyr-field text-sm text-ceashyr-ink focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
             >
               <option value="Makanan Ringan">Makanan Ringan</option>
               <option value="Minuman Kemasan">Minuman Kemasan</option>

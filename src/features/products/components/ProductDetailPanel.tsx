@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { CloseIcon, PencilIcon } from "@/components/layout/SidebarIcons";
 import { getProductStockStatus } from "@/features/products/stock-status";
 import { formatRupiah } from "@/lib/formatters";
@@ -34,7 +35,7 @@ export function ProductDetailPanel({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
@@ -44,7 +45,7 @@ export function ProductDetailPanel({
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[var(--ceashyr-overlay)] backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div className="w-full max-w-[460px] rounded-xl bg-ceashyr-cream border border-ceashyr-border p-5 sm:p-6 shadow-ceashyr-float space-y-4 animate-ceashyr-enter">
         <div className="flex items-center justify-between gap-2">
@@ -165,4 +166,10 @@ export function ProductDetailPanel({
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") {
+    return null;
+  }
+
+  return createPortal(modalContent, document.body);
 }

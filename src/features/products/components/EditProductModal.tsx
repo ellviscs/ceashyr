@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CloseIcon,
   MinusIcon,
@@ -126,7 +127,7 @@ export function EditProductModal({
       ? getProductStockStatus(parsedStock, parsedMinStock)
       : null;
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
@@ -136,7 +137,7 @@ export function EditProductModal({
           onCancel();
         }
       }}
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[var(--ceashyr-overlay)] backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div className="w-full max-w-[520px] max-h-[90vh] overflow-y-auto rounded-xl bg-ceashyr-cream border border-ceashyr-border p-5 sm:p-6 shadow-ceashyr-float space-y-4">
         {/* Header Modal */}
@@ -434,4 +435,10 @@ export function EditProductModal({
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") {
+    return null;
+  }
+
+  return createPortal(modalContent, document.body);
 }
