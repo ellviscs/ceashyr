@@ -19,6 +19,7 @@ export interface Product {
   minStock: number;
   category?: string;
   imageUrl?: string;
+  consignorName?: string;
   isNew?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -33,6 +34,8 @@ export interface ProductFormInput {
   stock: string;
   minStock: string;
   category?: string;
+  imageUrl?: string | null;
+  consignorName?: string | null;
 }
 
 /**
@@ -44,6 +47,8 @@ export interface ProductUpdateInput {
   minStock: string;
   stock?: string;
   category?: string;
+  imageUrl?: string | null;
+  consignorName?: string | null;
 }
 
 /**
@@ -55,6 +60,8 @@ export interface ProductFormErrors {
   price?: string;
   stock?: string;
   minStock?: string;
+  imageUrl?: string;
+  consignorName?: string;
 }
 
 /**

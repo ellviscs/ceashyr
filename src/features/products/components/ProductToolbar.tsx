@@ -60,8 +60,8 @@ export function ProductToolbar({
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Cari produk..."
-            aria-label="Cari produk"
+            placeholder="Cari produk atau penitip..."
+            aria-label="Cari produk atau nama penitip"
             className="w-full h-9 pl-9 pr-3 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-xs text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
           />
         </div>

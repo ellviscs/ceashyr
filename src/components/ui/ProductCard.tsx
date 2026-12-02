@@ -84,27 +84,44 @@ export function ProductCard({
         onClick && !disabled ? "cursor-pointer hover:bg-ceashyr-field/60" : ""
       } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
     >
-      <div className="space-y-1 w-full">
-        <div className="flex items-start justify-between gap-2 w-full">
-          <span className="text-[15px] font-medium text-ceashyr-ink leading-snug line-clamp-2">
-            {product.name}
-          </span>
+      <div className="flex items-start gap-3 w-full">
+        {product.imageUrl && (
+          <div className="w-11 h-11 rounded-lg overflow-hidden border border-ceashyr-border bg-ceashyr-field shrink-0">
+            <img
+              src={product.imageUrl}
+              alt={product.name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
 
-          {resolvedBadge && (
-            <span
-              className={`shrink-0 px-2 py-0.5 rounded-md text-xs font-medium ${
-                BADGE_CLASSES[resolvedVariant]
-              }`}
-            >
-              {resolvedBadge}
+        <div className="space-y-1 min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2 w-full">
+            <span className="text-[15px] font-medium text-ceashyr-ink leading-snug line-clamp-2">
+              {product.name}
             </span>
+
+            {resolvedBadge && (
+              <span
+                className={`shrink-0 px-2 py-0.5 rounded-md text-xs font-medium ${
+                  BADGE_CLASSES[resolvedVariant]
+                }`}
+              >
+                {resolvedBadge}
+              </span>
+            )}
+          </div>
+
+          <p className="text-xs text-ceashyr-muted truncate">
+            {product.category || "Produk Kantin"} · Min{" "}
+            <span className="font-mono tabular-nums">{product.minStock}</span>
+          </p>
+          {product.consignorName && (
+            <p className="text-xs text-ceashyr-peach-ink truncate">
+              Titipan · {product.consignorName}
+            </p>
           )}
         </div>
-
-        <p className="text-xs text-ceashyr-muted truncate">
-          {product.category || "Produk Kantin"} · Min{" "}
-          <span className="font-mono tabular-nums">{product.minStock}</span>
-        </p>
       </div>
 
       <div className="pt-2.5 border-t border-dashed border-ceashyr-border flex items-center justify-between gap-2 w-full">

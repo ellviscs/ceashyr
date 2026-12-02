@@ -21,6 +21,71 @@ import type {
   UpdateProductResult,
 } from "@/types";
 
+const MAX_IMAGE_URL_LENGTH = 450_000;
+const MAX_CONSIGNOR_NAME_LENGTH = 80;
+const SAFE_DATA_IMAGE_RE = /^data:image\/(webp|jpeg|jpg|png|gif);base64,[A-Za-z0-9+/=]+$/i;
+const SAFE_HTTPS_IMAGE_RE = /^https:\/\/[^\s]+$/i;
+const SAFE_LOCAL_IMAGE_RE = /^\/images\/[^\s]+$/i;
+
+function validateAndNormalizeImageUrl(
+  raw: string | null | undefined
+):
+  | { ok: true; value: string | null | undefined }
+  | { ok: false; error: string } {
+  if (raw === undefined) {
+    return { ok: true, value: undefined };
+  }
+  if (raw === null) {
+    return { ok: true, value: null };
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: true, value: null };
+  }
+  if (trimmed.length > MAX_IMAGE_URL_LENGTH) {
+    return {
+      ok: false,
+      error:
+        "Ukuran foto produk terlalu besar setelah dikompresi. Gunakan foto yang lebih ringan.",
+    };
+  }
+  if (
+    SAFE_DATA_IMAGE_RE.test(trimmed) ||
+    SAFE_HTTPS_IMAGE_RE.test(trimmed) ||
+    SAFE_LOCAL_IMAGE_RE.test(trimmed)
+  ) {
+    return { ok: true, value: trimmed };
+  }
+  return {
+    ok: false,
+    error: "Format foto produk tidak didukung. Gunakan JPG, PNG, atau WebP.",
+  };
+}
+
+function validateAndNormalizeConsignorName(
+  raw: string | null | undefined
+):
+  | { ok: true; value: string | null | undefined }
+  | { ok: false; error: string } {
+  if (raw === undefined) {
+    return { ok: true, value: undefined };
+  }
+  if (raw === null) {
+    return { ok: true, value: null };
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: true, value: null };
+  }
+  if (trimmed.length > MAX_CONSIGNOR_NAME_LENGTH) {
+    return {
+      ok: false,
+      error: "Nama penitip maksimal 80 karakter.",
+    };
+  }
+  return { ok: true, value: trimmed };
+}
+
 function mapProductRow(row: Row): Product {
   return {
     id: String(row.id),
@@ -34,6 +99,7 @@ function mapProductRow(row: Row): Product {
     ),
     category: row.category ? String(row.category) : "Produk Kantin",
     imageUrl: row.image_url ? String(row.image_url) : undefined,
+    consignorName: row.consignor_name ? String(row.consignor_name) : undefined,
     isNew: Number(row.is_new ?? 0) === 1,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
@@ -42,7 +108,7 @@ function mapProductRow(row: Row): Product {
 
 async function queryProductsList(executor: SqlExecutor): Promise<Product[]> {
   const res = await executor.execute(
-    `SELECT id, name, price, stock, min_stock, category, image_url, is_new, created_at, updated_at
+    `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, is_new, created_at, updated_at
      FROM products
      ORDER BY created_at DESC, rowid ASC`
   );
@@ -59,7 +125,7 @@ export async function getProductByIdDb(
 ): Promise<Product | undefined> {
   const db = await getDb();
   const res = await db.execute({
-    sql: `SELECT id, name, price, stock, min_stock, category, image_url, is_new, created_at, updated_at
+    sql: `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, is_new, created_at, updated_at
           FROM products WHERE id = ? LIMIT 1`,
     args: [id],
   });
@@ -70,12 +136,24 @@ export async function createProductDb(
   input: ProductFormInput
 ): Promise<AddProductResult> {
   const errors = validateProductForm(input);
+  const imgCheck = validateAndNormalizeImageUrl(input.imageUrl);
+  if (!imgCheck.ok) {
+    errors.imageUrl = imgCheck.error;
+  }
+  const consignorCheck = validateAndNormalizeConsignorName(input.consignorName);
+  if (!consignorCheck.ok) {
+    errors.consignorName = consignorCheck.error;
+  }
   if (
     errors.banner ||
     errors.name ||
     errors.price ||
     errors.stock ||
-    errors.minStock
+    errors.minStock ||
+    errors.imageUrl ||
+    errors.consignorName ||
+    !imgCheck.ok ||
+    !consignorCheck.ok
   ) {
     return { ok: false, errors };
   }
@@ -85,6 +163,8 @@ export async function createProductDb(
   const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
   const id = `prod-${crypto.randomUUID()}`;
   const now = new Date().toISOString();
+  const normalizedImageUrl = imgCheck.value ?? null;
+  const normalizedConsignorName = consignorCheck.value ?? null;
 
   const newProduct: Product = {
     id,
@@ -93,6 +173,8 @@ export async function createProductDb(
     stock: parsedStock,
     minStock: parsedMinStock,
     category: input.category?.trim() || "Produk Kantin",
+    imageUrl: normalizedImageUrl ?? undefined,
+    consignorName: normalizedConsignorName ?? undefined,
     isNew: true,
     createdAt: now,
     updatedAt: now,
@@ -103,8 +185,8 @@ export async function createProductDb(
   try {
     await tx.execute("UPDATE products SET is_new = 0 WHERE is_new = 1");
     await tx.execute({
-      sql: `INSERT INTO products (id, name, price, stock, min_stock, category, image_url, is_new, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, NULL, 1, ?, ?)`,
+      sql: `INSERT INTO products (id, name, price, stock, min_stock, category, image_url, consignor_name, is_new, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       args: [
         newProduct.id,
         newProduct.name,
@@ -112,6 +194,8 @@ export async function createProductDb(
         newProduct.stock,
         newProduct.minStock,
         newProduct.category ?? "Produk Kantin",
+        normalizedImageUrl,
+        normalizedConsignorName,
         now,
         now,
       ],
@@ -138,12 +222,24 @@ export async function updateProductDb(
   input: ProductUpdateInput
 ): Promise<UpdateProductResult> {
   const errors = validateProductEditForm(input);
+  const imgCheck = validateAndNormalizeImageUrl(input.imageUrl);
+  if (!imgCheck.ok) {
+    errors.imageUrl = imgCheck.error;
+  }
+  const consignorCheck = validateAndNormalizeConsignorName(input.consignorName);
+  if (!consignorCheck.ok) {
+    errors.consignorName = consignorCheck.error;
+  }
   if (
     errors.banner ||
     errors.name ||
     errors.price ||
     errors.stock ||
-    errors.minStock
+    errors.minStock ||
+    errors.imageUrl ||
+    errors.consignorName ||
+    !imgCheck.ok ||
+    !consignorCheck.ok
   ) {
     return { ok: false, errors };
   }
@@ -152,7 +248,7 @@ export async function updateProductDb(
   const tx = await db.transaction("write");
   try {
     const existingRes = await tx.execute({
-      sql: `SELECT id, name, price, stock, min_stock, category, image_url, is_new, created_at, updated_at
+      sql: `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, is_new, created_at, updated_at
             FROM products WHERE id = ? LIMIT 1`,
       args: [id],
     });
@@ -175,10 +271,18 @@ export async function updateProductDb(
         : current.stock;
     const nextCategory =
       input.category?.trim() || current.category || "Produk Kantin";
+    const nextImageUrl =
+      imgCheck.value === undefined
+        ? (current.imageUrl ?? null)
+        : imgCheck.value;
+    const nextConsignorName =
+      consignorCheck.value === undefined
+        ? (current.consignorName ?? null)
+        : consignorCheck.value;
 
     await tx.execute({
       sql: `UPDATE products
-            SET name = ?, price = ?, min_stock = ?, stock = ?, category = ?, updated_at = ?
+            SET name = ?, price = ?, min_stock = ?, stock = ?, category = ?, image_url = ?, consignor_name = ?, updated_at = ?
             WHERE id = ?`,
       args: [
         input.name.trim(),
@@ -186,6 +290,8 @@ export async function updateProductDb(
         parsedMinStock,
         parsedStock,
         nextCategory,
+        nextImageUrl,
+        nextConsignorName,
         now,
         id,
       ],
@@ -208,6 +314,8 @@ export async function updateProductDb(
         minStock: parsedMinStock,
         stock: parsedStock,
         category: nextCategory,
+        imageUrl: nextImageUrl ?? undefined,
+        consignorName: nextConsignorName ?? undefined,
         updatedAt: now,
       };
 

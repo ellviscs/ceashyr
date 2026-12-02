@@ -7,6 +7,7 @@ import {
   PlusIcon,
 } from "@/components/layout/SidebarIcons";
 import { StatusBanner } from "@/components/ui/StatusBanner";
+import { ProductImagePicker } from "@/features/products/components/ProductImagePicker";
 import { getProductStockStatus } from "@/features/products/stock-status";
 import {
   parseNonNegativeIntegerInput,
@@ -42,6 +43,8 @@ export function EditProductModal({
   const [price, setPrice] = useState(String(product.price));
   const [minStock, setMinStock] = useState(String(product.minStock));
   const [stock, setStock] = useState(String(product.stock));
+  const [consignorName, setConsignorName] = useState(product.consignorName ?? "");
+  const [imageUrl, setImageUrl] = useState<string | null>(product.imageUrl ?? null);
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -50,6 +53,8 @@ export function EditProductModal({
     setPrice(String(product.price));
     setMinStock(String(product.minStock));
     setStock(String(product.stock));
+    setConsignorName(product.consignorName ?? "");
+    setImageUrl(product.imageUrl ?? null);
     setErrors({});
   }, [product]);
 
@@ -75,16 +80,29 @@ export function EditProductModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload: ProductUpdateInput = { name, price, minStock, stock };
+    const payload: ProductUpdateInput = {
+      name,
+      price,
+      minStock,
+      stock,
+      consignorName: consignorName.trim() || null,
+      imageUrl,
+    };
     const clientErrors = validateProductEditForm(payload);
     if (
       clientErrors.banner ||
       clientErrors.name ||
       clientErrors.price ||
       clientErrors.stock ||
-      clientErrors.minStock
+      clientErrors.minStock ||
+      errors.imageUrl ||
+      errors.consignorName
     ) {
-      setErrors(clientErrors);
+      setErrors({
+        ...clientErrors,
+        imageUrl: errors.imageUrl,
+        consignorName: errors.consignorName,
+      });
       return;
     }
 
@@ -120,7 +138,7 @@ export function EditProductModal({
       }}
       className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-[520px] rounded-xl bg-ceashyr-cream border border-ceashyr-border p-5 sm:p-6 shadow-ceashyr-float space-y-4">
+      <div className="w-full max-w-[520px] max-h-[90vh] overflow-y-auto rounded-xl bg-ceashyr-cream border border-ceashyr-border p-5 sm:p-6 shadow-ceashyr-float space-y-4">
         {/* Header Modal */}
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -324,7 +342,53 @@ export function EditProductModal({
             </div>
           </div>
 
+          <div>
+            <label
+              htmlFor="edit-prod-consignor"
+              className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+            >
+              Nama penitip (opsional · barang titipan)
+            </label>
+            <input
+              id="edit-prod-consignor"
+              type="text"
+              maxLength={80}
+              value={consignorName}
+              onChange={(e) => {
+                setConsignorName(e.target.value);
+                if (errors.consignorName || errors.banner) {
+                  setErrors((prev) => ({
+                    ...prev,
+                    consignorName: undefined,
+                    banner: undefined,
+                  }));
+                }
+              }}
+              placeholder="Kosongkan jika stok kantin sendiri, mis. Bu Sari"
+              className={`w-full h-10 px-3.5 rounded-lg border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
+                errors.consignorName
+                  ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                  : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
+              }`}
+            />
+            {errors.consignorName && (
+              <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                {errors.consignorName}
+              </p>
+            )}
+          </div>
+
           {/* Indikator Live Status Stok & Catatan Immutabilitas Riwayat */}
+          <ProductImagePicker
+            imageUrl={imageUrl}
+            error={errors.imageUrl}
+            disabled={isSaving}
+            onChange={(nextUrl) => setImageUrl(nextUrl)}
+            onError={(msg) =>
+              setErrors((prev) => ({ ...prev, imageUrl: msg }))
+            }
+          />
+
           <div className="rounded-lg bg-ceashyr-field border border-ceashyr-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-ceashyr-muted">
               Harga baru hanya berlaku untuk transaksi berikutnya.

@@ -5,6 +5,7 @@ import { AlertTriangleIcon } from "@/components/layout/SidebarIcons";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { ProductImagePicker } from "@/features/products/components/ProductImagePicker";
 import {
   DEFAULT_MIN_STOCK,
   getProductStockStatus,
@@ -40,6 +41,8 @@ export function ProductForm({
   const [stock, setStock] = useState("");
   const [minStock, setMinStock] = useState(String(DEFAULT_MIN_STOCK));
   const [category, setCategory] = useState("Makanan Ringan");
+  const [consignorName, setConsignorName] = useState("");
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<ProductFormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -51,6 +54,8 @@ export function ProductForm({
       stock,
       minStock,
       category,
+      consignorName: consignorName.trim() || null,
+      imageUrl,
     };
     const clientErrors = validateProductForm(payload);
     if (
@@ -58,9 +63,15 @@ export function ProductForm({
       clientErrors.name ||
       clientErrors.price ||
       clientErrors.stock ||
-      clientErrors.minStock
+      clientErrors.minStock ||
+      formErrors.imageUrl ||
+      formErrors.consignorName
     ) {
-      setFormErrors(clientErrors);
+      setFormErrors({
+        ...clientErrors,
+        imageUrl: formErrors.imageUrl,
+        consignorName: formErrors.consignorName,
+      });
       return;
     }
 
@@ -76,6 +87,8 @@ export function ProductForm({
       setPrice("");
       setStock("");
       setMinStock(String(DEFAULT_MIN_STOCK));
+      setConsignorName("");
+      setImageUrl(null);
       setFormErrors({});
       onSuccess(res);
     } finally {
@@ -121,6 +134,8 @@ export function ProductForm({
     stock: resolvedStock,
     minStock: resolvedMinStock,
     category,
+    consignorName: consignorName.trim() || undefined,
+    imageUrl: imageUrl ?? undefined,
     createdAt: "",
     updatedAt: "",
   };
@@ -312,6 +327,52 @@ export function ProductForm({
             )}
           </div>
         </div>
+
+        <div>
+          <label
+            htmlFor="prod-consignor"
+            className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+          >
+            Nama penitip (opsional · barang titipan)
+          </label>
+          <input
+            id="prod-consignor"
+            type="text"
+            maxLength={80}
+            value={consignorName}
+            onChange={(e) => {
+              setConsignorName(e.target.value);
+              if (formErrors.consignorName || formErrors.banner) {
+                setFormErrors((prev) => ({
+                  ...prev,
+                  consignorName: undefined,
+                  banner: undefined,
+                }));
+              }
+            }}
+            placeholder="Kosongkan jika stok kantin sendiri, mis. Bu Sari"
+            className={`w-full h-10 px-3.5 rounded-lg border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
+              formErrors.consignorName
+                ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
+            }`}
+          />
+          {formErrors.consignorName && (
+            <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+              {formErrors.consignorName}
+            </p>
+          )}
+        </div>
+
+        <ProductImagePicker
+          imageUrl={imageUrl}
+          error={formErrors.imageUrl}
+          disabled={isSaving}
+          onChange={(nextUrl) => setImageUrl(nextUrl)}
+          onError={(msg) =>
+            setFormErrors((prev) => ({ ...prev, imageUrl: msg }))
+          }
+        />
 
         <div className="flex items-center gap-3 pt-2">
           <button

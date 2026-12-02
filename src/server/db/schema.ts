@@ -33,6 +33,7 @@ export async function ensureSchema(db: Client): Promise<void> {
       min_stock INTEGER NOT NULL DEFAULT 5 CHECK(min_stock >= 0),
       category TEXT NOT NULL DEFAULT 'Produk Kantin',
       image_url TEXT,
+      consignor_name TEXT,
       is_new INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -129,4 +130,12 @@ export async function ensureSchema(db: Client): Promise<void> {
       last_event TEXT NOT NULL DEFAULT 'init'
     );
   `);
+
+  const productCols = await db.execute("PRAGMA table_info(products)");
+  const hasConsignorName = productCols.rows.some(
+    (row) => String(row.name) === "consignor_name"
+  );
+  if (!hasConsignorName) {
+    await db.execute("ALTER TABLE products ADD COLUMN consignor_name TEXT");
+  }
 }

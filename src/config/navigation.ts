@@ -71,7 +71,7 @@ export const APP_NAV_ROUTES: readonly NavRouteConfig[] = [
     href: "/barang-masuk",
     icon: "incoming",
     roles: ["ketua_kwu", "pengelola"],
-    order: { ketua_kwu: 5, pengelola: 3 },
+    order: { ketua_kwu: 5, pengelola: 5 },
   },
   {
     key: "laporan",
@@ -79,7 +79,7 @@ export const APP_NAV_ROUTES: readonly NavRouteConfig[] = [
     href: "/laporan",
     icon: "report",
     roles: ["ketua_kwu", "pengelola"],
-    order: { ketua_kwu: 5, pengelola: 5 },
+    order: { ketua_kwu: 6, pengelola: 6 },
   },
 ];
 

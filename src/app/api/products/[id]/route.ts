@@ -56,6 +56,18 @@ export async function PATCH(
           : String(body.stock)
         : undefined,
     category: typeof body.category === "string" ? body.category : undefined,
+    imageUrl:
+      body.imageUrl === undefined
+        ? undefined
+        : typeof body.imageUrl === "string"
+          ? body.imageUrl
+          : null,
+    consignorName:
+      body.consignorName === undefined
+        ? undefined
+        : typeof body.consignorName === "string"
+          ? body.consignorName
+          : null,
   });
 
   if (!result.ok) {

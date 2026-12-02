@@ -57,6 +57,8 @@ export function addProductSync(input: ProductFormInput): AddProductResult {
     stock: parsedStock,
     minStock: parsedMinStock,
     category: input.category?.trim() || "Produk Kantin",
+    imageUrl: input.imageUrl?.trim() || undefined,
+    consignorName: input.consignorName?.trim() || undefined,
     isNew: true,
     createdAt: now,
     updatedAt: now,
@@ -105,6 +107,14 @@ export function updateProductSync(
     minStock: parsedMinStock,
     stock: parsedStock,
     category: input.category?.trim() || target.category || "Produk Kantin",
+    imageUrl:
+      input.imageUrl === undefined
+        ? target.imageUrl
+        : input.imageUrl?.trim() || undefined,
+    consignorName:
+      input.consignorName === undefined
+        ? target.consignorName
+        : input.consignorName?.trim() || undefined,
     updatedAt: now,
   };
 

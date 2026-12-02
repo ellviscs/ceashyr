@@ -159,7 +159,7 @@ export function ProductCatalogSection({
                       <img
                         src={product.imageUrl}
                         alt={product.name}
-                        className="w-full h-full object-contain"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <ImageIcon className="w-5 h-5" />
@@ -175,6 +175,11 @@ export function ProductCatalogSection({
                       <span className="font-sans">
                         {product.category || "Produk Kantin"}
                       </span>
+                      {product.consignorName && (
+                        <span className="font-sans text-ceashyr-peach-ink">
+                          {" "}· Titipan {product.consignorName}
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -246,7 +251,7 @@ export function ProductCatalogSection({
                     <img
                       src={product.imageUrl}
                       alt={product.name}
-                      className="w-full h-full object-contain p-1"
+                      className="w-full h-full object-cover"
                     />
                   ) : (
                     <ImageIcon className="w-5 h-5" />
@@ -262,6 +267,11 @@ export function ProductCatalogSection({
                     <p className="font-mono tabular-nums text-xs text-ceashyr-muted mt-0.5">
                       {formatRupiah(product.price, true)}
                     </p>
+                    {product.consignorName && (
+                      <p className="text-xs text-ceashyr-peach-ink truncate mt-0.5">
+                        Titipan · {product.consignorName}
+                      </p>
+                    )}
                   </div>
 
                   {showEditAction && (

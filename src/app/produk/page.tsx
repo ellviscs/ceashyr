@@ -5,7 +5,6 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { useSearchParams } from "next/navigation";
@@ -41,7 +40,6 @@ import type {
  */
 function ProdukContent() {
   const searchParams = useSearchParams();
-  const detailRef = useRef<HTMLDivElement | null>(null);
   const actionParam = searchParams.get("action");
 
   const { role, email } = useSession({ fallbackRole: "ketua_kwu" });
@@ -95,7 +93,10 @@ function ProdukContent() {
       if (!query) return true;
       const nameMatch = product.name.toLowerCase().includes(query);
       const catMatch = (product.category || "").toLowerCase().includes(query);
-      return nameMatch || catMatch;
+      const consignorMatch = (product.consignorName || "")
+        .toLowerCase()
+        .includes(query);
+      return nameMatch || catMatch || consignorMatch;
     });
   }, [products, searchQuery, categoryFilter]);
 
@@ -116,16 +117,11 @@ function ProdukContent() {
       return;
     }
     setSelectedProduct(prod);
-    setTimeout(() => {
-      detailRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      });
-    }, 50);
   };
 
   const handleOpenEdit = (prod: Product) => {
     setSuccessBanner(null);
+    setSelectedProduct(null);
     setEditingProduct(prod);
   };
 
@@ -218,36 +214,27 @@ function ProdukContent() {
             onSelectProduct={handleOpenEdit}
           />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div
-              className={selectedProduct ? "lg:col-span-8" : "lg:col-span-12"}
-            >
-              <ProductCatalogSection
-                products={filteredProducts}
-                totalCatalogCount={products.length}
-                selectedProductId={selectedProduct?.id}
-                layout={layout}
-                isEditMode={isEditMode}
-                isPengelola={false}
-                recentlyAdded={recentlyAdded}
-                onSelectProduct={handleSelectProduct}
-                onEditProduct={handleOpenEdit}
-              />
-            </div>
-
-            {selectedProduct && (
-              <div ref={detailRef} className="lg:col-span-4">
-                <ProductDetailPanel
-                  product={selectedProduct}
-                  isPengelola={false}
-                  onClose={() => setSelectedProduct(null)}
-                  onEdit={handleOpenEdit}
-                  onAddNew={openForm}
-                />
-              </div>
-            )}
-          </div>
+          <ProductCatalogSection
+            products={filteredProducts}
+            totalCatalogCount={products.length}
+            selectedProductId={selectedProduct?.id}
+            layout={layout}
+            isEditMode={isEditMode}
+            isPengelola={false}
+            recentlyAdded={recentlyAdded}
+            onSelectProduct={handleSelectProduct}
+            onEditProduct={handleOpenEdit}
+          />
         </div>
+      )}
+
+      {selectedProduct && (
+        <ProductDetailPanel
+          product={selectedProduct}
+          isPengelola={false}
+          onClose={() => setSelectedProduct(null)}
+          onEdit={handleOpenEdit}
+        />
       )}
 
       {editingProduct && (
