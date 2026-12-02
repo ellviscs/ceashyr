@@ -2,19 +2,27 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRightIcon, CheckIcon } from "@/components/layout/SidebarIcons";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  PencilIcon,
+} from "@/components/layout/SidebarIcons";
 import { formatDateTimeId, formatRupiah } from "@/lib/formatters";
 import type { Transaction, UserRole } from "@/types";
 
 interface ClosingReceiptProps {
   transaction: Transaction;
   role?: UserRole;
+  onEditClosing?: () => void;
 }
 
 /**
- * Nota rekap tutup toko harian tersimpan & terkunci (1x per hari).
+ * Nota rekap tutup toko harian tersimpan (dapat diedit bila ada salah input).
  */
-export function ClosingReceipt({ transaction }: ClosingReceiptProps) {
+export function ClosingReceipt({
+  transaction,
+  onEditClosing,
+}: ClosingReceiptProps) {
   const closingItems = transaction.closingItems ?? [];
 
   return (
@@ -93,13 +101,26 @@ export function ClosingReceipt({ transaction }: ClosingReceiptProps) {
         </div>
       )}
 
-      <Link
-        href="/laporan"
-        className="w-full h-10 px-4 rounded-lg bg-ceashyr-ink text-ceashyr-cream text-xs font-medium hover:opacity-90 transition-opacity duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
-      >
-        <span>Lihat laporan penjualan</span>
-        <ArrowRightIcon className="w-3.5 h-3.5" />
-      </Link>
+      <div className="space-y-2">
+        {onEditClosing && (
+          <button
+            type="button"
+            onClick={onEditClosing}
+            className="w-full h-10 px-4 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
+          >
+            <PencilIcon className="w-3.5 h-3.5" />
+            <span>Edit rekap hari ini</span>
+          </button>
+        )}
+
+        <Link
+          href="/laporan"
+          className="w-full h-10 px-4 rounded-lg bg-ceashyr-ink text-ceashyr-cream text-xs font-medium hover:opacity-90 transition-opacity duration-150 ease-ceashyr inline-flex items-center justify-center gap-1.5"
+        >
+          <span>Lihat laporan penjualan</span>
+          <ArrowRightIcon className="w-3.5 h-3.5" />
+        </Link>
+      </div>
     </div>
   );
 }

@@ -16,6 +16,8 @@ import type {
   SessionState,
   Transaction,
   UpdateProductResult,
+  UpdateTransactionInput,
+  UpdateTransactionResult,
   UserAccount,
   UserRole,
 } from "@/types";
@@ -58,6 +60,10 @@ export interface TransactionRepository {
   ): Promise<CreateTransactionResult>;
   getDailyClosing(dateKey: string): Promise<Transaction | null>;
   recordDailyClosing(input: DailyClosingInput): Promise<DailyClosingResult>;
+  update(
+    id: string,
+    input: UpdateTransactionInput
+  ): Promise<UpdateTransactionResult>;
 }
 
 /**

@@ -5,6 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { CheckIcon, InfoIcon } from "@/components/layout/SidebarIcons";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { DownloadActionButtons } from "@/features/reports/components/DownloadActionButtons";
+import { EditTransactionModal } from "@/features/reports/components/EditTransactionModal";
 import { ReportFilterBar } from "@/features/reports/components/ReportFilterBar";
 import { ReportKpiGrid } from "@/features/reports/components/ReportKpiGrid";
 import { ReportProductRecapPanel } from "@/features/reports/components/ReportProductRecapPanel";
@@ -23,6 +24,7 @@ import {
 } from "@/lib/reports/sales-report";
 import { dataProvider } from "@/services";
 import type {
+  Product,
   ReportPeriodType,
   SalesReportData,
   Transaction,
@@ -35,6 +37,12 @@ export default function LaporanPenjualanPage() {
   const [todayKey] = useState<string>(() => toLocalDateKey(new Date()));
   const { session, role, email } = useSession({ fallbackRole: "ketua_kwu" });
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [editingTransaction, setEditingTransaction] =
+    useState<Transaction | null>(null);
+  const [editSuccessBanner, setEditSuccessBanner] = useState<string | null>(
+    null
+  );
 
   const [periodType, setPeriodType] = useState<ReportPeriodType>("daily");
   const [anchorDateKey, setAnchorDateKey] = useState<string>(todayKey);
@@ -50,8 +58,12 @@ export default function LaporanPenjualanPage() {
   const [exportError, setExportError] = useState<string | null>(null);
 
   const loadReportSources = useCallback(async () => {
-    const loadedTrx = await dataProvider.transactions.list();
+    const [loadedTrx, loadedProducts] = await Promise.all([
+      dataProvider.transactions.list(),
+      dataProvider.products.list(),
+    ]);
     setTransactions(loadedTrx);
+    setProducts(loadedProducts);
   }, []);
 
   useEffect(() => {
@@ -169,6 +181,19 @@ export default function LaporanPenjualanPage() {
           onAnchorDateChange={handleAnchorDateChange}
         />
 
+        {editSuccessBanner && (
+          <StatusBanner
+            variant="success"
+            onDismiss={() => setEditSuccessBanner(null)}
+            dismissLabel="Tutup notifikasi pembaruan histori"
+          >
+            <div className="flex items-center gap-2">
+              <CheckIcon className="w-4 h-4 shrink-0" />
+              <span>{editSuccessBanner}</span>
+            </div>
+          </StatusBanner>
+        )}
+
         {downloadBanner && (
           <StatusBanner
             variant="success"
@@ -235,11 +260,36 @@ export default function LaporanPenjualanPage() {
             onWeeklyTabChange={setWeeklyTab}
             onSwitchToWeekly={() => handlePeriodTypeChange("weekly")}
             onJumpToDate={handleAnchorDateChange}
+            onEditTransaction={(trxId) => {
+              const target = transactions.find((t) => t.id === trxId) ?? null;
+              setEditingTransaction(target);
+            }}
           />
 
           <ReportProductRecapPanel report={report} />
         </div>
       </div>
+
+      {editingTransaction && (
+        <EditTransactionModal
+          transaction={editingTransaction}
+          products={products}
+          onSave={(id, input) => dataProvider.transactions.update(id, input)}
+          onSuccess={(result) => {
+            setTransactions((prev) =>
+              prev.map((t) =>
+                t.id === result.transaction.id ? result.transaction : t
+              )
+            );
+            setProducts(result.products);
+            setEditingTransaction(null);
+            setEditSuccessBanner(
+              `Catatan ${result.transaction.code} berhasil diperbarui dan stok produk telah disesuaikan.`
+            );
+          }}
+          onCancel={() => setEditingTransaction(null)}
+        />
+      )}
     </AppShell>
   );
 }

@@ -8,6 +8,8 @@ import type {
   DailyClosingInput,
   DailyClosingResult,
   Transaction,
+  UpdateTransactionInput,
+  UpdateTransactionResult,
 } from "@/types";
 import { getProductsSync } from "./product.repo";
 import { createId, readJson, writeJson } from "./storage-client";
@@ -215,6 +217,197 @@ export function recordDailyClosingSync(
   return { ok: true, transaction, products: updatedProducts };
 }
 
+export function updateTransactionSync(
+  id: string,
+  input: UpdateTransactionInput
+): UpdateTransactionResult {
+  const transactions = getTransactionsSync();
+  const target = transactions.find((t) => t.id === id);
+  if (!target) {
+    return { ok: false, error: "Catatan transaksi tidak ditemukan." };
+  }
+
+  const targetMode = target.recordingMode ?? "per_sale";
+  if (targetMode !== input.recordingMode) {
+    return { ok: false, error: "Mode pencatatan transaksi tidak sesuai." };
+  }
+
+  const products = getProductsSync();
+  const productMap = new Map(products.map((p) => [p.id, p]));
+  const stockDeltas = new Map<string, number>();
+
+  let nextClosingItems: ClosingStockRecordItem[] | undefined;
+  let nextSoldItems: CartItem[] = [];
+
+  if (input.recordingMode === "closing_stock") {
+    const inputMap = new Map(
+      input.items.map((item) => [item.productId, item.remainingStock])
+    );
+    const existingList = target.closingItems ?? [];
+    const seenIds = new Set<string>();
+    const closingList: ClosingStockRecordItem[] = [];
+
+    for (const existing of existingList) {
+      seenIds.add(existing.productId);
+      const nextRemaining = inputMap.has(existing.productId)
+        ? inputMap.get(existing.productId)!
+        : existing.remainingStock;
+      if (
+        !Number.isInteger(nextRemaining) ||
+        nextRemaining < 0 ||
+        nextRemaining > existing.openingStock
+      ) {
+        return {
+          ok: false,
+          error: `Sisa stok '${existing.name}' harus antara 0 s.d. ${existing.openingStock}.`,
+        };
+      }
+      const newSoldQty = Math.max(0, existing.openingStock - nextRemaining);
+      const delta = existing.soldQty - newSoldQty;
+      if (delta !== 0) stockDeltas.set(existing.productId, delta);
+      closingList.push({
+        ...existing,
+        remainingStock: nextRemaining,
+        soldQty: newSoldQty,
+        subtotal: newSoldQty * existing.unitPrice,
+      });
+    }
+
+    for (const product of products) {
+      if (seenIds.has(product.id)) continue;
+      const nextRemaining = inputMap.has(product.id)
+        ? inputMap.get(product.id)!
+        : product.stock;
+      if (
+        !Number.isInteger(nextRemaining) ||
+        nextRemaining < 0 ||
+        nextRemaining > product.stock
+      ) {
+        return {
+          ok: false,
+          error: `Sisa stok '${product.name}' harus antara 0 s.d. ${product.stock}.`,
+        };
+      }
+      const newSoldQty = Math.max(0, product.stock - nextRemaining);
+      if (newSoldQty > 0) stockDeltas.set(product.id, -newSoldQty);
+      closingList.push({
+        productId: product.id,
+        name: product.name,
+        unitPrice: product.price,
+        openingStock: product.stock,
+        remainingStock: nextRemaining,
+        soldQty: newSoldQty,
+        subtotal: newSoldQty * product.price,
+      });
+    }
+
+    nextSoldItems = closingList
+      .filter((i) => i.soldQty > 0)
+      .map((i) => ({
+        productId: i.productId,
+        name: i.name,
+        unitPrice: i.unitPrice,
+        qty: i.soldQty,
+        subtotal: i.subtotal,
+      }));
+    if (nextSoldItems.length === 0) {
+      return {
+        ok: false,
+        error: "Minimal 1 produk harus memiliki jumlah terjual lebih dari 0.",
+      };
+    }
+    nextClosingItems = closingList;
+  } else {
+    const inputMap = new Map(input.items.map((i) => [i.productId, i.qty]));
+    const seenIds = new Set<string>();
+
+    for (const existing of target.items) {
+      seenIds.add(existing.productId);
+      const nextQty = inputMap.has(existing.productId)
+        ? inputMap.get(existing.productId)!
+        : existing.qty;
+      if (!Number.isInteger(nextQty) || nextQty < 0) {
+        return {
+          ok: false,
+          error: `Jumlah '${existing.name}' harus berupa bilangan bulat minimal 0.`,
+        };
+      }
+      const delta = existing.qty - nextQty;
+      if (delta !== 0) stockDeltas.set(existing.productId, delta);
+      if (nextQty > 0) {
+        nextSoldItems.push({
+          ...existing,
+          qty: nextQty,
+          subtotal: nextQty * existing.unitPrice,
+        });
+      }
+    }
+
+    for (const entry of input.items) {
+      if (seenIds.has(entry.productId) || entry.qty <= 0) continue;
+      const product = productMap.get(entry.productId);
+      if (!product) continue;
+      stockDeltas.set(entry.productId, -entry.qty);
+      nextSoldItems.push({
+        productId: product.id,
+        name: product.name,
+        unitPrice: product.price,
+        qty: entry.qty,
+        subtotal: entry.qty * product.price,
+      });
+    }
+
+    if (nextSoldItems.length === 0) {
+      return {
+        ok: false,
+        error: "Minimal 1 item transaksi harus memiliki jumlah lebih dari 0.",
+      };
+    }
+  }
+
+  for (const [productId, delta] of stockDeltas.entries()) {
+    const product = productMap.get(productId);
+    if (!product) continue;
+    if (product.stock + delta < 0) {
+      return {
+        ok: false,
+        error: `Stok '${product.name}' saat ini (${product.stock}) tidak mencukupi untuk menambah penjualan sebanyak ${-delta} pcs.`,
+      };
+    }
+  }
+
+  const now = new Date().toISOString();
+  const updatedProducts = products.map((product) => {
+    const delta = stockDeltas.get(product.id);
+    if (!delta) return product;
+    return {
+      ...product,
+      stock: Math.max(0, product.stock + delta),
+      updatedAt: now,
+    };
+  });
+
+  const updatedTransaction: Transaction = {
+    ...target,
+    items: nextSoldItems,
+    closingItems: nextClosingItems,
+    totalItems: nextSoldItems.reduce((sum, i) => sum + i.qty, 0),
+    totalAmount: nextSoldItems.reduce((sum, i) => sum + i.subtotal, 0),
+  };
+
+  writeJson(STORAGE_KEYS.PRODUCTS, updatedProducts);
+  writeJson(
+    STORAGE_KEYS.TRANSACTIONS,
+    transactions.map((t) => (t.id === id ? updatedTransaction : t))
+  );
+
+  return {
+    ok: true,
+    transaction: updatedTransaction,
+    products: updatedProducts,
+  };
+}
+
 /**
  * Implementasi TransactionRepository berbasis localStorage.
  */
@@ -230,5 +423,8 @@ export const localTransactionRepository: TransactionRepository = {
   },
   async recordDailyClosing(input) {
     return recordDailyClosingSync(input);
+  },
+  async update(id, input) {
+    return updateTransactionSync(id, input);
   },
 };

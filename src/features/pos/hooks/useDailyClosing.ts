@@ -22,6 +22,7 @@ export interface UseDailyClosingResult {
   products: Product[];
   todayClosing: Transaction | null;
   isAlreadyClosedToday: boolean;
+  isEditingClosing: boolean;
   rows: DailyClosingRow[];
   soldRows: DailyClosingRow[];
   totalSoldItems: number;
@@ -33,7 +34,10 @@ export interface UseDailyClosingResult {
   setRemainingInput: (productId: string, value: string) => void;
   stepRemaining: (productId: string, delta: number) => void;
   resetDraft: () => void;
+  startEditingClosing: () => void;
+  cancelEditingClosing: () => void;
   submitDailyClosing: (cashierEmail?: string) => Promise<boolean>;
+  saveEditedClosing: () => Promise<boolean>;
 }
 
 /**
@@ -47,6 +51,7 @@ export function useDailyClosing(): UseDailyClosingResult {
   const [remainingInputs, setRemainingInputs] = useState<
     Record<string, string>
   >({});
+  const [isEditingClosing, setIsEditingClosing] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -109,8 +114,9 @@ export function useDailyClosing(): UseDailyClosingResult {
 
   const rows: DailyClosingRow[] = useMemo(() => {
     return products.map((product) => {
-      if (isAlreadyClosedToday) {
-        const recorded = closingItemMap.get(product.id);
+      const recorded = closingItemMap.get(product.id);
+
+      if (isAlreadyClosedToday && !isEditingClosing) {
         const openingStock = recorded ? recorded.openingStock : product.stock;
         const remainingStock = recorded
           ? recorded.remainingStock
@@ -127,8 +133,18 @@ export function useDailyClosing(): UseDailyClosingResult {
         };
       }
 
-      const openingStock = product.stock;
-      const rawInput = remainingInputs[product.id] ?? String(openingStock);
+      const openingStock = isEditingClosing
+        ? recorded
+          ? recorded.openingStock
+          : product.stock
+        : product.stock;
+      const defaultRemaining = isEditingClosing
+        ? recorded
+          ? recorded.remainingStock
+          : product.stock
+        : openingStock;
+      const rawInput =
+        remainingInputs[product.id] ?? String(defaultRemaining);
       const trimmed = rawInput.trim();
 
       if (trimmed === "") {
@@ -178,7 +194,13 @@ export function useDailyClosing(): UseDailyClosingResult {
         subtotal: soldQty * product.price,
       };
     });
-  }, [products, remainingInputs, isAlreadyClosedToday, closingItemMap]);
+  }, [
+    products,
+    remainingInputs,
+    isAlreadyClosedToday,
+    isEditingClosing,
+    closingItemMap,
+  ]);
 
   const soldRows = useMemo(
     () => rows.filter((row) => row.soldQty > 0),
@@ -214,27 +236,61 @@ export function useDailyClosing(): UseDailyClosingResult {
       const product = products.find((p) => p.id === productId);
       if (!product) return;
 
+      const recorded = isEditingClosing
+        ? closingItemMap.get(productId)
+        : undefined;
+      const maxOpening = recorded ? recorded.openingStock : product.stock;
+      const fallbackRemaining = recorded
+        ? recorded.remainingStock
+        : product.stock;
+
       setRemainingInputs((prev) => {
-        const raw = (prev[productId] ?? String(product.stock)).trim();
-        const current = /^\d+$/.test(raw) ? Number(raw) : product.stock;
-        const next = Math.min(product.stock, Math.max(0, current + delta));
+        const raw = (prev[productId] ?? String(fallbackRemaining)).trim();
+        const current = /^\d+$/.test(raw) ? Number(raw) : fallbackRemaining;
+        const next = Math.min(maxOpening, Math.max(0, current + delta));
         return {
           ...prev,
           [productId]: String(next),
         };
       });
     },
-    [products]
+    [products, isEditingClosing, closingItemMap]
   );
 
   const resetDraft = useCallback(() => {
     setSubmitError(null);
     const resetInputs: Record<string, string> = {};
     for (const product of products) {
-      resetInputs[product.id] = String(product.stock);
+      if (isEditingClosing) {
+        const recorded = closingItemMap.get(product.id);
+        resetInputs[product.id] = String(
+          recorded ? recorded.remainingStock : product.stock
+        );
+      } else {
+        resetInputs[product.id] = String(product.stock);
+      }
     }
     setRemainingInputs(resetInputs);
-  }, [products]);
+  }, [products, isEditingClosing, closingItemMap]);
+
+  const startEditingClosing = useCallback(() => {
+    if (!todayClosing) return;
+    setSubmitError(null);
+    const editInputs: Record<string, string> = {};
+    for (const product of products) {
+      const recorded = closingItemMap.get(product.id);
+      editInputs[product.id] = String(
+        recorded ? recorded.remainingStock : product.stock
+      );
+    }
+    setRemainingInputs(editInputs);
+    setIsEditingClosing(true);
+  }, [todayClosing, products, closingItemMap]);
+
+  const cancelEditingClosing = useCallback(() => {
+    setSubmitError(null);
+    setIsEditingClosing(false);
+  }, []);
 
   const submitDailyClosing = useCallback(
     async (cashierEmail?: string) => {
@@ -280,11 +336,54 @@ export function useDailyClosing(): UseDailyClosingResult {
     [hasValidationErrors, soldRows.length, todayKey, rows]
   );
 
+  const saveEditedClosing = useCallback(async () => {
+    if (!todayClosing) return false;
+    setSubmitError(null);
+
+    if (hasValidationErrors) {
+      setSubmitError(
+        "Periksa kembali input sisa stok yang belum valid sebelum menyimpan perubahan."
+      );
+      return false;
+    }
+
+    if (soldRows.length === 0) {
+      setSubmitError(
+        "Minimal 1 produk harus memiliki jumlah terjual lebih dari 0."
+      );
+      return false;
+    }
+
+    setIsSaving(true);
+    try {
+      const res = await dataProvider.transactions.update(todayClosing.id, {
+        recordingMode: "closing_stock",
+        items: rows.map((row) => ({
+          productId: row.product.id,
+          remainingStock: row.remainingStock,
+        })),
+      });
+
+      if (!res.ok) {
+        setSubmitError(res.error);
+        return false;
+      }
+
+      setProducts(res.products);
+      setTodayClosing(res.transaction);
+      setIsEditingClosing(false);
+      return true;
+    } finally {
+      setIsSaving(false);
+    }
+  }, [todayClosing, hasValidationErrors, soldRows.length, rows]);
+
   return {
     todayKey,
     products,
     todayClosing,
     isAlreadyClosedToday,
+    isEditingClosing,
     rows,
     soldRows,
     totalSoldItems,
@@ -296,6 +395,9 @@ export function useDailyClosing(): UseDailyClosingResult {
     setRemainingInput,
     stepRemaining,
     resetDraft,
+    startEditingClosing,
+    cancelEditingClosing,
     submitDailyClosing,
+    saveEditedClosing,
   };
 }

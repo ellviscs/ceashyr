@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRightIcon,
   FileTextIcon,
+  PencilIcon,
 } from "@/components/layout/SidebarIcons";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { formatRupiah, formatTimeId } from "@/lib/formatters";
@@ -19,6 +20,7 @@ interface ReportTransactionsTableProps {
   onWeeklyTabChange: (tab: "daily_recap" | "transactions") => void;
   onSwitchToWeekly: () => void;
   onJumpToDate: (dateKey: string) => void;
+  onEditTransaction?: (transactionId: string) => void;
 }
 
 /**
@@ -32,6 +34,7 @@ export function ReportTransactionsTable({
   onWeeklyTabChange,
   onSwitchToWeekly,
   onJumpToDate,
+  onEditTransaction,
 }: ReportTransactionsTableProps) {
   const isWeekly = report.periodType === "weekly";
 
@@ -213,6 +216,9 @@ export function ReportTransactionsTable({
                     </th>
                     <th className="text-right py-2.5 px-3 font-medium">Qty</th>
                     <th className="text-right py-2.5 px-3 font-medium">Total</th>
+                    {onEditTransaction && (
+                      <th className="text-right py-2.5 px-3 font-medium">Aksi</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -249,6 +255,21 @@ export function ReportTransactionsTable({
                         <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium whitespace-nowrap">
                           {formatRupiah(entry.totalAmount, true)}
                         </td>
+                        {onEditTransaction && (
+                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                            {entry.source === "kasir" && (
+                              <button
+                                type="button"
+                                onClick={() => onEditTransaction(entry.id)}
+                                aria-label={`Edit catatan ${entry.code}`}
+                                className="h-7 px-2.5 rounded-md bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-[11px] font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr inline-flex items-center gap-1"
+                              >
+                                <PencilIcon className="w-3 h-3" />
+                                <span>Edit</span>
+                              </button>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -262,6 +283,7 @@ export function ReportTransactionsTable({
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums text-ceashyr-orange">
                       {formatRupiah(report.totalRevenue, true)}
                     </td>
+                    {onEditTransaction && <td className="py-2.5 px-3" />}
                   </tr>
                 </tbody>
               </table>

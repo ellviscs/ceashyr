@@ -9,6 +9,7 @@ import type {
   ProductUpdateInput,
   SessionState,
   Transaction,
+  UpdateTransactionInput,
 } from "@/types";
 
 export const OFFLINE_SYNC_CHANGE_EVENT = "ceashyr-offline-sync-change";
@@ -53,6 +54,13 @@ export type QueuedMutation =
       kind: "transaction_create";
       createdAt: string;
       payload: { items: CartItem[]; cashierEmail?: string };
+    }
+  | {
+      id: string;
+      kind: "transaction_update";
+      createdAt: string;
+      transactionId: string;
+      payload: UpdateTransactionInput;
     }
   | {
       id: string;
@@ -293,6 +301,20 @@ function remapMutationIds(
       }));
       return { ...item, payload: { ...item.payload, items: nextItems } };
     }
+    case "transaction_update": {
+      if (item.payload.recordingMode === "closing_stock") {
+        const nextItems = item.payload.items.map((entry) => ({
+          ...entry,
+          productId: tempIdMap.get(entry.productId) ?? entry.productId,
+        }));
+        return { ...item, payload: { ...item.payload, items: nextItems } };
+      }
+      const nextItems = item.payload.items.map((entry) => ({
+        ...entry,
+        productId: tempIdMap.get(entry.productId) ?? entry.productId,
+      }));
+      return { ...item, payload: { ...item.payload, items: nextItems } };
+    }
     default:
       return item;
   }
@@ -326,6 +348,10 @@ async function sendQueuedMutation(
     case "transaction_create":
       url = "/api/transactions";
       method = "POST";
+      break;
+    case "transaction_update":
+      url = `/api/transactions/${encodeURIComponent(item.transactionId)}`;
+      method = "PATCH";
       break;
     case "incoming_goods_create":
       url = "/api/incoming-goods";

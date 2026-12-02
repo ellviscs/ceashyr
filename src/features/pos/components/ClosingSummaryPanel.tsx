@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
+import { ClosingConfirmModal } from "@/features/pos/components/ClosingConfirmModal";
 import type { DailyClosingRow } from "@/features/pos/hooks/useDailyClosing";
 import { formatDateLongId, formatRupiah } from "@/lib/formatters";
 import { parseLocalDateKey } from "@/lib/reports/sales-report";
 
 interface ClosingSummaryPanelProps {
+  mode?: "create" | "edit";
   todayKey: string;
   soldRows: DailyClosingRow[];
   totalSoldItems: number;
@@ -13,6 +15,7 @@ interface ClosingSummaryPanelProps {
   hasValidationErrors: boolean;
   isSaving: boolean;
   onResetDraft: () => void;
+  onCancelEdit?: () => void;
   onSubmit: () => Promise<boolean>;
 }
 
@@ -20,6 +23,7 @@ interface ClosingSummaryPanelProps {
  * Panel ringkasan rekap penjualan tutup toko harian sebelum disimpan (1x per hari).
  */
 export function ClosingSummaryPanel({
+  mode = "create",
   todayKey,
   soldRows,
   totalSoldItems,
@@ -27,6 +31,7 @@ export function ClosingSummaryPanel({
   hasValidationErrors,
   isSaving,
   onResetDraft,
+  onCancelEdit,
   onSubmit,
 }: ClosingSummaryPanelProps) {
   const [confirming, setConfirming] = useState(false);
@@ -101,9 +106,9 @@ export function ClosingSummaryPanel({
       )}
 
       <div className="rounded-lg bg-ceashyr-amber-bg border border-ceashyr-amber-border text-ceashyr-amber-ink px-3.5 py-2.5 text-xs leading-relaxed">
-        <strong>Aturan tutup toko:</strong> Pencatatan dilakukan{" "}
-        <strong>1 kali sehari</strong> sebelum toko ditutup dan langsung
-        memperbarui stok akhir di sistem.
+        <strong>Aturan tutup toko:</strong> Pencatatan dilakukan sebelum toko
+        ditutup dan langsung memperbarui stok akhir di sistem. Jika ada salah
+        input, catatan rekap tetap bisa diedit kembali.
       </div>
 
       <div className="flex items-center justify-between pt-3 border-t border-dashed border-ceashyr-border-strong">
@@ -120,40 +125,40 @@ export function ClosingSummaryPanel({
         </p>
       </div>
 
-      {confirming ? (
-        <div className="rounded-xl bg-ceashyr-peach border border-ceashyr-orange/40 p-3.5 space-y-3">
-          <p className="text-xs font-medium text-ceashyr-ink leading-relaxed">
-            Simpan rekap penjualan tutup toko hari ini? Setelah disimpan, stok
-            memori diperbarui dan tidak dapat dicatat ulang hari ini.
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={isSaving}
-              onClick={() => setConfirming(false)}
-              className="h-9 rounded-lg bg-ceashyr-cream border border-ceashyr-border text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr"
-            >
-              Periksa lagi
-            </button>
-            <button
-              type="button"
-              disabled={!canSubmit}
-              onClick={handleConfirmSubmit}
-              className="h-9 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-xs font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-50"
-            >
-              {isSaving ? "Menyimpan..." : "Ya, tutup toko"}
-            </button>
-          </div>
-        </div>
-      ) : (
+      <div className={mode === "edit" && onCancelEdit ? "grid grid-cols-2 gap-2.5" : ""}>
+        {mode === "edit" && onCancelEdit && (
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={onCancelEdit}
+            className="w-full h-10 rounded-lg bg-ceashyr-cream border border-ceashyr-border-strong text-ceashyr-ink text-xs font-medium hover:bg-ceashyr-field transition-colors duration-150 ease-ceashyr disabled:opacity-50"
+          >
+            Batal edit
+          </button>
+        )}
         <button
           type="button"
           disabled={!canSubmit}
           onClick={() => setConfirming(true)}
           className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr disabled:opacity-45 disabled:cursor-not-allowed"
         >
-          Simpan penjualan &amp; tutup toko
+          {mode === "edit"
+            ? "Simpan perubahan rekap"
+            : "Simpan penjualan & tutup toko"}
         </button>
+      </div>
+
+      {confirming && (
+        <ClosingConfirmModal
+          mode={mode}
+          todayKey={todayKey}
+          soldRows={soldRows}
+          totalSoldItems={totalSoldItems}
+          totalRevenue={totalRevenue}
+          isSaving={isSaving}
+          onCancel={() => setConfirming(false)}
+          onConfirm={handleConfirmSubmit}
+        />
       )}
     </div>
   );

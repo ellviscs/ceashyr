@@ -75,3 +75,23 @@ export type CreateTransactionResult =
 export type DailyClosingResult =
   | { ok: true; transaction: Transaction; products: Product[] }
   | { ok: false; error: string };
+
+/**
+ * Payload pembaruan catatan transaksi atau rekap tutup toko harian yang sudah tersimpan.
+ */
+export type UpdateTransactionInput =
+  | {
+      recordingMode: "closing_stock";
+      items: ClosingStockItemInput[];
+    }
+  | {
+      recordingMode: "per_sale";
+      items: Array<{ productId: string; qty: number }>;
+    };
+
+/**
+ * Hasil operasi pembaruan transaksi beserta kondisi stok produk terbaru.
+ */
+export type UpdateTransactionResult =
+  | { ok: true; transaction: Transaction; products: Product[] }
+  | { ok: false; error: string };

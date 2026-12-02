@@ -16,6 +16,8 @@ import type {
   Product,
   SaleRecordingMode,
   Transaction,
+  UpdateTransactionInput,
+  UpdateTransactionResult,
 } from "@/types";
 
 async function nextTransactionCode(executor: SqlExecutor): Promise<string> {
@@ -482,6 +484,378 @@ export async function recordDailyClosingDb(
           "Penjualan untuk hari ini sudah dicatat sebelum tutup toko. Pencatatan hanya dilakukan 1 kali per hari.",
       };
     }
+    throw err;
+  } finally {
+    tx.close();
+  }
+}
+
+export async function updateTransactionDb(
+  id: string,
+  input: UpdateTransactionInput
+): Promise<UpdateTransactionResult> {
+  const db = await getDb();
+  const tx = await db.transaction("write");
+  try {
+    const trxRes = await tx.execute({
+      sql: `SELECT id, code, total_items, total_amount, cashier_email, recording_mode, closing_date_key, created_at
+            FROM transactions
+            WHERE id = ?
+            LIMIT 1`,
+      args: [id],
+    });
+
+    if (trxRes.rows.length === 0) {
+      await tx.rollback().catch(() => undefined);
+      return { ok: false, error: "Catatan transaksi tidak ditemukan." };
+    }
+
+    const trxRow = trxRes.rows[0];
+    const recordingMode = String(
+      trxRow.recording_mode ?? "per_sale"
+    ) as SaleRecordingMode;
+
+    if (recordingMode !== input.recordingMode) {
+      await tx.rollback().catch(() => undefined);
+      return {
+        ok: false,
+        error: "Mode pencatatan transaksi tidak sesuai.",
+      };
+    }
+
+    const existingItemsRes = await tx.execute({
+      sql: `SELECT id, product_id, product_name, unit_price, qty, subtotal, opening_stock, remaining_stock
+            FROM transaction_items
+            WHERE transaction_id = ?
+            ORDER BY rowid ASC`,
+      args: [id],
+    });
+
+    const activeProducts = await listProductsInsideTx(tx);
+    const activeProductMap = new Map(activeProducts.map((p) => [p.id, p]));
+    const existingByProductId = new Map<string, Row>();
+    for (const row of existingItemsRes.rows) {
+      existingByProductId.set(String(row.product_id), row);
+    }
+
+    const now = new Date().toISOString();
+    const stockDeltas = new Map<string, number>();
+
+    let nextClosingItems: ClosingStockRecordItem[] | undefined;
+    let nextSoldItems: CartItem[] = [];
+
+    if (input.recordingMode === "closing_stock") {
+      const inputMap = new Map(
+        input.items.map((item) => [item.productId, item.remainingStock])
+      );
+
+      for (const item of input.items) {
+        const existingRow = existingByProductId.get(item.productId);
+        const activeProduct = activeProductMap.get(item.productId);
+        if (!existingRow && !activeProduct) {
+          await tx.rollback().catch(() => undefined);
+          return {
+            ok: false,
+            error: `Produk dengan ID '${item.productId}' tidak ditemukan.`,
+          };
+        }
+        const openingStock = existingRow
+          ? existingRow.opening_stock === null ||
+            existingRow.opening_stock === undefined
+            ? Number(existingRow.qty)
+            : Number(existingRow.opening_stock)
+          : activeProduct!.stock;
+        const productName = existingRow
+          ? String(existingRow.product_name)
+          : activeProduct!.name;
+
+        if (
+          !Number.isFinite(item.remainingStock) ||
+          !Number.isInteger(item.remainingStock) ||
+          item.remainingStock < 0
+        ) {
+          await tx.rollback().catch(() => undefined);
+          return {
+            ok: false,
+            error: `Sisa stok '${productName}' harus berupa bilangan bulat minimal 0.`,
+          };
+        }
+        if (item.remainingStock > openingStock) {
+          await tx.rollback().catch(() => undefined);
+          return {
+            ok: false,
+            error: `Sisa stok '${productName}' (${item.remainingStock}) tidak boleh melebihi stok awal (${openingStock}).`,
+          };
+        }
+      }
+
+      const closingList: ClosingStockRecordItem[] = [];
+      const seenIds = new Set<string>();
+
+      for (const existingRow of existingItemsRes.rows) {
+        const productId = String(existingRow.product_id);
+        seenIds.add(productId);
+        const productName = String(existingRow.product_name);
+        const unitPrice = Number(existingRow.unit_price);
+        const oldSoldQty = Number(existingRow.qty);
+        const openingStock =
+          existingRow.opening_stock === null ||
+          existingRow.opening_stock === undefined
+            ? oldSoldQty
+            : Number(existingRow.opening_stock);
+        const oldRemaining =
+          existingRow.remaining_stock === null ||
+          existingRow.remaining_stock === undefined
+            ? Math.max(0, openingStock - oldSoldQty)
+            : Number(existingRow.remaining_stock);
+
+        const nextRemaining = inputMap.has(productId)
+          ? inputMap.get(productId)!
+          : oldRemaining;
+        const newSoldQty = Math.max(0, openingStock - nextRemaining);
+        const delta = oldSoldQty - newSoldQty;
+        if (delta !== 0) {
+          stockDeltas.set(productId, delta);
+        }
+
+        closingList.push({
+          productId,
+          name: productName,
+          unitPrice,
+          openingStock,
+          remainingStock: nextRemaining,
+          soldQty: newSoldQty,
+          subtotal: newSoldQty * unitPrice,
+        });
+      }
+
+      for (const product of activeProducts) {
+        if (seenIds.has(product.id)) continue;
+        const nextRemaining = inputMap.has(product.id)
+          ? inputMap.get(product.id)!
+          : product.stock;
+        const newSoldQty = Math.max(0, product.stock - nextRemaining);
+        if (newSoldQty > 0) {
+          stockDeltas.set(product.id, -newSoldQty);
+        }
+        closingList.push({
+          productId: product.id,
+          name: product.name,
+          unitPrice: product.price,
+          openingStock: product.stock,
+          remainingStock: nextRemaining,
+          soldQty: newSoldQty,
+          subtotal: newSoldQty * product.price,
+        });
+      }
+
+      nextSoldItems = closingList
+        .filter((item) => item.soldQty > 0)
+        .map((item) => ({
+          productId: item.productId,
+          name: item.name,
+          unitPrice: item.unitPrice,
+          qty: item.soldQty,
+          subtotal: item.subtotal,
+        }));
+
+      if (nextSoldItems.length === 0) {
+        await tx.rollback().catch(() => undefined);
+        return {
+          ok: false,
+          error:
+            "Minimal 1 produk harus memiliki jumlah terjual lebih dari 0.",
+        };
+      }
+
+      nextClosingItems = closingList;
+    } else {
+      const inputMap = new Map(
+        input.items.map((item) => [item.productId, item.qty])
+      );
+
+      for (const item of input.items) {
+        const existingRow = existingByProductId.get(item.productId);
+        const activeProduct = activeProductMap.get(item.productId);
+        if (!existingRow && !activeProduct) {
+          await tx.rollback().catch(() => undefined);
+          return {
+            ok: false,
+            error: `Produk dengan ID '${item.productId}' tidak ditemukan.`,
+          };
+        }
+        const productName = existingRow
+          ? String(existingRow.product_name)
+          : activeProduct!.name;
+        if (
+          !Number.isFinite(item.qty) ||
+          !Number.isInteger(item.qty) ||
+          item.qty < 0
+        ) {
+          await tx.rollback().catch(() => undefined);
+          return {
+            ok: false,
+            error: `Jumlah '${productName}' harus berupa bilangan bulat minimal 0.`,
+          };
+        }
+      }
+
+      const seenIds = new Set<string>();
+      for (const existingRow of existingItemsRes.rows) {
+        const productId = String(existingRow.product_id);
+        seenIds.add(productId);
+        const productName = String(existingRow.product_name);
+        const unitPrice = Number(existingRow.unit_price);
+        const oldQty = Number(existingRow.qty);
+        const newQty = inputMap.has(productId)
+          ? inputMap.get(productId)!
+          : oldQty;
+        const delta = oldQty - newQty;
+        if (delta !== 0) {
+          stockDeltas.set(productId, delta);
+        }
+        if (newQty > 0) {
+          nextSoldItems.push({
+            productId,
+            name: productName,
+            unitPrice,
+            qty: newQty,
+            subtotal: newQty * unitPrice,
+          });
+        }
+      }
+
+      for (const item of input.items) {
+        if (seenIds.has(item.productId) || item.qty <= 0) continue;
+        const activeProduct = activeProductMap.get(item.productId)!;
+        stockDeltas.set(item.productId, -item.qty);
+        nextSoldItems.push({
+          productId: activeProduct.id,
+          name: activeProduct.name,
+          unitPrice: activeProduct.price,
+          qty: item.qty,
+          subtotal: item.qty * activeProduct.price,
+        });
+      }
+
+      if (nextSoldItems.length === 0) {
+        await tx.rollback().catch(() => undefined);
+        return {
+          ok: false,
+          error:
+            "Minimal 1 item transaksi harus memiliki jumlah lebih dari 0.",
+        };
+      }
+    }
+
+    // Validasi kecukupan stok untuk produk aktif jika penjualan bertambah (delta < 0)
+    for (const [productId, delta] of stockDeltas.entries()) {
+      const activeProduct = activeProductMap.get(productId);
+      if (!activeProduct) continue;
+      if (activeProduct.stock + delta < 0) {
+        await tx.rollback().catch(() => undefined);
+        return {
+          ok: false,
+          error: `Stok '${activeProduct.name}' saat ini (${activeProduct.stock}) tidak mencukupi untuk menambah penjualan sebanyak ${-delta} pcs.`,
+        };
+      }
+    }
+
+    for (const [productId, delta] of stockDeltas.entries()) {
+      if (delta === 0) continue;
+      const activeProduct = activeProductMap.get(productId);
+      if (!activeProduct) continue;
+      await tx.execute({
+        sql: `UPDATE products
+              SET stock = MIN(100000, MAX(0, stock + ?)), updated_at = ?
+              WHERE id = ? AND deleted_at IS NULL`,
+        args: [delta, now, productId],
+      });
+    }
+
+    const totalItems = nextSoldItems.reduce((sum, item) => sum + item.qty, 0);
+    const totalAmount = nextSoldItems.reduce(
+      (sum, item) => sum + item.subtotal,
+      0
+    );
+
+    await tx.execute({
+      sql: `DELETE FROM transaction_items WHERE transaction_id = ?`,
+      args: [id],
+    });
+
+    if (recordingMode === "closing_stock" && nextClosingItems) {
+      for (let i = 0; i < nextClosingItems.length; i += 1) {
+        const cItem = nextClosingItems[i];
+        await tx.execute({
+          sql: `INSERT INTO transaction_items (id, transaction_id, product_id, product_name, unit_price, qty, subtotal, opening_stock, remaining_stock)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          args: [
+            `${id}-item-${i + 1}`,
+            id,
+            cItem.productId,
+            cItem.name,
+            cItem.unitPrice,
+            cItem.soldQty,
+            cItem.subtotal,
+            cItem.openingStock,
+            cItem.remainingStock,
+          ],
+        });
+      }
+    } else {
+      for (let i = 0; i < nextSoldItems.length; i += 1) {
+        const sItem = nextSoldItems[i];
+        await tx.execute({
+          sql: `INSERT INTO transaction_items (id, transaction_id, product_id, product_name, unit_price, qty, subtotal, opening_stock, remaining_stock)
+                VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL)`,
+          args: [
+            `${id}-item-${i + 1}`,
+            id,
+            sItem.productId,
+            sItem.name,
+            sItem.unitPrice,
+            sItem.qty,
+            sItem.subtotal,
+          ],
+        });
+      }
+    }
+
+    await tx.execute({
+      sql: `UPDATE transactions SET total_items = ?, total_amount = ? WHERE id = ?`,
+      args: [totalItems, totalAmount, id],
+    });
+
+    const syncPayload = await bumpSyncVersion(
+      tx,
+      "transactions",
+      "transaction_updated"
+    );
+    const updatedProducts = await listProductsInsideTx(tx);
+    await tx.commit();
+    publishSyncEvent(syncPayload);
+
+    return {
+      ok: true,
+      transaction: {
+        id,
+        code: String(trxRow.code),
+        items: nextSoldItems,
+        totalItems,
+        totalAmount,
+        cashierEmail: String(trxRow.cashier_email),
+        createdAt: String(trxRow.created_at),
+        recordingMode,
+        closingDateKey: trxRow.closing_date_key
+          ? String(trxRow.closing_date_key)
+          : undefined,
+        closingItems: nextClosingItems,
+      },
+      products: updatedProducts,
+    };
+  } catch (err) {
+    await tx.rollback().catch(() => undefined);
     throw err;
   } finally {
     tx.close();

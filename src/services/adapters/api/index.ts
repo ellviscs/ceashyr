@@ -44,6 +44,8 @@ import type {
   SessionState,
   Transaction,
   UpdateProductResult,
+  UpdateTransactionInput,
+  UpdateTransactionResult,
   UserAccount,
   UserRole,
 } from "@/types";
@@ -460,6 +462,231 @@ function queueOfflineDailyClosing(
   return { ok: true, transaction, products: nextProducts };
 }
 
+function queueOfflineTransactionUpdate(
+  id: string,
+  input: UpdateTransactionInput
+): UpdateTransactionResult {
+  const cachedTransactions = readTransactionsCache();
+  const target = cachedTransactions.find((t) => t.id === id);
+  if (!target) {
+    return {
+      ok: false,
+      error: "Catatan transaksi tidak ditemukan di cache lokal.",
+    };
+  }
+
+  const targetMode = target.recordingMode ?? "per_sale";
+  if (targetMode !== input.recordingMode) {
+    return { ok: false, error: "Mode pencatatan transaksi tidak sesuai." };
+  }
+
+  const cachedProducts = readProductsCache();
+  const productMap = new Map(cachedProducts.map((p) => [p.id, p]));
+  const stockDeltas = new Map<string, number>();
+
+  let nextClosingItems: ClosingStockRecordItem[] | undefined;
+  let nextSoldItems: CartItem[] = [];
+
+  if (input.recordingMode === "closing_stock") {
+    const inputMap = new Map(
+      input.items.map((item) => [item.productId, item.remainingStock])
+    );
+    const existingList = target.closingItems ?? [];
+    const seenIds = new Set<string>();
+    const closingList: ClosingStockRecordItem[] = [];
+
+    for (const existing of existingList) {
+      seenIds.add(existing.productId);
+      const nextRemaining = inputMap.has(existing.productId)
+        ? inputMap.get(existing.productId)!
+        : existing.remainingStock;
+      if (
+        !Number.isInteger(nextRemaining) ||
+        nextRemaining < 0 ||
+        nextRemaining > existing.openingStock
+      ) {
+        return {
+          ok: false,
+          error: `Sisa stok '${existing.name}' harus antara 0 s.d. ${existing.openingStock}.`,
+        };
+      }
+      const newSoldQty = Math.max(0, existing.openingStock - nextRemaining);
+      const delta = existing.soldQty - newSoldQty;
+      if (delta !== 0) {
+        stockDeltas.set(existing.productId, delta);
+      }
+      closingList.push({
+        ...existing,
+        remainingStock: nextRemaining,
+        soldQty: newSoldQty,
+        subtotal: newSoldQty * existing.unitPrice,
+      });
+    }
+
+    for (const product of cachedProducts) {
+      if (seenIds.has(product.id)) continue;
+      const nextRemaining = inputMap.has(product.id)
+        ? inputMap.get(product.id)!
+        : product.stock;
+      if (
+        !Number.isInteger(nextRemaining) ||
+        nextRemaining < 0 ||
+        nextRemaining > product.stock
+      ) {
+        return {
+          ok: false,
+          error: `Sisa stok '${product.name}' harus antara 0 s.d. ${product.stock}.`,
+        };
+      }
+      const newSoldQty = Math.max(0, product.stock - nextRemaining);
+      if (newSoldQty > 0) {
+        stockDeltas.set(product.id, -newSoldQty);
+      }
+      closingList.push({
+        productId: product.id,
+        name: product.name,
+        unitPrice: product.price,
+        openingStock: product.stock,
+        remainingStock: nextRemaining,
+        soldQty: newSoldQty,
+        subtotal: newSoldQty * product.price,
+      });
+    }
+
+    nextSoldItems = closingList
+      .filter((i) => i.soldQty > 0)
+      .map((i) => ({
+        productId: i.productId,
+        name: i.name,
+        unitPrice: i.unitPrice,
+        qty: i.soldQty,
+        subtotal: i.subtotal,
+      }));
+
+    if (nextSoldItems.length === 0) {
+      return {
+        ok: false,
+        error: "Minimal 1 produk harus memiliki jumlah terjual lebih dari 0.",
+      };
+    }
+    nextClosingItems = closingList;
+  } else {
+    const inputMap = new Map(input.items.map((i) => [i.productId, i.qty]));
+    const seenIds = new Set<string>();
+
+    for (const existing of target.items) {
+      seenIds.add(existing.productId);
+      const nextQty = inputMap.has(existing.productId)
+        ? inputMap.get(existing.productId)!
+        : existing.qty;
+      if (!Number.isInteger(nextQty) || nextQty < 0) {
+        return {
+          ok: false,
+          error: `Jumlah '${existing.name}' harus berupa bilangan bulat minimal 0.`,
+        };
+      }
+      const delta = existing.qty - nextQty;
+      if (delta !== 0) {
+        stockDeltas.set(existing.productId, delta);
+      }
+      if (nextQty > 0) {
+        nextSoldItems.push({
+          ...existing,
+          qty: nextQty,
+          subtotal: nextQty * existing.unitPrice,
+        });
+      }
+    }
+
+    for (const entry of input.items) {
+      if (seenIds.has(entry.productId) || entry.qty <= 0) continue;
+      const product = productMap.get(entry.productId);
+      if (!product) continue;
+      stockDeltas.set(entry.productId, -entry.qty);
+      nextSoldItems.push({
+        productId: product.id,
+        name: product.name,
+        unitPrice: product.price,
+        qty: entry.qty,
+        subtotal: entry.qty * product.price,
+      });
+    }
+
+    if (nextSoldItems.length === 0) {
+      return {
+        ok: false,
+        error: "Minimal 1 item transaksi harus memiliki jumlah lebih dari 0.",
+      };
+    }
+  }
+
+  for (const [productId, delta] of stockDeltas.entries()) {
+    const product = productMap.get(productId);
+    if (!product) continue;
+    if (product.stock + delta < 0) {
+      return {
+        ok: false,
+        error: `Stok '${product.name}' saat ini (${product.stock}) tidak mencukupi untuk menambah penjualan sebanyak ${-delta} pcs.`,
+      };
+    }
+  }
+
+  const now = new Date().toISOString();
+  const nextProducts = cachedProducts.map((product) => {
+    const delta = stockDeltas.get(product.id);
+    if (!delta) return product;
+    return {
+      ...product,
+      stock: Math.min(MAX_PRODUCT_STOCK, Math.max(0, product.stock + delta)),
+      updatedAt: now,
+    };
+  });
+
+  const updatedTransaction: Transaction = {
+    ...target,
+    items: nextSoldItems,
+    closingItems: nextClosingItems,
+    totalItems: nextSoldItems.reduce((sum, i) => sum + i.qty, 0),
+    totalAmount: nextSoldItems.reduce((sum, i) => sum + i.subtotal, 0),
+  };
+
+  const nextTransactions = cachedTransactions.map((t) =>
+    t.id === id ? updatedTransaction : t
+  );
+  writeProductsCache(nextProducts);
+  writeTransactionsCache(nextTransactions);
+
+  if (
+    id.startsWith("offline-close-") &&
+    input.recordingMode === "closing_stock" &&
+    target.closingDateKey
+  ) {
+    const queue = readMutationQueue();
+    const updatedQueue = queue.map((item) =>
+      item.kind === "daily_closing" &&
+      item.payload.dateKey === target.closingDateKey
+        ? { ...item, payload: { ...item.payload, items: input.items } }
+        : item
+    );
+    writeMutationQueue(updatedQueue);
+  } else {
+    enqueueMutation({
+      id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      kind: "transaction_update",
+      createdAt: now,
+      transactionId: id,
+      payload: input,
+    });
+  }
+
+  broadcastClientSync("all");
+  return {
+    ok: true,
+    transaction: updatedTransaction,
+    products: nextProducts,
+  };
+}
+
 function queueOfflineIncomingGoods(
   input: IncomingGoodsFormInput
 ): CreateIncomingGoodsResult {
@@ -834,6 +1061,48 @@ export const apiDataProvider: DataProvider = {
         return {
           ok: false,
           error: "Gagal menyimpan rekap tutup toko ke server.",
+        };
+      }
+    },
+    async update(
+      id: string,
+      input: UpdateTransactionInput
+    ): Promise<UpdateTransactionResult> {
+      if (
+        isBrowserOffline() ||
+        id.startsWith("offline-close-") ||
+        id.startsWith("offline-trx-")
+      ) {
+        return queueOfflineTransactionUpdate(id, input);
+      }
+
+      try {
+        const res = await apiJson<UpdateTransactionResult>(
+          `/api/transactions/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(input),
+          }
+        );
+        if (res.data.ok) {
+          const updatedTrx = res.data.transaction;
+          writeProductsCache(res.data.products);
+          const currentTrx = readTransactionsCache();
+          writeTransactionsCache(
+            currentTrx.some((t) => t.id === updatedTrx.id)
+              ? currentTrx.map((t) => (t.id === updatedTrx.id ? updatedTrx : t))
+              : [updatedTrx, ...currentTrx]
+          );
+          broadcastClientSync("all");
+        }
+        return res.data;
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return queueOfflineTransactionUpdate(id, input);
+        }
+        return {
+          ok: false,
+          error: "Gagal memperbarui catatan transaksi di server.",
         };
       }
     },

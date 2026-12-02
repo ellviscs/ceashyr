@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { CheckIcon } from "@/components/layout/SidebarIcons";
 import { StatusBanner } from "@/components/ui/StatusBanner";
@@ -21,11 +21,13 @@ import { useSession } from "@/hooks/useSession";
 export default function KasirPage() {
   const summaryRef = useRef<HTMLDivElement | null>(null);
   const { role, email } = useSession({ fallbackRole: "pengelola" });
+  const [editBanner, setEditBanner] = useState<string | null>(null);
   const {
     todayKey,
     products,
     todayClosing,
     isAlreadyClosedToday,
+    isEditingClosing,
     rows,
     soldRows,
     totalSoldItems,
@@ -36,8 +38,21 @@ export default function KasirPage() {
     setRemainingInput,
     stepRemaining,
     resetDraft,
+    startEditingClosing,
+    cancelEditingClosing,
     submitDailyClosing,
+    saveEditedClosing,
   } = useDailyClosing();
+
+  const handleSaveEdit = async () => {
+    const ok = await saveEditedClosing();
+    if (ok) {
+      setEditBanner(
+        "Perubahan rekap tutup toko berhasil disimpan dan stok sistem telah disesuaikan."
+      );
+    }
+    return ok;
+  };
 
   return (
     <AppShell
@@ -60,9 +75,11 @@ export default function KasirPage() {
             }`}
           />
           <span>
-            {isAlreadyClosedToday
-              ? "Sudah tutup toko hari ini"
-              : "Belum tutup toko · 1× / hari"}
+            {isEditingClosing
+              ? "Mode edit rekap hari ini"
+              : isAlreadyClosedToday
+                ? "Sudah tutup toko hari ini"
+                : "Belum tutup toko · 1× / hari"}
           </span>
         </span>
       }
@@ -72,24 +89,39 @@ export default function KasirPage() {
         <SurfaceCard as="section" className="lg:col-span-8 p-5 md:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-medium text-ceashyr-ink">
-              {isAlreadyClosedToday
-                ? "Stok akhir tersimpan — tutup toko hari ini selesai"
-                : `Input sisa stok hari ini (${products.length} produk)`}
+              {isEditingClosing
+                ? `Edit rekap tutup toko hari ini (${products.length} produk)`
+                : isAlreadyClosedToday
+                  ? "Stok akhir tersimpan — tutup toko hari ini selesai"
+                  : `Input sisa stok hari ini (${products.length} produk)`}
             </h2>
             <span className="font-mono text-xs text-ceashyr-muted">
               Terjual = Stok Memori − Sisa Stok
             </span>
           </div>
 
-          {isAlreadyClosedToday && todayClosing && (
+          {editBanner && !isEditingClosing && (
+            <StatusBanner
+              variant="success"
+              onDismiss={() => setEditBanner(null)}
+              dismissLabel="Tutup notifikasi pembaruan rekap"
+            >
+              <div className="flex items-center gap-2">
+                <CheckIcon className="w-4 h-4 shrink-0" />
+                <span>{editBanner}</span>
+              </div>
+            </StatusBanner>
+          )}
+
+          {isAlreadyClosedToday && todayClosing && !isEditingClosing && !editBanner && (
             <StatusBanner variant="success">
               <div className="flex items-center gap-2">
                 <CheckIcon className="w-4 h-4 shrink-0" />
                 <span>
                   Penjualan hari ini (
                   <span className="font-mono">{todayClosing.code}</span>) telah
-                  dicatat sebelum tutup toko. Stok sistem diperbarui sesuai
-                  sisa stok fisik.
+                  dicatat sebelum tutup toko. Jika ada kesalahan input, tekan{" "}
+                  <strong>Edit rekap hari ini</strong>.
                 </span>
               </div>
             </StatusBanner>
@@ -106,7 +138,7 @@ export default function KasirPage() {
               <ClosingStockCard
                 key={row.product.id}
                 row={row}
-                locked={isAlreadyClosedToday}
+                locked={isAlreadyClosedToday && !isEditingClosing}
                 onChangeRemaining={(val) =>
                   setRemainingInput(row.product.id, val)
                 }
@@ -121,10 +153,18 @@ export default function KasirPage() {
         {/* Panel Kanan: Ringkasan Tutup Toko atau Nota Terkunci */}
         <div ref={summaryRef} className="lg:col-span-4">
           <SurfaceCard as="aside" className="p-5 space-y-4">
-            {isAlreadyClosedToday && todayClosing ? (
-              <ClosingReceipt transaction={todayClosing} role={role} />
+            {isAlreadyClosedToday && todayClosing && !isEditingClosing ? (
+              <ClosingReceipt
+                transaction={todayClosing}
+                role={role}
+                onEditClosing={() => {
+                  setEditBanner(null);
+                  startEditingClosing();
+                }}
+              />
             ) : (
               <ClosingSummaryPanel
+                mode={isEditingClosing ? "edit" : "create"}
                 todayKey={todayKey}
                 soldRows={soldRows}
                 totalSoldItems={totalSoldItems}
@@ -132,14 +172,19 @@ export default function KasirPage() {
                 hasValidationErrors={hasValidationErrors}
                 isSaving={isSaving}
                 onResetDraft={resetDraft}
-                onSubmit={() => submitDailyClosing(email)}
+                onCancelEdit={cancelEditingClosing}
+                onSubmit={
+                  isEditingClosing
+                    ? handleSaveEdit
+                    : () => submitDailyClosing(email)
+                }
               />
             )}
           </SurfaceCard>
         </div>
       </div>
 
-      {!isAlreadyClosedToday && totalSoldItems > 0 && (
+      {(!isAlreadyClosedToday || isEditingClosing) && totalSoldItems > 0 && (
         <MobileClosingFloatingBar
           totalSoldItems={totalSoldItems}
           totalRevenue={totalRevenue}
