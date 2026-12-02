@@ -34,6 +34,7 @@ export async function ensureSchema(db: Client): Promise<void> {
       category TEXT NOT NULL DEFAULT 'Produk Kantin',
       image_url TEXT,
       consignor_name TEXT,
+      consignor_price INTEGER,
       is_new INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -138,9 +139,18 @@ export async function ensureSchema(db: Client): Promise<void> {
   if (!hasConsignorName) {
     await db.execute("ALTER TABLE products ADD COLUMN consignor_name TEXT");
   }
+  const hasConsignorPrice = productCols.rows.some(
+    (row) => String(row.name) === "consignor_price"
+  );
+  if (!hasConsignorPrice) {
+    await db.execute("ALTER TABLE products ADD COLUMN consignor_price INTEGER");
+  }
 
   await db.execute(
     "UPDATE products SET price = 100000000 WHERE price > 100000000"
+  );
+  await db.execute(
+    "UPDATE products SET consignor_price = 100000000 WHERE consignor_price > 100000000"
   );
   await db.execute(
     "UPDATE products SET stock = 100000 WHERE stock > 100000"

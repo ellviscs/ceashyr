@@ -8,8 +8,6 @@ import type {
   CreateIncomingGoodsResult,
   IncomingGoodsRecord,
   LoginResult,
-  OcrExtractedItem,
-  OcrReportRecord,
   Product,
   ProductFormInput,
   ProductUpdateInput,
@@ -68,23 +66,6 @@ export interface IncomingGoodsRepository {
   create(input: IncomingGoodsFormInput): Promise<CreateIncomingGoodsResult>;
 }
 
-export interface OcrRepository {
-  listQueue(): Promise<OcrReportRecord[]>;
-  listReports(): Promise<OcrReportRecord[]>;
-  enqueueOffline(
-    fileName: string,
-    presetKey?: string,
-    imagePreviewUrl?: string
-  ): Promise<OcrReportRecord>;
-  processQueue(recordId?: string): Promise<OcrReportRecord[]>;
-  removeQueueItem?(recordId: string): Promise<void>;
-  saveReport(
-    items: OcrExtractedItem[],
-    fileName: string,
-    imagePreviewUrl?: string
-  ): Promise<OcrReportRecord>;
-}
-
 /**
  * Kontrak DataProvider terpadu agar adapter lokal (localStorage/IndexedDB)
  * dapat ditukar ke backend API / SQL terpusat tanpa menyentuh layer UI.
@@ -94,6 +75,5 @@ export interface DataProvider {
   products: ProductRepository;
   transactions: TransactionRepository;
   incomingGoods: IncomingGoodsRepository;
-  ocr: OcrRepository;
   resetToSeed(): Promise<void>;
 }

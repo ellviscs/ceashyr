@@ -10,6 +10,7 @@ import {
   DEFAULT_MIN_STOCK,
   getProductStockStatus,
 } from "@/features/products/stock-status";
+import { formatRupiah } from "@/lib/formatters";
 import {
   parseNonNegativeIntegerInput,
   parsePositiveRupiahInput,
@@ -20,6 +21,7 @@ import type {
   Product,
   ProductFormErrors,
   ProductFormInput,
+  ProductOwnershipType,
 } from "@/types";
 
 interface ProductFormProps {
@@ -41,20 +43,26 @@ export function ProductForm({
   const [stock, setStock] = useState("");
   const [minStock, setMinStock] = useState(String(DEFAULT_MIN_STOCK));
   const [category, setCategory] = useState("Makanan Ringan");
+  const [ownershipType, setOwnershipType] =
+    useState<ProductOwnershipType>("own");
   const [consignorName, setConsignorName] = useState("");
+  const [consignorPrice, setConsignorPrice] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<ProductFormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const isConsignment = ownershipType === "consignment";
     const payload: ProductFormInput = {
       name,
       price,
       stock,
       minStock,
       category,
-      consignorName: consignorName.trim() || null,
+      ownershipType,
+      consignorName: isConsignment ? consignorName.trim() : null,
+      consignorPrice: isConsignment ? consignorPrice.trim() : null,
       imageUrl,
     };
     const clientErrors = validateProductForm(payload);
@@ -64,13 +72,13 @@ export function ProductForm({
       clientErrors.price ||
       clientErrors.stock ||
       clientErrors.minStock ||
-      formErrors.imageUrl ||
-      formErrors.consignorName
+      clientErrors.consignorName ||
+      clientErrors.consignorPrice ||
+      formErrors.imageUrl
     ) {
       setFormErrors({
         ...clientErrors,
         imageUrl: formErrors.imageUrl,
-        consignorName: formErrors.consignorName,
       });
       return;
     }
@@ -87,7 +95,9 @@ export function ProductForm({
       setPrice("");
       setStock("");
       setMinStock(String(DEFAULT_MIN_STOCK));
+      setOwnershipType("own");
       setConsignorName("");
+      setConsignorPrice("");
       setImageUrl(null);
       setFormErrors({});
       onSuccess(res);
@@ -97,15 +107,28 @@ export function ProductForm({
   };
 
   const numericPrice = parsePositiveRupiahInput(price);
+  const numericConsignorPrice = parsePositiveRupiahInput(consignorPrice);
   const numericStock = parseNonNegativeIntegerInput(stock);
   const numericMinStock = parseNonNegativeIntegerInput(minStock);
+  const isConsignment = ownershipType === "consignment";
+  const hasMarginPreview =
+    isConsignment &&
+    Number.isFinite(numericPrice) &&
+    numericPrice > 0 &&
+    Number.isFinite(numericConsignorPrice) &&
+    numericConsignorPrice > 0;
+  const marginDiff = hasMarginPreview
+    ? numericPrice - numericConsignorPrice
+    : 0;
 
   const hasValidationError = Boolean(
     formErrors.banner ||
       formErrors.name ||
       formErrors.price ||
       formErrors.stock ||
-      formErrors.minStock
+      formErrors.minStock ||
+      formErrors.consignorName ||
+      formErrors.consignorPrice
   );
   const isFormValidPreview =
     name.trim().length > 0 &&
@@ -114,7 +137,11 @@ export function ProductForm({
     Number.isFinite(numericStock) &&
     numericStock >= 1 &&
     Number.isFinite(numericMinStock) &&
-    numericMinStock >= 0;
+    numericMinStock >= 0 &&
+    (!isConsignment ||
+      (consignorName.trim().length > 0 &&
+        Number.isFinite(numericConsignorPrice) &&
+        numericConsignorPrice > 0));
 
   const resolvedStock =
     Number.isFinite(numericStock) && numericStock >= 0 ? numericStock : 0;
@@ -134,7 +161,14 @@ export function ProductForm({
     stock: resolvedStock,
     minStock: resolvedMinStock,
     category,
-    consignorName: consignorName.trim() || undefined,
+    ownershipType,
+    consignorName: isConsignment ? consignorName.trim() || "Penitip" : undefined,
+    consignorPrice:
+      isConsignment &&
+      Number.isFinite(numericConsignorPrice) &&
+      numericConsignorPrice > 0
+        ? numericConsignorPrice
+        : undefined,
     imageUrl: imageUrl ?? undefined,
     createdAt: "",
     updatedAt: "",
@@ -198,63 +232,265 @@ export function ProductForm({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label
-              htmlFor="prod-price"
-              className="block text-xs font-medium text-ceashyr-ink mb-1.5"
-            >
-              Harga jual (Rp)
-            </label>
-            <input
-              id="prod-price"
-              type="text"
-              inputMode="numeric"
-              maxLength={14}
-              value={price}
-              onChange={(e) => {
-                setPrice(e.target.value);
-                if (formErrors.price || formErrors.banner) {
-                  setFormErrors((prev) => ({
-                    ...prev,
-                    price: undefined,
-                    banner: undefined,
-                  }));
-                }
+        <div>
+          <span className="block text-xs font-medium text-ceashyr-ink mb-1.5">
+            Jenis produk
+          </span>
+          <div
+            role="group"
+            aria-label="Pilih jenis produk"
+            className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-ceashyr-field border border-ceashyr-border"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setOwnershipType("own");
+                setFormErrors((prev) => ({
+                  ...prev,
+                  consignorName: undefined,
+                  consignorPrice: undefined,
+                  banner: undefined,
+                }));
               }}
-              placeholder="3000"
-              className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink placeholder:font-sans placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
-                formErrors.price
-                  ? "border-ceashyr-red bg-ceashyr-red-soft/50"
-                  : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
+              className={`h-8 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
+                ownershipType === "own"
+                  ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
+                  : "text-ceashyr-muted hover:text-ceashyr-ink"
               }`}
-            />
-            {formErrors.price && (
-              <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
-                {formErrors.price}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="prod-category"
-              className="block text-xs font-medium text-ceashyr-ink mb-1.5"
             >
-              Kategori
-            </label>
-            <select
-              id="prod-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full h-10 px-3 rounded-lg border border-ceashyr-border bg-ceashyr-field text-sm text-ceashyr-ink focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
+              Produk sendiri
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOwnershipType("consignment");
+                setFormErrors((prev) => ({ ...prev, banner: undefined }));
+              }}
+              className={`h-8 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
+                ownershipType === "consignment"
+                  ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
+                  : "text-ceashyr-muted hover:text-ceashyr-ink"
+              }`}
             >
-              <option value="Makanan Ringan">Makanan Ringan</option>
-              <option value="Minuman Kemasan">Minuman Kemasan</option>
-              <option value="Produk Kantin">Produk Kantin</option>
-            </select>
+              Produk titipan
+            </button>
           </div>
         </div>
+
+        {isConsignment ? (
+          <div className="rounded-xl bg-ceashyr-field/60 border border-ceashyr-border p-4 space-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="prod-consignor"
+                  className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+                >
+                  Nama penitip
+                </label>
+                <input
+                  id="prod-consignor"
+                  type="text"
+                  maxLength={80}
+                  value={consignorName}
+                  onChange={(e) => {
+                    setConsignorName(e.target.value);
+                    if (formErrors.consignorName || formErrors.banner) {
+                      setFormErrors((prev) => ({
+                        ...prev,
+                        consignorName: undefined,
+                        banner: undefined,
+                      }));
+                    }
+                  }}
+                  placeholder="Mis. Bu Sari"
+                  className={`w-full h-10 px-3.5 rounded-lg border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
+                    formErrors.consignorName
+                      ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                      : "border-ceashyr-border bg-ceashyr-cream focus:border-ceashyr-orange"
+                  }`}
+                />
+                {formErrors.consignorName && (
+                  <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                    {formErrors.consignorName}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="prod-category"
+                  className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+                >
+                  Kategori
+                </label>
+                <select
+                  id="prod-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg border border-ceashyr-border bg-ceashyr-cream text-sm text-ceashyr-ink focus:outline-none focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
+                >
+                  <option value="Makanan Ringan">Makanan Ringan</option>
+                  <option value="Minuman Kemasan">Minuman Kemasan</option>
+                  <option value="Produk Kantin">Produk Kantin</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="prod-consignor-price"
+                  className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+                >
+                  Harga titipan / harga asli seller (Rp)
+                </label>
+                <input
+                  id="prod-consignor-price"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={14}
+                  value={consignorPrice}
+                  onChange={(e) => {
+                    setConsignorPrice(e.target.value);
+                    if (formErrors.consignorPrice || formErrors.banner) {
+                      setFormErrors((prev) => ({
+                        ...prev,
+                        consignorPrice: undefined,
+                        banner: undefined,
+                      }));
+                    }
+                  }}
+                  placeholder="2500"
+                  className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink placeholder:font-sans placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
+                    formErrors.consignorPrice
+                      ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                      : "border-ceashyr-border bg-ceashyr-cream focus:border-ceashyr-orange"
+                  }`}
+                />
+                {formErrors.consignorPrice && (
+                  <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                    {formErrors.consignorPrice}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="prod-price"
+                  className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+                >
+                  Harga jual di kantin (Rp)
+                </label>
+                <input
+                  id="prod-price"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={14}
+                  value={price}
+                  onChange={(e) => {
+                    setPrice(e.target.value);
+                    if (formErrors.price || formErrors.banner) {
+                      setFormErrors((prev) => ({
+                        ...prev,
+                        price: undefined,
+                        banner: undefined,
+                      }));
+                    }
+                  }}
+                  placeholder="3000"
+                  className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink placeholder:font-sans placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
+                    formErrors.price
+                      ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                      : "border-ceashyr-border bg-ceashyr-cream focus:border-ceashyr-orange"
+                  }`}
+                />
+                {formErrors.price && (
+                  <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                    {formErrors.price}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {hasMarginPreview && (
+              <div
+                className={`rounded-lg border px-3 py-2 text-xs font-medium flex items-center justify-between gap-2 ${
+                  marginDiff >= 0
+                    ? "bg-ceashyr-green-soft border-ceashyr-green/25 text-ceashyr-green"
+                    : "bg-ceashyr-amber-bg border-ceashyr-amber-border text-ceashyr-amber-ink"
+                }`}
+              >
+                <span>
+                  {marginDiff >= 0
+                    ? "Selisih / margin kantin"
+                    : "Harga jual lebih rendah dari harga titipan"}
+                </span>
+                <span className="font-mono tabular-nums">
+                  {marginDiff >= 0 ? "+" : "-"}
+                  {formatRupiah(Math.abs(marginDiff), true)} / pcs
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="prod-price"
+                className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+              >
+                Harga jual (Rp)
+              </label>
+              <input
+                id="prod-price"
+                type="text"
+                inputMode="numeric"
+                maxLength={14}
+                value={price}
+                onChange={(e) => {
+                  setPrice(e.target.value);
+                  if (formErrors.price || formErrors.banner) {
+                    setFormErrors((prev) => ({
+                      ...prev,
+                      price: undefined,
+                      banner: undefined,
+                    }));
+                  }
+                }}
+                placeholder="3000"
+                className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink placeholder:font-sans placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
+                  formErrors.price
+                    ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                    : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
+                }`}
+              />
+              {formErrors.price && (
+                <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                  {formErrors.price}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="prod-category"
+                className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+              >
+                Kategori
+              </label>
+              <select
+                id="prod-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full h-10 px-3 rounded-lg border border-ceashyr-border bg-ceashyr-field text-sm text-ceashyr-ink focus:outline-none focus:bg-ceashyr-cream focus:border-ceashyr-orange transition-colors duration-150 ease-ceashyr"
+              >
+                <option value="Makanan Ringan">Makanan Ringan</option>
+                <option value="Minuman Kemasan">Minuman Kemasan</option>
+                <option value="Produk Kantin">Produk Kantin</option>
+              </select>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -330,42 +566,6 @@ export function ProductForm({
               </p>
             )}
           </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="prod-consignor"
-            className="block text-xs font-medium text-ceashyr-ink mb-1.5"
-          >
-            Nama penitip (opsional · barang titipan)
-          </label>
-          <input
-            id="prod-consignor"
-            type="text"
-            maxLength={80}
-            value={consignorName}
-            onChange={(e) => {
-              setConsignorName(e.target.value);
-              if (formErrors.consignorName || formErrors.banner) {
-                setFormErrors((prev) => ({
-                  ...prev,
-                  consignorName: undefined,
-                  banner: undefined,
-                }));
-              }
-            }}
-            placeholder="Kosongkan jika stok kantin sendiri, mis. Bu Sari"
-            className={`w-full h-10 px-3.5 rounded-lg border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
-              formErrors.consignorName
-                ? "border-ceashyr-red bg-ceashyr-red-soft/50"
-                : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
-            }`}
-          />
-          {formErrors.consignorName && (
-            <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
-              {formErrors.consignorName}
-            </p>
-          )}
         </div>
 
         <ProductImagePicker

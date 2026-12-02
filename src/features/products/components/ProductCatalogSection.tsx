@@ -171,7 +171,13 @@ export function ProductCatalogSection({
                       {product.name}
                     </p>
                     <p className="font-mono tabular-nums text-xs text-ceashyr-muted">
-                      {formatRupiah(product.price, true)} ·{" "}
+                      {formatRupiah(product.price, true)}
+                      {product.consignorPrice !== undefined && (
+                        <span>
+                          {" "}· Seller {formatRupiah(product.consignorPrice, true)}
+                        </span>
+                      )}
+                      {" "}·{" "}
                       <span className="font-sans">
                         {product.category || "Produk Kantin"}
                       </span>
@@ -266,6 +272,11 @@ export function ProductCatalogSection({
                     </p>
                     <p className="font-mono tabular-nums text-xs text-ceashyr-muted truncate mt-0.5">
                       {formatRupiah(product.price, true)}
+                      {product.consignorPrice !== undefined && (
+                        <span>
+                          {" "}· Seller {formatRupiah(product.consignorPrice, true)}
+                        </span>
+                      )}
                     </p>
                     {product.consignorName && (
                       <p className="text-xs text-ceashyr-peach-ink truncate mt-0.5">

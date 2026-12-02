@@ -23,7 +23,6 @@ export const config = {
     "/ketua/:path*",
     "/produk/:path*",
     "/kasir/:path*",
-    "/rekap-kertas/:path*",
     "/barang-masuk/:path*",
     "/laporan/:path*",
   ],

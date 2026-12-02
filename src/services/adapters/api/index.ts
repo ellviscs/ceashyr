@@ -1,19 +1,15 @@
 import {
   clearOperationalCaches,
-  emitSyncStateChanged,
   enqueueMutation,
   flushOfflineQueue,
   isNetworkError,
   isRetryableHttpStatus,
   readIncomingGoodsCache,
   readMutationQueue,
-  readOcrReportsCache,
   readProductsCache,
   readSessionCache,
   readTransactionsCache,
-  registerExtraOfflineFlush,
   writeIncomingGoodsCache,
-  writeOcrReportsCache,
   writeProductsCache,
   writeSessionCache,
   writeTransactionsCache,
@@ -38,10 +34,9 @@ import type {
   IncomingGoodsFormInput,
   IncomingGoodsRecord,
   LoginResult,
-  OcrExtractedItem,
-  OcrReportRecord,
   Product,
   ProductFormInput,
+  ProductOwnershipType,
   ProductUpdateInput,
   RegisterResult,
   SessionState,
@@ -51,17 +46,8 @@ import type {
   UserRole,
 } from "@/types";
 
-const OUTBOX_STORAGE_KEY = "ceashyr_pending_ocr_outbox";
 const BROADCAST_CHANNEL_NAME = "ceashyr-sync";
 const API_TIMEOUT_MS = 12000;
-
-interface PendingOfflineOcrItem {
-  id: string;
-  fileName: string;
-  presetKey?: string;
-  imagePreviewUrl?: string;
-  createdAt: string;
-}
 
 class NetworkRetryError extends Error {
   constructor(message: string) {
@@ -74,46 +60,8 @@ function isBrowserOffline(): boolean {
   return typeof navigator !== "undefined" && navigator.onLine === false;
 }
 
-function readOutbox(): PendingOfflineOcrItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(OUTBOX_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as PendingOfflineOcrItem[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeOutbox(items: PendingOfflineOcrItem[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(OUTBOX_STORAGE_KEY, JSON.stringify(items));
-    emitSyncStateChanged();
-  } catch {
-    // Abaikan kuota storage penuh
-  }
-}
-
-function toPendingReportRecord(
-  pending: PendingOfflineOcrItem,
-  idx: number
-): OcrReportRecord {
-  return {
-    id: pending.id,
-    code: `OUT-${String(idx + 1).padStart(4, "0")}`,
-    fileName: pending.fileName || "foto-catatan.jpg",
-    imagePreviewUrl: pending.imagePreviewUrl,
-    status: "queued_offline",
-    items: [],
-    totalItems: 0,
-    totalAmount: 0,
-    createdAt: pending.createdAt,
-    notes: "Foto tersimpan di perangkat — menunggu dipindai",
-  };
-}
-
 export function broadcastClientSync(
-  scope: "products" | "transactions" | "ocr" | "all"
+  scope: "products" | "transactions" | "all"
 ): void {
   if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
     return;
@@ -165,44 +113,8 @@ async function apiJson<T>(
   }
 }
 
-export async function flushPendingOfflineOcr(): Promise<number> {
-  const outbox = readOutbox();
-  if (outbox.length === 0) return 0;
-
-  const remaining: PendingOfflineOcrItem[] = [];
-  let flushedCount = 0;
-
-  for (const item of outbox) {
-    try {
-      const res = await apiJson<{ record: OcrReportRecord }>("/api/ocr/queue", {
-        method: "POST",
-        body: JSON.stringify({
-          fileName: item.fileName,
-          presetKey: item.presetKey,
-          imagePreviewUrl: item.imagePreviewUrl,
-        }),
-      });
-      if (res.ok) {
-        flushedCount += 1;
-      } else {
-        remaining.push(item);
-      }
-    } catch {
-      remaining.push(item);
-    }
-  }
-
-  writeOutbox(remaining);
-  if (flushedCount > 0) {
-    broadcastClientSync("ocr");
-  }
-  return flushedCount;
-}
-
-registerExtraOfflineFlush(flushPendingOfflineOcr);
-
 export async function flushAllOfflineQueues(): Promise<number> {
-  return flushOfflineQueue(flushPendingOfflineOcr);
+  return flushOfflineQueue();
 }
 
 async function ensureQueueFlushedIfOnline(): Promise<boolean> {
@@ -210,15 +122,22 @@ async function ensureQueueFlushedIfOnline(): Promise<boolean> {
   if (!hasPending) return false;
   if (isBrowserOffline()) return true;
 
-  await flushOfflineQueue(flushPendingOfflineOcr);
+  await flushOfflineQueue();
   return readMutationQueue().length > 0;
 }
 
 function createOptimisticProduct(input: ProductFormInput): Product {
   const now = new Date().toISOString();
   const trimmedName = input.name.trim();
-  const trimmedConsignor = input.consignorName?.trim();
+  const isOwn = input.ownershipType === "own";
+  const trimmedConsignor = isOwn ? undefined : input.consignorName?.trim() || undefined;
+  const parsedConsignorPrice =
+    !isOwn && input.consignorPrice?.trim()
+      ? parsePositiveRupiahInput(input.consignorPrice)
+      : undefined;
   const trimmedImage = input.imageUrl?.trim();
+  const ownershipType: ProductOwnershipType =
+    trimmedConsignor || parsedConsignorPrice !== undefined ? "consignment" : "own";
 
   return {
     id: `offline-prod-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -228,7 +147,12 @@ function createOptimisticProduct(input: ProductFormInput): Product {
     minStock: parseNonNegativeIntegerInput(input.minStock),
     category: input.category?.trim() || "Produk Kantin",
     imageUrl: trimmedImage || undefined,
-    consignorName: trimmedConsignor || undefined,
+    ownershipType,
+    consignorName: trimmedConsignor,
+    consignorPrice:
+      parsedConsignorPrice !== undefined && Number.isFinite(parsedConsignorPrice)
+        ? parsedConsignorPrice
+        : undefined,
     isNew: true,
     createdAt: now,
     updatedAt: now,
@@ -311,11 +235,25 @@ function queueOfflineProductUpdate(
         : current.imageUrl;
 
   const nextConsignor =
-    input.consignorName === null
+    input.ownershipType === "own"
       ? undefined
-      : input.consignorName !== undefined
-        ? input.consignorName.trim() || undefined
-        : current.consignorName;
+      : input.consignorName === null
+        ? undefined
+        : input.consignorName !== undefined
+          ? input.consignorName.trim() || undefined
+          : current.consignorName;
+
+  let nextConsignorPrice = current.consignorPrice;
+  if (input.ownershipType === "own" || input.consignorPrice === null) {
+    nextConsignorPrice = undefined;
+  } else if (input.consignorPrice !== undefined) {
+    const parsedCP = parsePositiveRupiahInput(input.consignorPrice);
+    nextConsignorPrice =
+      Number.isFinite(parsedCP) && parsedCP > 0 ? parsedCP : undefined;
+  }
+
+  const nextOwnershipType: ProductOwnershipType =
+    nextConsignor || nextConsignorPrice !== undefined ? "consignment" : "own";
 
   const updated: Product = {
     ...current,
@@ -328,7 +266,9 @@ function queueOfflineProductUpdate(
         : current.stock,
     category: input.category?.trim() || current.category,
     imageUrl: nextImageUrl,
+    ownershipType: nextOwnershipType,
     consignorName: nextConsignor,
+    consignorPrice: nextConsignorPrice,
     updatedAt: new Date().toISOString(),
   };
 
@@ -901,154 +841,7 @@ export const apiDataProvider: DataProvider = {
     },
   },
 
-  ocr: {
-    async listQueue(): Promise<OcrReportRecord[]> {
-      try {
-        await flushPendingOfflineOcr();
-        const res = await apiJson<{ queue: OcrReportRecord[] }>(
-          "/api/ocr/queue"
-        );
-        const pendingLocal = readOutbox().map(toPendingReportRecord);
-        return [...pendingLocal, ...(res.data.queue ?? [])];
-      } catch {
-        return readOutbox().map(toPendingReportRecord);
-      }
-    },
-    async listReports(): Promise<OcrReportRecord[]> {
-      try {
-        const stillHasPending = await ensureQueueFlushedIfOnline();
-        if (stillHasPending) {
-          return readOcrReportsCache();
-        }
-        const res = await apiJson<{ reports: OcrReportRecord[] }>(
-          "/api/ocr/reports"
-        );
-        const reports = res.data.reports ?? [];
-        writeOcrReportsCache(reports);
-        return reports;
-      } catch {
-        return readOcrReportsCache();
-      }
-    },
-    async enqueueOffline(
-      fileName: string,
-      presetKey?: string,
-      imagePreviewUrl?: string
-    ): Promise<OcrReportRecord> {
-      try {
-        const res = await apiJson<{ record: OcrReportRecord }>(
-          "/api/ocr/queue",
-          {
-            method: "POST",
-            body: JSON.stringify({ fileName, presetKey, imagePreviewUrl }),
-          }
-        );
-        if (res.ok && res.data.record) {
-          broadcastClientSync("ocr");
-          return res.data.record;
-        }
-      } catch {
-        // Fallback ke outbox lokal saat benar-benar offline
-      }
-
-      const pending: PendingOfflineOcrItem = {
-        id: `outbox-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        fileName,
-        presetKey,
-        imagePreviewUrl,
-        createdAt: new Date().toISOString(),
-      };
-      const updated = [pending, ...readOutbox()];
-      writeOutbox(updated);
-      broadcastClientSync("ocr");
-      return toPendingReportRecord(pending, 0);
-    },
-    async processQueue(recordId?: string): Promise<OcrReportRecord[]> {
-      await flushPendingOfflineOcr();
-      const res = await apiJson<{ remaining: OcrReportRecord[] }>(
-        "/api/ocr/queue/process",
-        {
-          method: "POST",
-          body: JSON.stringify({ recordId }),
-        }
-      );
-      broadcastClientSync("ocr");
-      return res.data.remaining ?? [];
-    },
-    async removeQueueItem(recordId: string): Promise<void> {
-      if (recordId.startsWith("outbox-")) {
-        writeOutbox(readOutbox().filter((item) => item.id !== recordId));
-        broadcastClientSync("ocr");
-        return;
-      }
-      try {
-        await apiJson<{ ok: boolean }>(
-          `/api/ocr/queue?id=${encodeURIComponent(recordId)}`,
-          { method: "DELETE" }
-        );
-        broadcastClientSync("ocr");
-      } catch {
-        // Abaikan jika gagal menghapus antrean sementara
-      }
-    },
-    async saveReport(
-      items: OcrExtractedItem[],
-      fileName: string,
-      imagePreviewUrl?: string
-    ): Promise<OcrReportRecord> {
-      const queueOfflineSave = (): OcrReportRecord => {
-        const now = new Date().toISOString();
-        const cached = readOcrReportsCache();
-        const report: OcrReportRecord = {
-          id: `offline-ocr-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          code: `OCR-TMP-${String(cached.length + 1).padStart(3, "0")}`,
-          fileName,
-          imagePreviewUrl,
-          status: "saved",
-          items,
-          totalItems: items.reduce((sum, item) => sum + item.qtySold, 0),
-          totalAmount: items.reduce((sum, item) => sum + item.subtotal, 0),
-          createdAt: now,
-          notes: "Disimpan sementara di perangkat, akan dikirim ke server saat online",
-        };
-        writeOcrReportsCache([report, ...cached]);
-        enqueueMutation({
-          id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          kind: "ocr_save",
-          createdAt: now,
-          payload: { items, fileName, imagePreviewUrl },
-        });
-        broadcastClientSync("ocr");
-        return report;
-      };
-
-      if (isBrowserOffline()) {
-        return queueOfflineSave();
-      }
-
-      try {
-        const res = await apiJson<{ report: OcrReportRecord }>(
-          "/api/ocr/reports",
-          {
-            method: "POST",
-            body: JSON.stringify({ items, fileName, imagePreviewUrl }),
-          }
-        );
-        const cached = readOcrReportsCache();
-        writeOcrReportsCache([res.data.report, ...cached]);
-        broadcastClientSync("ocr");
-        return res.data.report;
-      } catch (err) {
-        if (isNetworkError(err)) {
-          return queueOfflineSave();
-        }
-        throw err;
-      }
-    },
-  },
-
   async resetToSeed(): Promise<void> {
-    writeOutbox([]);
     clearOperationalCaches();
     await apiJson<{ ok: boolean }>("/api/reset", { method: "POST" });
     broadcastClientSync("all");

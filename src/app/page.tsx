@@ -47,12 +47,6 @@ const SECONDARY_MODULES = [
     href: "/barang-masuk",
     desc: "Catat penerimaan pemasok, lihat selisih nota versus barang fisik, dan perbarui stok otomatis.",
   },
-  {
-    role: "Admin & Pengelola",
-    title: "Rekap kertas OCR",
-    href: "/rekap-kertas",
-    desc: "Ubah foto catatan penjualan kertas menjadi data digital dan antrekan saat offline.",
-  },
 ];
 
 const PREVIEW_LEDGER = [
@@ -122,8 +116,8 @@ export default function HomePage() {
             </h1>
 
             <p className="text-base md:text-lg text-ceashyr-secondary leading-relaxed max-w-[34rem]">
-              Catat penjualan harian lebih cepat, pindai catatan kertas saat
-              antre ramai, dan unduh rekap siap serah untuk himpunan.
+              Catat penjualan harian lebih cepat, kelola stok dan barang titipan,
+              serta unduh laporan siap serah untuk himpunan.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -257,7 +251,7 @@ export default function HomePage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {SECONDARY_MODULES.map((mod) => (
               <Link
                 key={mod.href}

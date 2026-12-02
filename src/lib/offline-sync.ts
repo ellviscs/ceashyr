@@ -4,8 +4,6 @@ import type {
   DailyClosingInput,
   IncomingGoodsFormInput,
   IncomingGoodsRecord,
-  OcrExtractedItem,
-  OcrReportRecord,
   Product,
   ProductFormInput,
   ProductUpdateInput,
@@ -20,9 +18,7 @@ const CACHE_SESSION_KEY = "ceashyr_cache_session_v1";
 const CACHE_PRODUCTS_KEY = "ceashyr_cache_products_v1";
 const CACHE_TRANSACTIONS_KEY = "ceashyr_cache_transactions_v1";
 const CACHE_INCOMING_GOODS_KEY = "ceashyr_cache_incoming_goods_v1";
-const CACHE_OCR_REPORTS_KEY = "ceashyr_cache_ocr_reports_v1";
 const OFFLINE_QUEUE_KEY = "ceashyr_offline_queue_v1";
-const OCR_OUTBOX_KEY = "ceashyr_pending_ocr_outbox";
 const BROADCAST_CHANNEL_NAME = "ceashyr-sync";
 
 export type QueuedMutation =
@@ -57,16 +53,6 @@ export type QueuedMutation =
       kind: "incoming_goods_create";
       createdAt: string;
       payload: IncomingGoodsFormInput;
-    }
-  | {
-      id: string;
-      kind: "ocr_save";
-      createdAt: string;
-      payload: {
-        items: OcrExtractedItem[];
-        fileName: string;
-        imagePreviewUrl?: string;
-      };
     };
 
 export interface OfflineSyncSnapshot {
@@ -150,19 +136,10 @@ export function writeIncomingGoodsCache(records: IncomingGoodsRecord[]): void {
   writeJsonStorage(CACHE_INCOMING_GOODS_KEY, records);
 }
 
-export function readOcrReportsCache(): OcrReportRecord[] {
-  return readJsonStorage<OcrReportRecord[]>(CACHE_OCR_REPORTS_KEY, []);
-}
-
-export function writeOcrReportsCache(reports: OcrReportRecord[]): void {
-  writeJsonStorage(CACHE_OCR_REPORTS_KEY, reports);
-}
-
 export function clearOperationalCaches(): void {
   removeStorage(CACHE_PRODUCTS_KEY);
   removeStorage(CACHE_TRANSACTIONS_KEY);
   removeStorage(CACHE_INCOMING_GOODS_KEY);
-  removeStorage(CACHE_OCR_REPORTS_KEY);
   removeStorage(OFFLINE_QUEUE_KEY);
   emitSyncStateChanged();
 }
@@ -176,13 +153,8 @@ export function writeMutationQueue(queue: QueuedMutation[]): void {
   emitSyncStateChanged();
 }
 
-export function readOcrOutboxCount(): number {
-  const items = readJsonStorage<unknown[]>(OCR_OUTBOX_KEY, []);
-  return Array.isArray(items) ? items.length : 0;
-}
-
 export function getPendingSyncCount(): number {
-  return readMutationQueue().length + readOcrOutboxCount();
+  return readMutationQueue().length;
 }
 
 export function enqueueMutation(mutation: QueuedMutation): void {
@@ -216,7 +188,6 @@ export function isRetryableHttpStatus(status: number): boolean {
 type SyncListener = () => void;
 
 const listeners = new Set<SyncListener>();
-let extraFlushHandler: (() => Promise<number>) | null = null;
 let inFlightFlush: Promise<number> | null = null;
 let justSyncedTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -267,10 +238,6 @@ export function subscribeOfflineSync(listener: SyncListener): () => void {
   return () => {
     listeners.delete(listener);
   };
-}
-
-export function registerExtraOfflineFlush(handler: () => Promise<number>): void {
-  extraFlushHandler = handler;
 }
 
 function broadcastAllSync(): void {
@@ -349,10 +316,6 @@ async function sendQueuedMutation(
       url = "/api/incoming-goods";
       method = "POST";
       break;
-    case "ocr_save":
-      url = "/api/ocr/reports";
-      method = "POST";
-      break;
   }
 
   const response = await fetch(url, {
@@ -381,9 +344,7 @@ async function sendQueuedMutation(
 /**
  * Mengirim antrean mutasi offline ke server secara berurutan (FIFO).
  */
-export async function flushOfflineQueue(
-  extraFlush?: () => Promise<number>
-): Promise<number> {
+export async function flushOfflineQueue(): Promise<number> {
   if (typeof window === "undefined") return 0;
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     setOnlineSnapshot(false);
@@ -396,8 +357,7 @@ export async function flushOfflineQueue(
 
   inFlightFlush = (async () => {
     const initialQueue = readMutationQueue();
-    const hasExtraPending = readOcrOutboxCount() > 0;
-    if (initialQueue.length === 0 && !hasExtraPending) {
+    if (initialQueue.length === 0) {
       return 0;
     }
 
@@ -449,17 +409,7 @@ export async function flushOfflineQueue(
       }
     }
 
-    let extraFlushed = 0;
-    const runExtra = extraFlush ?? extraFlushHandler;
-    if (runExtra) {
-      try {
-        extraFlushed = await runExtra();
-      } catch {
-        extraFlushed = 0;
-      }
-    }
-
-    const totalFlushed = flushedCount + extraFlushed;
+    const totalFlushed = flushedCount;
     const finalPending = getPendingSyncCount();
     const allDone = totalFlushed > 0 && finalPending === 0;
 

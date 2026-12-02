@@ -27,9 +27,9 @@ const QUICK_ACTIONS = [
     desc: "Atur harga jual, stok awal, dan batas minimum barang kantin",
   },
   {
-    href: "/rekap-kertas",
-    title: "Rekap kertas OCR",
-    desc: "Konversi foto catatan kertas menjadi data digital",
+    href: "/barang-masuk",
+    title: "Catat barang masuk",
+    desc: "Catat penerimaan pemasok dan cocokan jumlah di nota",
   },
   {
     href: "/laporan",
@@ -46,18 +46,18 @@ export default function KetuaDashboardPage() {
   const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
   const [totalSales, setTotalSales] = useState(10500);
   const [trxCount, setTrxCount] = useState(1);
-  const [reportCount, setReportCount] = useState(0);
+  const [incomingCount, setIncomingCount] = useState(0);
 
   const loadDashboardData = useCallback(async () => {
-    const [loadedProducts, loadedTrx, loadedReports] = await Promise.all([
+    const [loadedProducts, loadedTrx, loadedIncoming] = await Promise.all([
       dataProvider.products.list(),
       dataProvider.transactions.list(),
-      dataProvider.ocr.listReports(),
+      dataProvider.incomingGoods.list(),
     ]);
     setProducts(loadedProducts);
     setTrxCount(loadedTrx.length);
     setTotalSales(loadedTrx.reduce((sum, t) => sum + t.totalAmount, 0));
-    setReportCount(loadedReports.length);
+    setIncomingCount(loadedIncoming.length);
   }, []);
 
   useEffect(() => {
@@ -99,8 +99,8 @@ export default function KetuaDashboardPage() {
             valueClassName="text-2xl md:text-[26px]"
           />
           <KpiCard
-            label="Rekap kertas"
-            value={`${reportCount} Laporan`}
+            label="Barang masuk"
+            value={`${incomingCount} Nota`}
             valueTone="ink"
             valueClassName="text-2xl md:text-[26px]"
           />

@@ -13,31 +13,25 @@ interface ReportFilterBarProps {
   periodType: ReportPeriodType;
   anchorDateKey: string;
   todayKey: string;
-  includeOcrReports: boolean;
-  savedOcrCount: number;
   isEmpty: boolean;
   shortPeriodLabel: string;
   onPeriodTypeChange: (next: ReportPeriodType) => void;
   onShiftPeriod: (direction: -1 | 1) => void;
   onAnchorDateChange: (dateKey: string) => void;
-  onIncludeOcrChange: (checked: boolean) => void;
 }
 
 /**
- * Toolbar filter periode (Harian/Mingguan), tanggal, dan toggle penggabungan Rekap OCR.
+ * Toolbar filter periode (Harian/Mingguan) dan tanggal laporan.
  */
 export function ReportFilterBar({
   periodType,
   anchorDateKey,
   todayKey,
-  includeOcrReports,
-  savedOcrCount,
   isEmpty,
   shortPeriodLabel,
   onPeriodTypeChange,
   onShiftPeriod,
   onAnchorDateChange,
-  onIncludeOcrChange,
 }: ReportFilterBarProps) {
   const periodPillLabel = isEmpty
     ? `Nihil · ${shortPeriodLabel}`
@@ -135,19 +129,6 @@ export function ReportFilterBar({
             </span>
             <span>Transaksi kasir (POS)</span>
           </span>
-
-          <label className="inline-flex items-center gap-1.5 cursor-pointer select-none text-ceashyr-ink">
-            <input
-              type="checkbox"
-              checked={includeOcrReports}
-              onChange={(e) => onIncludeOcrChange(e.target.checked)}
-              className="w-3.5 h-3.5 accent-ceashyr-forest rounded"
-            />
-            <span>
-              Gabungkan rekap OCR
-              {savedOcrCount > 0 ? ` (${savedOcrCount})` : ""}
-            </span>
-          </label>
         </div>
       </div>
 

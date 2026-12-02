@@ -45,7 +45,7 @@ async function isDatabaseReady(client: Client): Promise<boolean> {
       SELECT
         (SELECT version FROM sync_state WHERE id = 1) AS sync_version,
         (SELECT COUNT(*) FROM users) AS user_count,
-        (SELECT COUNT(*) FROM products WHERE consignor_name IS NULL OR consignor_name IS NOT NULL) AS product_count,
+        (SELECT COUNT(*) FROM products WHERE (consignor_name IS NULL OR consignor_name IS NOT NULL) AND (consignor_price IS NULL OR consignor_price IS NOT NULL)) AS product_count,
         (SELECT COUNT(*) FROM incoming_goods) AS incoming_count
     `);
     const row = res.rows[0];

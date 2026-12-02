@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import type { Row } from "@libsql/client";
 import { normalizeMinStock } from "@/features/products/stock-status";
 import {
+  MAX_CONSIGNOR_NAME_LENGTH,
+  MAX_PRODUCT_PRICE,
   parseNonNegativeIntegerInput,
   parsePositiveRupiahInput,
   validateProductEditForm,
@@ -17,12 +19,12 @@ import type {
   AddProductResult,
   Product,
   ProductFormInput,
+  ProductOwnershipType,
   ProductUpdateInput,
   UpdateProductResult,
 } from "@/types";
 
 const MAX_IMAGE_URL_LENGTH = 450_000;
-const MAX_CONSIGNOR_NAME_LENGTH = 80;
 const SAFE_DATA_IMAGE_RE = /^data:image\/(webp|jpeg|jpg|png|gif);base64,[A-Za-z0-9+/=]+$/i;
 const SAFE_HTTPS_IMAGE_RE = /^https:\/\/[^\s]+$/i;
 const SAFE_LOCAL_IMAGE_RE = /^\/images\/[^\s]+$/i;
@@ -86,7 +88,52 @@ function validateAndNormalizeConsignorName(
   return { ok: true, value: trimmed };
 }
 
+function validateAndNormalizeConsignorPrice(
+  raw: string | null | undefined,
+  ownershipType?: ProductOwnershipType
+):
+  | { ok: true; value: number | null | undefined }
+  | { ok: false; error: string } {
+  if (ownershipType === "own") {
+    return { ok: true, value: null };
+  }
+  if (raw === undefined) {
+    return { ok: true, value: undefined };
+  }
+  if (raw === null) {
+    return { ok: true, value: null };
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: true, value: null };
+  }
+  const parsed = parsePositiveRupiahInput(trimmed);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return {
+      ok: false,
+      error: "Harga titipan (harga asli seller) harus lebih dari Rp 0.",
+    };
+  }
+  if (parsed > MAX_PRODUCT_PRICE) {
+    return {
+      ok: false,
+      error: "Harga titipan maksimal Rp 100.000.000.",
+    };
+  }
+  return { ok: true, value: parsed };
+}
+
 function mapProductRow(row: Row): Product {
+  const consignorName = row.consignor_name
+    ? String(row.consignor_name)
+    : undefined;
+  const consignorPrice =
+    row.consignor_price !== null && row.consignor_price !== undefined
+      ? Number(row.consignor_price)
+      : undefined;
+  const ownershipType: ProductOwnershipType =
+    consignorName || consignorPrice !== undefined ? "consignment" : "own";
+
   return {
     id: String(row.id),
     name: String(row.name),
@@ -99,7 +146,9 @@ function mapProductRow(row: Row): Product {
     ),
     category: row.category ? String(row.category) : "Produk Kantin",
     imageUrl: row.image_url ? String(row.image_url) : undefined,
-    consignorName: row.consignor_name ? String(row.consignor_name) : undefined,
+    ownershipType,
+    consignorName,
+    consignorPrice,
     isNew: Number(row.is_new ?? 0) === 1,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
@@ -108,7 +157,7 @@ function mapProductRow(row: Row): Product {
 
 async function queryProductsList(executor: SqlExecutor): Promise<Product[]> {
   const res = await executor.execute(
-    `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, is_new, created_at, updated_at
+    `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, consignor_price, is_new, created_at, updated_at
      FROM products
      ORDER BY created_at DESC, rowid ASC`
   );
@@ -125,7 +174,7 @@ export async function getProductByIdDb(
 ): Promise<Product | undefined> {
   const db = await getDb();
   const res = await db.execute({
-    sql: `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, is_new, created_at, updated_at
+    sql: `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, consignor_price, is_new, created_at, updated_at
           FROM products WHERE id = ? LIMIT 1`,
     args: [id],
   });
@@ -140,9 +189,18 @@ export async function createProductDb(
   if (!imgCheck.ok) {
     errors.imageUrl = imgCheck.error;
   }
-  const consignorCheck = validateAndNormalizeConsignorName(input.consignorName);
+  const consignorInput =
+    input.ownershipType === "own" ? null : input.consignorName;
+  const consignorCheck = validateAndNormalizeConsignorName(consignorInput);
   if (!consignorCheck.ok) {
     errors.consignorName = consignorCheck.error;
+  }
+  const consignorPriceCheck = validateAndNormalizeConsignorPrice(
+    input.consignorPrice,
+    input.ownershipType
+  );
+  if (!consignorPriceCheck.ok) {
+    errors.consignorPrice = consignorPriceCheck.error;
   }
   if (
     errors.banner ||
@@ -152,8 +210,10 @@ export async function createProductDb(
     errors.minStock ||
     errors.imageUrl ||
     errors.consignorName ||
+    errors.consignorPrice ||
     !imgCheck.ok ||
-    !consignorCheck.ok
+    !consignorCheck.ok ||
+    !consignorPriceCheck.ok
   ) {
     return { ok: false, errors };
   }
@@ -165,6 +225,11 @@ export async function createProductDb(
   const now = new Date().toISOString();
   const normalizedImageUrl = imgCheck.value ?? null;
   const normalizedConsignorName = consignorCheck.value ?? null;
+  const normalizedConsignorPrice = consignorPriceCheck.value ?? null;
+  const ownershipType: ProductOwnershipType =
+    normalizedConsignorName || normalizedConsignorPrice !== null
+      ? "consignment"
+      : "own";
 
   const newProduct: Product = {
     id,
@@ -174,7 +239,9 @@ export async function createProductDb(
     minStock: parsedMinStock,
     category: input.category?.trim() || "Produk Kantin",
     imageUrl: normalizedImageUrl ?? undefined,
+    ownershipType,
     consignorName: normalizedConsignorName ?? undefined,
+    consignorPrice: normalizedConsignorPrice ?? undefined,
     isNew: true,
     createdAt: now,
     updatedAt: now,
@@ -185,8 +252,8 @@ export async function createProductDb(
   try {
     await tx.execute("UPDATE products SET is_new = 0 WHERE is_new = 1");
     await tx.execute({
-      sql: `INSERT INTO products (id, name, price, stock, min_stock, category, image_url, consignor_name, is_new, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      sql: `INSERT INTO products (id, name, price, stock, min_stock, category, image_url, consignor_name, consignor_price, is_new, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       args: [
         newProduct.id,
         newProduct.name,
@@ -196,6 +263,7 @@ export async function createProductDb(
         newProduct.category ?? "Produk Kantin",
         normalizedImageUrl,
         normalizedConsignorName,
+        normalizedConsignorPrice,
         now,
         now,
       ],
@@ -226,9 +294,18 @@ export async function updateProductDb(
   if (!imgCheck.ok) {
     errors.imageUrl = imgCheck.error;
   }
-  const consignorCheck = validateAndNormalizeConsignorName(input.consignorName);
+  const consignorInput =
+    input.ownershipType === "own" ? null : input.consignorName;
+  const consignorCheck = validateAndNormalizeConsignorName(consignorInput);
   if (!consignorCheck.ok) {
     errors.consignorName = consignorCheck.error;
+  }
+  const consignorPriceCheck = validateAndNormalizeConsignorPrice(
+    input.consignorPrice,
+    input.ownershipType
+  );
+  if (!consignorPriceCheck.ok) {
+    errors.consignorPrice = consignorPriceCheck.error;
   }
   if (
     errors.banner ||
@@ -238,8 +315,10 @@ export async function updateProductDb(
     errors.minStock ||
     errors.imageUrl ||
     errors.consignorName ||
+    errors.consignorPrice ||
     !imgCheck.ok ||
-    !consignorCheck.ok
+    !consignorCheck.ok ||
+    !consignorPriceCheck.ok
   ) {
     return { ok: false, errors };
   }
@@ -248,7 +327,7 @@ export async function updateProductDb(
   const tx = await db.transaction("write");
   try {
     const existingRes = await tx.execute({
-      sql: `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, is_new, created_at, updated_at
+      sql: `SELECT id, name, price, stock, min_stock, category, image_url, consignor_name, consignor_price, is_new, created_at, updated_at
             FROM products WHERE id = ? LIMIT 1`,
       args: [id],
     });
@@ -279,10 +358,16 @@ export async function updateProductDb(
       consignorCheck.value === undefined
         ? (current.consignorName ?? null)
         : consignorCheck.value;
+    const nextConsignorPrice =
+      consignorPriceCheck.value === undefined
+        ? (current.consignorPrice ?? null)
+        : consignorPriceCheck.value;
+    const nextOwnershipType: ProductOwnershipType =
+      nextConsignorName || nextConsignorPrice !== null ? "consignment" : "own";
 
     await tx.execute({
       sql: `UPDATE products
-            SET name = ?, price = ?, min_stock = ?, stock = ?, category = ?, image_url = ?, consignor_name = ?, updated_at = ?
+            SET name = ?, price = ?, min_stock = ?, stock = ?, category = ?, image_url = ?, consignor_name = ?, consignor_price = ?, updated_at = ?
             WHERE id = ?`,
       args: [
         input.name.trim(),
@@ -292,6 +377,7 @@ export async function updateProductDb(
         nextCategory,
         nextImageUrl,
         nextConsignorName,
+        nextConsignorPrice,
         now,
         id,
       ],
@@ -315,7 +401,9 @@ export async function updateProductDb(
         stock: parsedStock,
         category: nextCategory,
         imageUrl: nextImageUrl ?? undefined,
+        ownershipType: nextOwnershipType,
         consignorName: nextConsignorName ?? undefined,
+        consignorPrice: nextConsignorPrice ?? undefined,
         updatedAt: now,
       };
 

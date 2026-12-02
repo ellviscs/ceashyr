@@ -56,6 +56,7 @@ export function authenticateAccount(
 }
 
 export const MAX_PRODUCT_NAME_LENGTH = 100;
+export const MAX_CONSIGNOR_NAME_LENGTH = 80;
 export const MAX_PRODUCT_PRICE = 100_000_000;
 export const MAX_PRODUCT_STOCK = 100_000;
 export const MAX_INCOMING_QTY = 100_000;
@@ -128,9 +129,42 @@ export function validateProductForm(input: ProductFormInput): ProductFormErrors 
     errors.minStock = "Batas stok minimum maksimal 100.000 unit.";
   }
 
-  if (errors.name || errors.price || errors.stock || errors.minStock) {
+  if (input.ownershipType === "consignment") {
+    const trimmedConsignor = input.consignorName?.trim() ?? "";
+    if (!trimmedConsignor) {
+      errors.consignorName = "Nama penitip wajib diisi untuk produk titipan.";
+    } else if (trimmedConsignor.length > MAX_CONSIGNOR_NAME_LENGTH) {
+      errors.consignorName = "Nama penitip maksimal 80 karakter.";
+    }
+
+    const parsedConsignorPrice = parsePositiveRupiahInput(
+      input.consignorPrice ?? ""
+    );
+    if (!Number.isFinite(parsedConsignorPrice) || parsedConsignorPrice <= 0) {
+      errors.consignorPrice =
+        "Harga titipan (harga asli seller) harus lebih dari Rp 0.";
+    } else if (parsedConsignorPrice > MAX_PRODUCT_PRICE) {
+      errors.consignorPrice = "Harga titipan maksimal Rp 100.000.000.";
+    }
+  } else if (input.consignorPrice && input.consignorPrice.trim()) {
+    const parsedConsignorPrice = parsePositiveRupiahInput(input.consignorPrice);
+    if (!Number.isFinite(parsedConsignorPrice) || parsedConsignorPrice <= 0) {
+      errors.consignorPrice = "Harga titipan harus lebih dari Rp 0.";
+    } else if (parsedConsignorPrice > MAX_PRODUCT_PRICE) {
+      errors.consignorPrice = "Harga titipan maksimal Rp 100.000.000.";
+    }
+  }
+
+  if (
+    errors.name ||
+    errors.price ||
+    errors.stock ||
+    errors.minStock ||
+    errors.consignorName ||
+    errors.consignorPrice
+  ) {
     errors.banner =
-      "Validasi gagal: periksa kembali isian form — pastikan nama, harga, stok, dan batas minimum valid.";
+      "Validasi gagal: periksa kembali isian form — pastikan seluruh kolom wajib terisi valid.";
   }
 
   return errors;
@@ -224,9 +258,42 @@ export function validateProductEditForm(
     }
   }
 
-  if (errors.name || errors.price || errors.stock || errors.minStock) {
+  if (input.ownershipType === "consignment") {
+    const trimmedConsignor = input.consignorName?.trim() ?? "";
+    if (!trimmedConsignor) {
+      errors.consignorName = "Nama penitip wajib diisi untuk produk titipan.";
+    } else if (trimmedConsignor.length > MAX_CONSIGNOR_NAME_LENGTH) {
+      errors.consignorName = "Nama penitip maksimal 80 karakter.";
+    }
+
+    const parsedConsignorPrice = parsePositiveRupiahInput(
+      input.consignorPrice ?? ""
+    );
+    if (!Number.isFinite(parsedConsignorPrice) || parsedConsignorPrice <= 0) {
+      errors.consignorPrice =
+        "Harga titipan (harga asli seller) harus lebih dari Rp 0.";
+    } else if (parsedConsignorPrice > MAX_PRODUCT_PRICE) {
+      errors.consignorPrice = "Harga titipan maksimal Rp 100.000.000.";
+    }
+  } else if (input.consignorPrice && input.consignorPrice.trim()) {
+    const parsedConsignorPrice = parsePositiveRupiahInput(input.consignorPrice);
+    if (!Number.isFinite(parsedConsignorPrice) || parsedConsignorPrice <= 0) {
+      errors.consignorPrice = "Harga titipan harus lebih dari Rp 0.";
+    } else if (parsedConsignorPrice > MAX_PRODUCT_PRICE) {
+      errors.consignorPrice = "Harga titipan maksimal Rp 100.000.000.";
+    }
+  }
+
+  if (
+    errors.name ||
+    errors.price ||
+    errors.stock ||
+    errors.minStock ||
+    errors.consignorName ||
+    errors.consignorPrice
+  ) {
     errors.banner =
-      "Perubahan ditolak: pastikan nama produk tidak kosong serta harga, stok, dan stok minimum valid.";
+      "Perubahan ditolak: pastikan seluruh kolom wajib produk terisi dengan benar.";
   }
 
   return errors;

@@ -41,8 +41,18 @@ export async function POST(request: Request) {
         : String(body.minStock ?? "5"),
     category: typeof body.category === "string" ? body.category : undefined,
     imageUrl: typeof body.imageUrl === "string" ? body.imageUrl : null,
+    ownershipType:
+      body.ownershipType === "own" || body.ownershipType === "consignment"
+        ? body.ownershipType
+        : undefined,
     consignorName:
       typeof body.consignorName === "string" ? body.consignorName : null,
+    consignorPrice:
+      typeof body.consignorPrice === "string"
+        ? body.consignorPrice
+        : body.consignorPrice !== undefined && body.consignorPrice !== null
+          ? String(body.consignorPrice)
+          : null,
   });
 
   if (!result.ok) {

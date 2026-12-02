@@ -116,18 +116,25 @@ export function ProductCard({
             {product.category || "Produk Kantin"} · Min{" "}
             <span className="font-mono tabular-nums">{product.minStock}</span>
           </p>
-          {product.consignorName && (
+          {(product.ownershipType === "consignment" || product.consignorName) && (
             <p className="text-xs text-ceashyr-peach-ink truncate">
-              Titipan · {product.consignorName}
+              Titipan{product.consignorName ? ` · ${product.consignorName}` : ""}
             </p>
           )}
         </div>
       </div>
 
       <div className="pt-2.5 border-t border-dashed border-ceashyr-border flex items-center justify-between gap-2 w-full">
-        <span className="font-mono tabular-nums text-sm font-medium text-ceashyr-ink">
-          {formatRupiah(product.price, true)}
-        </span>
+        <div className="min-w-0">
+          <span className="font-mono tabular-nums text-sm font-medium text-ceashyr-ink block truncate">
+            {formatRupiah(product.price, true)}
+          </span>
+          {product.consignorPrice !== undefined && (
+            <span className="font-mono tabular-nums text-[11px] text-ceashyr-muted block truncate">
+              Seller {formatRupiah(product.consignorPrice, true)}
+            </span>
+          )}
+        </div>
         <span className={`font-mono tabular-nums text-xs font-medium ${stockColorClass}`}>
           {rightSubtleLabel ?? formatStockLabel(product.stock)}
         </span>

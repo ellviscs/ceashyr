@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ["@libsql/client", "tesseract.js"],
+  serverExternalPackages: ["@libsql/client"],
   images: {
     unoptimized: true,
   },

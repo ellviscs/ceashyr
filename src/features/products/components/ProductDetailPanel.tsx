@@ -91,12 +91,43 @@ export function ProductDetailPanel({
         </div>
 
         <div className="space-y-2.5 text-sm">
+          {product.consignorPrice !== undefined && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-ceashyr-muted text-xs shrink-0">
+                Harga titipan (seller)
+              </span>
+              <span className="font-mono tabular-nums font-medium text-ceashyr-secondary truncate min-w-0">
+                {formatRupiah(product.consignorPrice, true)}
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-3">
-            <span className="text-ceashyr-muted text-xs shrink-0">Harga jual</span>
+            <span className="text-ceashyr-muted text-xs shrink-0">
+              {product.consignorPrice !== undefined
+                ? "Harga jual kantin"
+                : "Harga jual"}
+            </span>
             <span className="font-mono tabular-nums font-medium text-ceashyr-ink truncate min-w-0">
               {formatRupiah(product.price, true)}
             </span>
           </div>
+          {product.consignorPrice !== undefined && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-ceashyr-muted text-xs shrink-0">
+                Margin kantin
+              </span>
+              <span
+                className={`font-mono tabular-nums text-xs font-medium truncate min-w-0 ${
+                  product.price - product.consignorPrice >= 0
+                    ? "text-ceashyr-green"
+                    : "text-ceashyr-amber-ink"
+                }`}
+              >
+                {product.price - product.consignorPrice >= 0 ? "+" : "-"}
+                {formatRupiah(Math.abs(product.price - product.consignorPrice), true)}
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-3">
             <span className="text-ceashyr-muted text-xs shrink-0">Stok tersedia</span>
             <span className="font-mono tabular-nums font-medium text-ceashyr-ink truncate min-w-0">
@@ -130,14 +161,16 @@ export function ProductDetailPanel({
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-ceashyr-muted text-xs">Penitip</span>
-            {product.consignorName ? (
+            <span className="text-ceashyr-muted text-xs">Jenis produk</span>
+            {product.ownershipType === "consignment" ||
+            product.consignorName ||
+            product.consignorPrice !== undefined ? (
               <span className="px-2 py-0.5 rounded-md bg-ceashyr-peach text-ceashyr-peach-ink text-xs font-medium truncate max-w-[260px]">
-                Titipan · {product.consignorName}
+                Titipan{product.consignorName ? ` · ${product.consignorName}` : ""}
               </span>
             ) : (
               <span className="text-xs text-ceashyr-secondary">
-                Stok kantin KWU
+                Produk sendiri (Kantin KWU)
               </span>
             )}
           </div>

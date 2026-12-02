@@ -8,6 +8,8 @@ export type StockAlertStatus = "ok" | "low" | "out";
  */
 export type ProductCategoryFilter = "all" | "makanan" | "minuman" | "low_stock";
 
+export type ProductOwnershipType = "own" | "consignment";
+
 /**
  * Entitas produk yang dijual di kantin.
  */
@@ -19,7 +21,9 @@ export interface Product {
   minStock: number;
   category?: string;
   imageUrl?: string;
+  ownershipType?: ProductOwnershipType;
   consignorName?: string;
+  consignorPrice?: number;
   isNew?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -35,7 +39,9 @@ export interface ProductFormInput {
   minStock: string;
   category?: string;
   imageUrl?: string | null;
+  ownershipType?: ProductOwnershipType;
   consignorName?: string | null;
+  consignorPrice?: string | null;
 }
 
 /**
@@ -48,7 +54,9 @@ export interface ProductUpdateInput {
   stock?: string;
   category?: string;
   imageUrl?: string | null;
+  ownershipType?: ProductOwnershipType;
   consignorName?: string | null;
+  consignorPrice?: string | null;
 }
 
 /**
@@ -62,6 +70,7 @@ export interface ProductFormErrors {
   minStock?: string;
   imageUrl?: string;
   consignorName?: string;
+  consignorPrice?: string;
 }
 
 /**

@@ -62,12 +62,24 @@ export async function PATCH(
         : typeof body.imageUrl === "string"
           ? body.imageUrl
           : null,
+    ownershipType:
+      body.ownershipType === "own" || body.ownershipType === "consignment"
+        ? body.ownershipType
+        : undefined,
     consignorName:
       body.consignorName === undefined
         ? undefined
         : typeof body.consignorName === "string"
           ? body.consignorName
           : null,
+    consignorPrice:
+      body.consignorPrice === undefined
+        ? undefined
+        : typeof body.consignorPrice === "string"
+          ? body.consignorPrice
+          : body.consignorPrice === null
+            ? null
+            : String(body.consignorPrice),
   });
 
   if (!result.ok) {

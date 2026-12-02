@@ -9,13 +9,6 @@ import {
 } from "@/services/adapters/local-storage/auth.repo";
 import { resetAllDataToSeedSync } from "@/services/adapters/local-storage/index";
 import {
-  enqueueOfflineOcrSync,
-  getOcrQueueSync,
-  getOcrReportsSync,
-  processOcrQueueSync,
-  saveDigitalOcrReportSync,
-} from "@/services/adapters/local-storage/ocr.repo";
-import {
   addProductSync,
   getProductByIdSync,
   getProductsSync,
@@ -27,8 +20,6 @@ import {
 } from "@/services/adapters/local-storage/transaction.repo";
 import type {
   CartItem,
-  OcrExtractedItem,
-  OcrReportRecord,
   Product,
   ProductFormErrors,
   ProductFormInput,
@@ -141,43 +132,6 @@ export function createTransaction(
   return createTransactionSync(items, cashierEmail);
 }
 
-// ---------------------------------------------------------------------------
-// Rekap Foto Laporan (OCR) & Antrean Offline (US-16)
-// ---------------------------------------------------------------------------
-
-/** @deprecated Gunakan `dataProvider.ocr.listQueue()` */
-export function getOcrQueue(): OcrReportRecord[] {
-  return getOcrQueueSync();
-}
-
-/** @deprecated Gunakan `dataProvider.ocr.listReports()` */
-export function getOcrReports(): OcrReportRecord[] {
-  return getOcrReportsSync();
-}
-
-/** @deprecated Gunakan `dataProvider.ocr.enqueueOffline()` */
-export function enqueueOfflineOcr(
-  fileName: string,
-  presetKey?: string,
-  imagePreviewUrl?: string
-): OcrReportRecord {
-  return enqueueOfflineOcrSync(fileName, presetKey, imagePreviewUrl);
-}
-
-/** @deprecated Gunakan `dataProvider.ocr.processQueue()` */
-export function processOcrQueue(recordId?: string): OcrReportRecord[] {
-  return processOcrQueueSync(recordId);
-}
-
-/** @deprecated Gunakan `dataProvider.ocr.saveReport()` */
-export function saveDigitalOcrReport(
-  items: OcrExtractedItem[],
-  fileName: string,
-  imagePreviewUrl?: string
-): OcrReportRecord {
-  return saveDigitalOcrReportSync(items, fileName, imagePreviewUrl);
-}
-
 /**
  * Mengambil dan merekap data laporan penjualan harian/mingguan dari database lokal (US-15).
  */
@@ -190,7 +144,7 @@ export function getSalesReportData(
     periodType,
     anchorDateKey,
     transactions: getTransactions(),
-    ocrReports: getOcrReports(),
+    ocrReports: [],
     includeOcrReports,
     session: getSession(),
   });

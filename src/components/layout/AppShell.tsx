@@ -17,7 +17,6 @@ import {
   DashboardGridIcon,
   IncomingGoodsIcon,
   LogoutDoorIcon,
-  PaperOcrCameraIcon,
   ProductCubeIcon,
   SalesReportIcon,
 } from "@/components/layout/SidebarIcons";
@@ -45,8 +44,6 @@ function renderNavIcon(icon: NavIconName, active: boolean): React.ReactNode {
       return <ProductCubeIcon active={active} />;
     case "cashier":
       return <CashierCartIcon active={active} />;
-    case "ocr":
-      return <PaperOcrCameraIcon active={active} />;
     case "incoming":
       return <IncomingGoodsIcon active={active} />;
     case "report":

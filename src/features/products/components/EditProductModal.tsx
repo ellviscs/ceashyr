@@ -10,13 +10,16 @@ import {
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { ProductImagePicker } from "@/features/products/components/ProductImagePicker";
 import { getProductStockStatus } from "@/features/products/stock-status";
+import { formatRupiah } from "@/lib/formatters";
 import {
   parseNonNegativeIntegerInput,
+  parsePositiveRupiahInput,
   validateProductEditForm,
 } from "@/lib/validators";
 import type {
   Product,
   ProductFormErrors,
+  ProductOwnershipType,
   ProductUpdateInput,
   UpdateProductResult,
 } from "@/types";
@@ -28,9 +31,18 @@ interface EditProductModalProps {
   onCancel: () => void;
 }
 
+function resolveInitialOwnership(product: Product): ProductOwnershipType {
+  return (
+    product.ownershipType ??
+    (product.consignorName || product.consignorPrice !== undefined
+      ? "consignment"
+      : "own")
+  );
+}
+
 /**
  * Modal Edit Produk:
- * - Otomatis terisi nama, harga jual, jumlah minimum stok, dan stok saat ini
+ * - Otomatis terisi jenis produk (produk sendiri / titipan), nama, harga jual, harga titipan, stok minimum, dan stok saat ini
  * - Validasi input & pratinjau status stok minimum
  * - Pembaruan harga hanya berlaku untuk transaksi baru (riwayat transaksi lama tetap)
  */
@@ -41,20 +53,30 @@ export function EditProductModal({
   onCancel,
 }: EditProductModalProps) {
   const [name, setName] = useState(product.name);
+  const [ownershipType, setOwnershipType] = useState<ProductOwnershipType>(() =>
+    resolveInitialOwnership(product)
+  );
   const [price, setPrice] = useState(String(product.price));
   const [minStock, setMinStock] = useState(String(product.minStock));
   const [stock, setStock] = useState(String(product.stock));
   const [consignorName, setConsignorName] = useState(product.consignorName ?? "");
+  const [consignorPrice, setConsignorPrice] = useState(
+    product.consignorPrice !== undefined ? String(product.consignorPrice) : ""
+  );
   const [imageUrl, setImageUrl] = useState<string | null>(product.imageUrl ?? null);
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     setName(product.name);
+    setOwnershipType(resolveInitialOwnership(product));
     setPrice(String(product.price));
     setMinStock(String(product.minStock));
     setStock(String(product.stock));
     setConsignorName(product.consignorName ?? "");
+    setConsignorPrice(
+      product.consignorPrice !== undefined ? String(product.consignorPrice) : ""
+    );
     setImageUrl(product.imageUrl ?? null);
     setErrors({});
   }, [product]);
@@ -81,12 +103,15 @@ export function EditProductModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const isConsignment = ownershipType === "consignment";
     const payload: ProductUpdateInput = {
       name,
       price,
       minStock,
       stock,
-      consignorName: consignorName.trim() || null,
+      ownershipType,
+      consignorName: isConsignment ? consignorName.trim() : null,
+      consignorPrice: isConsignment ? consignorPrice.trim() : null,
       imageUrl,
     };
     const clientErrors = validateProductEditForm(payload);
@@ -96,13 +121,13 @@ export function EditProductModal({
       clientErrors.price ||
       clientErrors.stock ||
       clientErrors.minStock ||
-      errors.imageUrl ||
-      errors.consignorName
+      clientErrors.consignorName ||
+      clientErrors.consignorPrice ||
+      errors.imageUrl
     ) {
       setErrors({
         ...clientErrors,
         imageUrl: errors.imageUrl,
-        consignorName: errors.consignorName,
       });
       return;
     }
@@ -122,6 +147,18 @@ export function EditProductModal({
 
   const parsedStock = parseNonNegativeIntegerInput(stock);
   const parsedMinStock = parseNonNegativeIntegerInput(minStock);
+  const numericPrice = parsePositiveRupiahInput(price);
+  const numericConsignorPrice = parsePositiveRupiahInput(consignorPrice);
+  const isConsignment = ownershipType === "consignment";
+  const hasMarginPreview =
+    isConsignment &&
+    Number.isFinite(numericPrice) &&
+    numericPrice > 0 &&
+    Number.isFinite(numericConsignorPrice) &&
+    numericConsignorPrice > 0;
+  const marginDiff = hasMarginPreview
+    ? numericPrice - numericConsignorPrice
+    : 0;
   const previewStatus =
     Number.isFinite(parsedStock) && Number.isFinite(parsedMinStock)
       ? getProductStockStatus(parsedStock, parsedMinStock)
@@ -208,50 +245,245 @@ export function EditProductModal({
             )}
           </div>
 
-          {/* Harga Jual */}
+          {/* Jenis Produk */}
           <div>
-            <label
-              htmlFor="edit-prod-price"
-              className="block text-xs font-medium text-ceashyr-ink mb-1.5"
-            >
-              Harga jual
-            </label>
+            <span className="block text-xs font-medium text-ceashyr-ink mb-1.5">
+              Jenis produk
+            </span>
             <div
-              className={`flex items-center h-10 rounded-lg border px-3.5 gap-2 transition-colors duration-150 ease-ceashyr ${
-                errors.price
-                  ? "border-ceashyr-red bg-ceashyr-red-soft/50"
-                  : "border-ceashyr-border bg-ceashyr-field/70 focus-within:bg-ceashyr-cream focus-within:border-ceashyr-orange"
-              }`}
+              role="group"
+              aria-label="Pilih jenis produk"
+              className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-ceashyr-field border border-ceashyr-border"
             >
-              <span className="font-mono text-xs font-medium text-ceashyr-muted select-none">
-                Rp
-              </span>
-              <input
-                id="edit-prod-price"
-                type="text"
-                inputMode="numeric"
-                maxLength={14}
-                value={price}
-                onChange={(e) => {
-                  setPrice(e.target.value);
-                  if (errors.price || errors.banner) {
-                    setErrors((prev) => ({
-                      ...prev,
-                      price: undefined,
-                      banner: undefined,
-                    }));
-                  }
+              <button
+                type="button"
+                onClick={() => {
+                  setOwnershipType("own");
+                  setErrors((prev) => ({
+                    ...prev,
+                    consignorName: undefined,
+                    consignorPrice: undefined,
+                    banner: undefined,
+                  }));
                 }}
-                placeholder="2500"
-                className="w-full bg-transparent font-mono tabular-nums text-sm text-ceashyr-ink focus:outline-none"
-              />
+                className={`h-8 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
+                  ownershipType === "own"
+                    ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
+                    : "text-ceashyr-muted hover:text-ceashyr-ink"
+                }`}
+              >
+                Produk sendiri
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOwnershipType("consignment");
+                  setErrors((prev) => ({ ...prev, banner: undefined }));
+                }}
+                className={`h-8 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
+                  ownershipType === "consignment"
+                    ? "bg-ceashyr-cream text-ceashyr-ink shadow-ceashyr-card"
+                    : "text-ceashyr-muted hover:text-ceashyr-ink"
+                }`}
+              >
+                Produk titipan
+              </button>
             </div>
-            {errors.price && (
-              <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
-                {errors.price}
-              </p>
-            )}
           </div>
+
+          {isConsignment ? (
+            <div className="rounded-xl bg-ceashyr-field/60 border border-ceashyr-border p-3.5 space-y-3">
+              <div>
+                <label
+                  htmlFor="edit-prod-consignor"
+                  className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+                >
+                  Nama penitip
+                </label>
+                <input
+                  id="edit-prod-consignor"
+                  type="text"
+                  maxLength={80}
+                  value={consignorName}
+                  onChange={(e) => {
+                    setConsignorName(e.target.value);
+                    if (errors.consignorName || errors.banner) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        consignorName: undefined,
+                        banner: undefined,
+                      }));
+                    }
+                  }}
+                  placeholder="Mis. Bu Sari"
+                  className={`w-full h-10 px-3.5 rounded-lg border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
+                    errors.consignorName
+                      ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                      : "border-ceashyr-border bg-ceashyr-cream focus:border-ceashyr-orange"
+                  }`}
+                />
+                {errors.consignorName && (
+                  <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                    {errors.consignorName}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="edit-prod-consignor-price"
+                    className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+                  >
+                    Harga titipan (seller)
+                  </label>
+                  <div
+                    className={`flex items-center h-10 rounded-lg border px-3 gap-1.5 transition-colors duration-150 ease-ceashyr ${
+                      errors.consignorPrice
+                        ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                        : "border-ceashyr-border bg-ceashyr-cream focus-within:border-ceashyr-orange"
+                    }`}
+                  >
+                    <span className="font-mono text-xs font-medium text-ceashyr-muted select-none">
+                      Rp
+                    </span>
+                    <input
+                      id="edit-prod-consignor-price"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={14}
+                      value={consignorPrice}
+                      onChange={(e) => {
+                        setConsignorPrice(e.target.value);
+                        if (errors.consignorPrice || errors.banner) {
+                          setErrors((prev) => ({
+                            ...prev,
+                            consignorPrice: undefined,
+                            banner: undefined,
+                          }));
+                        }
+                      }}
+                      placeholder="2000"
+                      className="w-full bg-transparent font-mono tabular-nums text-sm text-ceashyr-ink focus:outline-none"
+                    />
+                  </div>
+                  {errors.consignorPrice && (
+                    <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                      {errors.consignorPrice}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="edit-prod-price"
+                    className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+                  >
+                    Harga jual di kantin
+                  </label>
+                  <div
+                    className={`flex items-center h-10 rounded-lg border px-3 gap-1.5 transition-colors duration-150 ease-ceashyr ${
+                      errors.price
+                        ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                        : "border-ceashyr-border bg-ceashyr-cream focus-within:border-ceashyr-orange"
+                    }`}
+                  >
+                    <span className="font-mono text-xs font-medium text-ceashyr-muted select-none">
+                      Rp
+                    </span>
+                    <input
+                      id="edit-prod-price"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={14}
+                      value={price}
+                      onChange={(e) => {
+                        setPrice(e.target.value);
+                        if (errors.price || errors.banner) {
+                          setErrors((prev) => ({
+                            ...prev,
+                            price: undefined,
+                            banner: undefined,
+                          }));
+                        }
+                      }}
+                      placeholder="2500"
+                      className="w-full bg-transparent font-mono tabular-nums text-sm text-ceashyr-ink focus:outline-none"
+                    />
+                  </div>
+                  {errors.price && (
+                    <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                      {errors.price}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {hasMarginPreview && (
+                <div
+                  className={`rounded-lg border px-3 py-2 text-xs font-medium flex items-center justify-between gap-2 ${
+                    marginDiff >= 0
+                      ? "bg-ceashyr-green-soft border-ceashyr-green/25 text-ceashyr-green"
+                      : "bg-ceashyr-amber-bg border-ceashyr-amber-border text-ceashyr-amber-ink"
+                  }`}
+                >
+                  <span>
+                    {marginDiff >= 0
+                      ? "Margin kantin"
+                      : "Harga jual di bawah harga titipan"}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {marginDiff >= 0 ? "+" : "-"}
+                    {formatRupiah(Math.abs(marginDiff), true)} / pcs
+                  </span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div>
+              <label
+                htmlFor="edit-prod-price"
+                className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+              >
+                Harga jual
+              </label>
+              <div
+                className={`flex items-center h-10 rounded-lg border px-3.5 gap-2 transition-colors duration-150 ease-ceashyr ${
+                  errors.price
+                    ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                    : "border-ceashyr-border bg-ceashyr-field/70 focus-within:bg-ceashyr-cream focus-within:border-ceashyr-orange"
+                }`}
+              >
+                <span className="font-mono text-xs font-medium text-ceashyr-muted select-none">
+                  Rp
+                </span>
+                <input
+                  id="edit-prod-price"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={14}
+                  value={price}
+                  onChange={(e) => {
+                    setPrice(e.target.value);
+                    if (errors.price || errors.banner) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        price: undefined,
+                        banner: undefined,
+                      }));
+                    }
+                  }}
+                  placeholder="2500"
+                  className="w-full bg-transparent font-mono tabular-nums text-sm text-ceashyr-ink focus:outline-none"
+                />
+              </div>
+              {errors.price && (
+                <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                  {errors.price}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Jumlah Minimum Stok & Stepper Stok */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
@@ -345,42 +577,6 @@ export function EditProductModal({
                 </p>
               )}
             </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="edit-prod-consignor"
-              className="block text-xs font-medium text-ceashyr-ink mb-1.5"
-            >
-              Nama penitip (opsional · barang titipan)
-            </label>
-            <input
-              id="edit-prod-consignor"
-              type="text"
-              maxLength={80}
-              value={consignorName}
-              onChange={(e) => {
-                setConsignorName(e.target.value);
-                if (errors.consignorName || errors.banner) {
-                  setErrors((prev) => ({
-                    ...prev,
-                    consignorName: undefined,
-                    banner: undefined,
-                  }));
-                }
-              }}
-              placeholder="Kosongkan jika stok kantin sendiri, mis. Bu Sari"
-              className={`w-full h-10 px-3.5 rounded-lg border text-sm text-ceashyr-ink placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
-                errors.consignorName
-                  ? "border-ceashyr-red bg-ceashyr-red-soft/50"
-                  : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
-              }`}
-            />
-            {errors.consignorName && (
-              <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
-                {errors.consignorName}
-              </p>
-            )}
           </div>
 
           {/* Indikator Live Status Stok & Catatan Immutabilitas Riwayat */}

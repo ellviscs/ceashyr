@@ -23,7 +23,6 @@ import {
 } from "@/lib/reports/sales-report";
 import { dataProvider } from "@/services";
 import type {
-  OcrReportRecord,
   ReportPeriodType,
   SalesReportData,
   Transaction,
@@ -36,11 +35,9 @@ export default function LaporanPenjualanPage() {
   const [todayKey] = useState<string>(() => toLocalDateKey(new Date()));
   const { session, role, email } = useSession({ fallbackRole: "ketua_kwu" });
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [ocrReports, setOcrReports] = useState<OcrReportRecord[]>([]);
 
   const [periodType, setPeriodType] = useState<ReportPeriodType>("daily");
   const [anchorDateKey, setAnchorDateKey] = useState<string>(todayKey);
-  const [includeOcrReports, setIncludeOcrReports] = useState<boolean>(false);
   const [weeklyTab, setWeeklyTab] = useState<"daily_recap" | "transactions">(
     "daily_recap"
   );
@@ -53,12 +50,8 @@ export default function LaporanPenjualanPage() {
   const [exportError, setExportError] = useState<string | null>(null);
 
   const loadReportSources = useCallback(async () => {
-    const [loadedTrx, loadedOcr] = await Promise.all([
-      dataProvider.transactions.list(),
-      dataProvider.ocr.listReports(),
-    ]);
+    const loadedTrx = await dataProvider.transactions.list();
     setTransactions(loadedTrx);
-    setOcrReports(loadedOcr);
   }, []);
 
   useEffect(() => {
@@ -70,27 +63,22 @@ export default function LaporanPenjualanPage() {
     onSync: loadReportSources,
   });
 
-  const savedOcrCount = useMemo(
-    () => ocrReports.filter((rep) => rep.status === "saved").length,
-    [ocrReports]
-  );
-
   const report: SalesReportData = useMemo(
     () =>
       buildSalesReport({
         periodType,
         anchorDateKey,
         transactions,
-        ocrReports,
-        includeOcrReports,
+        ocrReports: [],
+        includeOcrReports: false,
         session,
       }),
-    [periodType, anchorDateKey, transactions, ocrReports, includeOcrReports, session]
+    [periodType, anchorDateKey, transactions, session]
   );
 
   const latestActivityDateKey = useMemo(
-    () => getLatestActivityDateKey(transactions, ocrReports, includeOcrReports),
-    [transactions, ocrReports, includeOcrReports]
+    () => getLatestActivityDateKey(transactions, [], false),
+    [transactions]
   );
 
   const hasOutOfRangeActivity = Boolean(
@@ -174,17 +162,11 @@ export default function LaporanPenjualanPage() {
           periodType={periodType}
           anchorDateKey={anchorDateKey}
           todayKey={todayKey}
-          includeOcrReports={includeOcrReports}
-          savedOcrCount={savedOcrCount}
           isEmpty={report.isEmpty}
           shortPeriodLabel={report.shortPeriodLabel}
           onPeriodTypeChange={handlePeriodTypeChange}
           onShiftPeriod={handleShiftPeriod}
           onAnchorDateChange={handleAnchorDateChange}
-          onIncludeOcrChange={(checked) => {
-            setIncludeOcrReports(checked);
-            setDownloadBanner(null);
-          }}
         />
 
         {downloadBanner && (
