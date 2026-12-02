@@ -5,6 +5,7 @@ export const CACHE_TAGS = {
   TRANSACTIONS: "transactions",
   INCOMING_GOODS: "incoming-goods",
   DEBTS: "debts",
+  SETTINGS: "settings",
   SYNC: "sync",
 } as const;
 

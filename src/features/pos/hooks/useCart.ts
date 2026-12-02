@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { SEED_PRODUCTS } from "@/constants/seed-data";
+import { useLiveSync } from "@/hooks/useLiveSync";
+import { readProductsCache } from "@/lib/offline-sync";
 import { dataProvider } from "@/services";
 import type { CartItem, Product, Transaction } from "@/types";
 
@@ -23,7 +24,7 @@ export interface UseCartResult {
  * Hook pengelolaan keranjang kasir & pencatatan transaksi (US-05 & US-06).
  */
 export function useCart(): UseCartResult {
-  const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [lastTransaction, setLastTransaction] = useState<Transaction | null>(
     null
@@ -31,15 +32,23 @@ export function useCart(): UseCartResult {
   const [cartError, setCartError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    dataProvider.products.list().then((loaded) => {
-      if (active) setProducts(loaded);
-    });
-    return () => {
-      active = false;
-    };
+  const loadProducts = useCallback(async () => {
+    const loaded = await dataProvider.products.list();
+    setProducts(loaded);
   }, []);
+
+  useEffect(() => {
+    const cached = readProductsCache();
+    if (cached.length > 0) {
+      setProducts(cached);
+    }
+    void loadProducts();
+  }, [loadProducts]);
+
+  useLiveSync({
+    scope: "all",
+    onSync: loadProducts,
+  });
 
   const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
   const totalAmount = cart.reduce((sum, item) => sum + item.subtotal, 0);

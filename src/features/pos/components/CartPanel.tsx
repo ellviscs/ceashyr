@@ -77,7 +77,7 @@ export function CartPanel({
                   type="button"
                   onClick={() => onUpdateQty(item.productId, 1)}
                   aria-label={`Tambah ${item.name}`}
-                  className="w-7 h-7 rounded-lg bg-ceashyr-orange text-white flex items-center justify-center hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+                  className="w-7 h-7 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange flex items-center justify-center hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
                 >
                   <PlusIcon className="w-3.5 h-3.5" />
                 </button>

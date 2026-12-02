@@ -1,5 +1,6 @@
 import type {
   AddProductResult,
+  AppSettings,
   CartItem,
   CreateDebtResult,
   CreateIncomingGoodsResult,
@@ -20,6 +21,8 @@ import type {
   SessionState,
   Transaction,
   UpdateProductResult,
+  UpdateSettingsInput,
+  UpdateSettingsResult,
   UpdateTransactionInput,
   UpdateTransactionResult,
   UserAccount,
@@ -88,6 +91,14 @@ export interface DebtRepository {
 }
 
 /**
+ * Kontrak repository pengaturan global aplikasi (mode kasir, dll).
+ */
+export interface SettingsRepository {
+  get(): Promise<AppSettings>;
+  update(input: UpdateSettingsInput): Promise<UpdateSettingsResult>;
+}
+
+/**
  * Kontrak DataProvider terpadu agar adapter lokal (localStorage/IndexedDB)
  * dapat ditukar ke backend API / SQL terpusat tanpa menyentuh layer UI.
  */
@@ -97,5 +108,6 @@ export interface DataProvider {
   transactions: TransactionRepository;
   incomingGoods: IncomingGoodsRepository;
   debts: DebtRepository;
+  settings: SettingsRepository;
   resetToSeed(): Promise<void>;
 }

@@ -1,5 +1,6 @@
 import type {
   AddProductResult,
+  AppSettings,
   CartItem,
   CreateDebtResult,
   CustomerDebtRecord,
@@ -12,6 +13,8 @@ import type {
   ProductUpdateInput,
   SessionState,
   Transaction,
+  UpdateSettingsInput,
+  UpdateSettingsResult,
   UpdateTransactionInput,
 } from "@/types";
 
@@ -23,6 +26,7 @@ const CACHE_PRODUCTS_KEY = "ceashyr_cache_products_v1";
 const CACHE_TRANSACTIONS_KEY = "ceashyr_cache_transactions_v1";
 const CACHE_INCOMING_GOODS_KEY = "ceashyr_cache_incoming_goods_v1";
 const CACHE_DEBTS_KEY = "ceashyr_cache_debts_v1";
+const CACHE_SETTINGS_KEY = "ceashyr_cache_settings_v1";
 const OFFLINE_QUEUE_KEY = "ceashyr_offline_queue_v1";
 const BROADCAST_CHANNEL_NAME = "ceashyr-sync";
 
@@ -84,6 +88,12 @@ export type QueuedMutation =
       kind: "debt_mark_paid";
       createdAt: string;
       debtId: string;
+    }
+  | {
+      id: string;
+      kind: "settings_update";
+      createdAt: string;
+      payload: UpdateSettingsInput;
     };
 
 export interface OfflineSyncSnapshot {
@@ -175,11 +185,20 @@ export function writeDebtsCache(debts: CustomerDebtRecord[]): void {
   writeJsonStorage(CACHE_DEBTS_KEY, debts);
 }
 
+export function readSettingsCache(): AppSettings | null {
+  return readJsonStorage<AppSettings | null>(CACHE_SETTINGS_KEY, null);
+}
+
+export function writeSettingsCache(settings: AppSettings): void {
+  writeJsonStorage(CACHE_SETTINGS_KEY, settings);
+}
+
 export function clearOperationalCaches(): void {
   removeStorage(CACHE_PRODUCTS_KEY);
   removeStorage(CACHE_TRANSACTIONS_KEY);
   removeStorage(CACHE_INCOMING_GOODS_KEY);
   removeStorage(CACHE_DEBTS_KEY);
+  removeStorage(CACHE_SETTINGS_KEY);
   removeStorage(OFFLINE_QUEUE_KEY);
   emitSyncStateChanged();
 }
@@ -403,6 +422,10 @@ async function sendQueuedMutation(
       method = "PATCH";
       body = undefined;
       break;
+    case "settings_update":
+      url = "/api/settings";
+      method = "PATCH";
+      break;
   }
 
   const response = await fetch(url, {
@@ -428,6 +451,15 @@ async function sendQueuedMutation(
       const data = (await response.clone().json()) as CreateDebtResult;
       if (data.ok) {
         tempServerId = data.debt.id;
+      }
+    } catch {
+      // Abaikan kegagalan parsing opsional
+    }
+  } else if (item.kind === "settings_update" && response.ok) {
+    try {
+      const data = (await response.clone().json()) as UpdateSettingsResult;
+      if (data.ok && data.settings) {
+        writeSettingsCache(data.settings);
       }
     } catch {
       // Abaikan kegagalan parsing opsional

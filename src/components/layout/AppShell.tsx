@@ -19,6 +19,7 @@ import {
   LogoutDoorIcon,
   ProductCubeIcon,
   SalesReportIcon,
+  SettingsGearIcon,
   WalletIcon,
 } from "@/components/layout/SidebarIcons";
 import { OfflineSyncBanner } from "@/components/ui/OfflineSyncBanner";
@@ -51,6 +52,8 @@ function renderNavIcon(icon: NavIconName, active: boolean): React.ReactNode {
       return <WalletIcon active={active} />;
     case "report":
       return <SalesReportIcon active={active} />;
+    case "settings":
+      return <SettingsGearIcon active={active} />;
   }
 }
 
@@ -179,6 +182,18 @@ export function AppShell({
 
         <div className="flex items-center gap-2 shrink-0">
           <ThemeToggle variant="compact" iconOnly />
+          <Link
+            href="/pengaturan"
+            aria-label="Pengaturan"
+            title="Pengaturan"
+            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors duration-150 ease-ceashyr ${
+              activeNav === "pengaturan"
+                ? "bg-ceashyr-peach border-ceashyr-orange/35 text-ceashyr-peach-ink"
+                : "bg-ceashyr-cream border-ceashyr-border text-ceashyr-ink"
+            }`}
+          >
+            <SettingsGearIcon active={activeNav === "pengaturan"} className="w-4 h-4" />
+          </Link>
           <button
             type="button"
             onClick={handleLogout}
@@ -221,25 +236,27 @@ export function AppShell({
       {/* Bottom Navigation Mobile (< 768px) */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-ceashyr-cream/95 backdrop-blur-sm border-t border-ceashyr-border flex items-center justify-around py-2 px-2"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-ceashyr-cream/95 backdrop-blur-sm border-t border-ceashyr-border flex items-center justify-around py-2 px-1"
       >
-        {navItems.map((item) => {
-          const isActive = item.key === activeNav;
-          return (
-            <Link
-              key={item.key}
-              href={item.href}
-              className={`flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 ease-ceashyr ${
-                isActive
-                  ? "bg-ceashyr-peach text-ceashyr-peach-ink"
-                  : "text-ceashyr-secondary"
-              }`}
-            >
-              {renderNavIcon(item.icon, isActive)}
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
+        {navItems
+          .filter((item) => item.key !== "pengaturan")
+          .map((item) => {
+            const isActive = item.key === activeNav;
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                className={`flex flex-col items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors duration-150 ease-ceashyr ${
+                  isActive
+                    ? "bg-ceashyr-peach text-ceashyr-peach-ink"
+                    : "text-ceashyr-secondary"
+                }`}
+              >
+                {renderNavIcon(item.icon, isActive)}
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
       </nav>
     </div>
   );

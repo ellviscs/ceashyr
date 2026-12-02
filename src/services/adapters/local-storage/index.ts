@@ -52,6 +52,20 @@ export const localStorageDataProvider: DataProvider = {
       };
     },
   },
+  settings: {
+    async get() {
+      return { cashierMode: "closing_stock" };
+    },
+    async update(input) {
+      return {
+        ok: true,
+        settings: {
+          cashierMode: input.cashierMode,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    },
+  },
   async resetToSeed() {
     resetAllDataToSeedSync();
   },

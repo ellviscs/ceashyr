@@ -153,6 +153,13 @@ export async function ensureSchema(db: Client): Promise<void> {
       updated_at TEXT NOT NULL,
       last_event TEXT NOT NULL DEFAULT 'init'
     );
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      updated_by TEXT
+    );
   `);
 
   const productCols = await db.execute("PRAGMA table_info(products)");

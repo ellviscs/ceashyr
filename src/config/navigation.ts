@@ -6,7 +6,8 @@ export type NavKey =
   | "kasir"
   | "barang_masuk"
   | "utang"
-  | "laporan";
+  | "laporan"
+  | "pengaturan";
 
 export type NavIconName =
   | "dashboard"
@@ -14,7 +15,8 @@ export type NavIconName =
   | "cashier"
   | "incoming"
   | "debt"
-  | "report";
+  | "report"
+  | "settings";
 
 export interface NavRouteConfig {
   key: NavKey;
@@ -86,6 +88,14 @@ export const APP_NAV_ROUTES: readonly NavRouteConfig[] = [
     icon: "report",
     roles: ["ketua_kwu", "pengelola"],
     order: { ketua_kwu: 6, pengelola: 6 },
+  },
+  {
+    key: "pengaturan",
+    label: "Pengaturan",
+    href: "/pengaturan",
+    icon: "settings",
+    roles: ["ketua_kwu", "pengelola"],
+    order: { ketua_kwu: 7, pengelola: 7 },
   },
 ];
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { CheckIcon } from "@/components/layout/SidebarIcons";
 import { formatDateTimeId, formatRupiah } from "@/lib/formatters";
 import type { Transaction } from "@/types";
@@ -55,13 +56,21 @@ export function TransactionReceipt({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onNewSale}
-        className="w-full h-10 rounded-lg bg-ceashyr-orange text-white text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
-      >
-        Catat penjualan baru
-      </button>
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={onNewSale}
+          className="w-full h-10 rounded-lg bg-ceashyr-orange text-ceashyr-on-orange text-sm font-medium hover:bg-ceashyr-orange-hover transition-colors duration-150 ease-ceashyr"
+        >
+          Catat penjualan baru
+        </button>
+        <Link
+          href="/laporan"
+          className="w-full h-9 rounded-lg bg-ceashyr-field border border-ceashyr-border hover:border-ceashyr-border-strong text-xs font-medium text-ceashyr-ink flex items-center justify-center transition-colors duration-150 ease-ceashyr"
+        >
+          Lihat &amp; edit di Laporan →
+        </Link>
+      </div>
     </div>
   );
 }

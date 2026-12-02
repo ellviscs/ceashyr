@@ -9,12 +9,14 @@ import {
   readMutationQueue,
   readProductsCache,
   readSessionCache,
+  readSettingsCache,
   readTransactionsCache,
   writeDebtsCache,
   writeIncomingGoodsCache,
   writeMutationQueue,
   writeProductsCache,
   writeSessionCache,
+  writeSettingsCache,
   writeTransactionsCache,
 } from "@/lib/offline-sync";
 import {
@@ -29,6 +31,7 @@ import {
 import type { DataProvider } from "@/services/contracts";
 import type {
   AddProductResult,
+  AppSettings,
   CartItem,
   ClosingStockRecordItem,
   CreateDebtResult,
@@ -51,6 +54,8 @@ import type {
   SessionState,
   Transaction,
   UpdateProductResult,
+  UpdateSettingsInput,
+  UpdateSettingsResult,
   UpdateTransactionInput,
   UpdateTransactionResult,
   UserAccount,
@@ -1335,6 +1340,70 @@ export const apiDataProvider: DataProvider = {
         return {
           ok: false,
           error: "Gagal menandai pelunasan utang di server.",
+        };
+      }
+    },
+  },
+
+  settings: {
+    async get(): Promise<AppSettings> {
+      try {
+        const stillHasPending = await ensureQueueFlushedIfOnline();
+        if (stillHasPending) {
+          return readSettingsCache() ?? { cashierMode: "closing_stock" };
+        }
+        const res = await apiJson<{ settings: AppSettings }>("/api/settings");
+        const settings = res.data.settings ?? { cashierMode: "closing_stock" };
+        writeSettingsCache(settings);
+        return settings;
+      } catch {
+        return readSettingsCache() ?? { cashierMode: "closing_stock" };
+      }
+    },
+    async update(input: UpdateSettingsInput): Promise<UpdateSettingsResult> {
+      const optimistic: AppSettings = {
+        cashierMode: input.cashierMode,
+        updatedAt: new Date().toISOString(),
+        updatedBy: readSessionCache()?.email,
+      };
+
+      if (isBrowserOffline()) {
+        enqueueMutation({
+          id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          kind: "settings_update",
+          createdAt: optimistic.updatedAt!,
+          payload: input,
+        });
+        writeSettingsCache(optimistic);
+        broadcastClientSync("all");
+        return { ok: true, settings: optimistic, offlineQueued: true };
+      }
+
+      try {
+        const res = await apiJson<UpdateSettingsResult>("/api/settings", {
+          method: "PATCH",
+          body: JSON.stringify(input),
+        });
+        if (res.data.ok && res.data.settings) {
+          writeSettingsCache(res.data.settings);
+          broadcastClientSync("all");
+        }
+        return res.data;
+      } catch (err) {
+        if (isNetworkError(err)) {
+          enqueueMutation({
+            id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            kind: "settings_update",
+            createdAt: optimistic.updatedAt!,
+            payload: input,
+          });
+          writeSettingsCache(optimistic);
+          broadcastClientSync("all");
+          return { ok: true, settings: optimistic, offlineQueued: true };
+        }
+        return {
+          ok: false,
+          error: "Gagal menyimpan pengaturan global ke server.",
         };
       }
     },
