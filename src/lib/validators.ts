@@ -124,11 +124,13 @@ export function validateProductForm(input: ProductFormInput): ProductFormErrors 
     errors.stock = "Stok maksimal 100.000 unit.";
   }
 
-  const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
-  if (!Number.isFinite(parsedMinStock) || parsedMinStock < 0) {
-    errors.minStock = "Batas stok minimum harus berupa angka bulat (≥ 0).";
-  } else if (parsedMinStock > MAX_PRODUCT_STOCK) {
-    errors.minStock = "Batas stok minimum maksimal 100.000 unit.";
+  if (input.ownershipType !== "consignment") {
+    const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
+    if (!Number.isFinite(parsedMinStock) || parsedMinStock < 0) {
+      errors.minStock = "Batas stok minimum harus berupa angka bulat (≥ 0).";
+    } else if (parsedMinStock > MAX_PRODUCT_STOCK) {
+      errors.minStock = "Batas stok minimum maksimal 100.000 unit.";
+    }
   }
 
   if (input.ownershipType === "consignment") {
@@ -244,11 +246,13 @@ export function validateProductEditForm(
     errors.price = "Harga jual maksimal Rp 100.000.000.";
   }
 
-  const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
-  if (!Number.isFinite(parsedMinStock) || parsedMinStock < 0) {
-    errors.minStock = "Batas stok minimum harus berupa angka bulat (≥ 0).";
-  } else if (parsedMinStock > MAX_PRODUCT_STOCK) {
-    errors.minStock = "Batas stok minimum maksimal 100.000 unit.";
+  if (input.ownershipType !== "consignment") {
+    const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
+    if (!Number.isFinite(parsedMinStock) || parsedMinStock < 0) {
+      errors.minStock = "Batas stok minimum harus berupa angka bulat (≥ 0).";
+    } else if (parsedMinStock > MAX_PRODUCT_STOCK) {
+      errors.minStock = "Batas stok minimum maksimal 100.000 unit.";
+    }
   }
 
   if (input.stock !== undefined) {

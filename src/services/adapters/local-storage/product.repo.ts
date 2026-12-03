@@ -1,5 +1,8 @@
 import { SEED_PRODUCTS } from "@/constants/seed-data";
-import { normalizeMinStock } from "@/features/products/stock-status";
+import {
+  isConsignmentProduct,
+  normalizeMinStock,
+} from "@/features/products/stock-status";
 import { STORAGE_KEYS } from "@/lib/storage/storage-keys";
 import {
   parseNonNegativeIntegerInput,
@@ -13,15 +16,18 @@ import type {
   DeleteProductResult,
   Product,
   ProductFormInput,
+  ProductOwnershipType,
   ProductUpdateInput,
   UpdateProductResult,
 } from "@/types";
 import { createId, readJson, writeJson } from "./storage-client";
 
 function withNormalizedMinStock(product: Product): Product {
+  const isConsignment = isConsignmentProduct(product);
   return {
     ...product,
-    minStock: normalizeMinStock(product.minStock),
+    ownershipType: isConsignment ? "consignment" : "own",
+    minStock: isConsignment ? 0 : normalizeMinStock(product.minStock),
   };
 }
 
@@ -41,14 +47,45 @@ export function getProductByIdSync(id: string): Product | undefined {
 
 export function addProductSync(input: ProductFormInput): AddProductResult {
   const errors = validateProductForm(input);
-  if (errors.banner || errors.name || errors.price || errors.stock || errors.minStock) {
+  if (
+    errors.banner ||
+    errors.name ||
+    errors.price ||
+    errors.stock ||
+    errors.minStock ||
+    errors.consignorName ||
+    errors.consignorPrice
+  ) {
     return { ok: false, errors };
   }
 
   const now = new Date().toISOString();
   const parsedPrice = parsePositiveRupiahInput(input.price);
   const parsedStock = parseNonNegativeIntegerInput(input.stock);
-  const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
+  const isOwn = input.ownershipType === "own";
+  const trimmedConsignor = isOwn
+    ? undefined
+    : input.consignorName?.trim() || undefined;
+  const parsedConsignorPrice =
+    !isOwn && input.consignorPrice?.trim()
+      ? parsePositiveRupiahInput(input.consignorPrice)
+      : undefined;
+  const validConsignorPrice =
+    parsedConsignorPrice !== undefined &&
+    Number.isFinite(parsedConsignorPrice) &&
+    parsedConsignorPrice > 0
+      ? parsedConsignorPrice
+      : undefined;
+  const ownershipType: ProductOwnershipType =
+    input.ownershipType === "consignment" ||
+    trimmedConsignor ||
+    validConsignorPrice !== undefined
+      ? "consignment"
+      : "own";
+  const parsedMinStock =
+    ownershipType === "consignment"
+      ? 0
+      : parseNonNegativeIntegerInput(input.minStock);
 
   const current = getProductsSync().map((p) => ({ ...p, isNew: false }));
   const newProduct: Product = {
@@ -59,7 +96,9 @@ export function addProductSync(input: ProductFormInput): AddProductResult {
     minStock: parsedMinStock,
     category: input.category?.trim() || "Produk Kantin",
     imageUrl: input.imageUrl?.trim() || undefined,
-    consignorName: input.consignorName?.trim() || undefined,
+    ownershipType,
+    consignorName: trimmedConsignor,
+    consignorPrice: validConsignorPrice,
     isNew: true,
     createdAt: now,
     updatedAt: now,
@@ -80,7 +119,15 @@ export function updateProductSync(
   input: ProductUpdateInput
 ): UpdateProductResult {
   const errors = validateProductEditForm(input);
-  if (errors.banner || errors.name || errors.price || errors.stock || errors.minStock) {
+  if (
+    errors.banner ||
+    errors.name ||
+    errors.price ||
+    errors.stock ||
+    errors.minStock ||
+    errors.consignorName ||
+    errors.consignorPrice
+  ) {
     return { ok: false, errors };
   }
 
@@ -95,11 +142,36 @@ export function updateProductSync(
 
   const now = new Date().toISOString();
   const parsedPrice = parsePositiveRupiahInput(input.price);
-  const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
   const parsedStock =
     input.stock !== undefined
       ? parseNonNegativeIntegerInput(input.stock)
       : target.stock;
+  const nextConsignor =
+    input.ownershipType === "own"
+      ? undefined
+      : input.consignorName === null
+        ? undefined
+        : input.consignorName !== undefined
+          ? input.consignorName.trim() || undefined
+          : target.consignorName;
+  let nextConsignorPrice = target.consignorPrice;
+  if (input.ownershipType === "own" || input.consignorPrice === null) {
+    nextConsignorPrice = undefined;
+  } else if (input.consignorPrice !== undefined) {
+    const parsedCP = parsePositiveRupiahInput(input.consignorPrice);
+    nextConsignorPrice =
+      Number.isFinite(parsedCP) && parsedCP > 0 ? parsedCP : undefined;
+  }
+  const nextOwnershipType: ProductOwnershipType =
+    input.ownershipType === "consignment" ||
+    nextConsignor ||
+    nextConsignorPrice !== undefined
+      ? "consignment"
+      : "own";
+  const parsedMinStock =
+    nextOwnershipType === "consignment"
+      ? 0
+      : parseNonNegativeIntegerInput(input.minStock);
 
   const updatedProduct: Product = {
     ...target,
@@ -112,10 +184,9 @@ export function updateProductSync(
       input.imageUrl === undefined
         ? target.imageUrl
         : input.imageUrl?.trim() || undefined,
-    consignorName:
-      input.consignorName === undefined
-        ? target.consignorName
-        : input.consignorName?.trim() || undefined,
+    ownershipType: nextOwnershipType,
+    consignorName: nextConsignor,
+    consignorPrice: nextConsignorPrice,
     updatedAt: now,
   };
 

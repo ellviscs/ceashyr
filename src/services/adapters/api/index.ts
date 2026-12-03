@@ -153,14 +153,21 @@ function createOptimisticProduct(input: ProductFormInput): Product {
       : undefined;
   const trimmedImage = input.imageUrl?.trim();
   const ownershipType: ProductOwnershipType =
-    trimmedConsignor || parsedConsignorPrice !== undefined ? "consignment" : "own";
+    input.ownershipType === "consignment" ||
+    trimmedConsignor ||
+    parsedConsignorPrice !== undefined
+      ? "consignment"
+      : "own";
 
   return {
     id: `offline-prod-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     name: trimmedName,
     price: parsePositiveRupiahInput(input.price),
     stock: parseNonNegativeIntegerInput(input.stock),
-    minStock: parseNonNegativeIntegerInput(input.minStock),
+    minStock:
+      ownershipType === "consignment"
+        ? 0
+        : parseNonNegativeIntegerInput(input.minStock),
     category: input.category?.trim() || "Produk Kantin",
     imageUrl: trimmedImage || undefined,
     ownershipType,
@@ -269,13 +276,20 @@ function queueOfflineProductUpdate(
   }
 
   const nextOwnershipType: ProductOwnershipType =
-    nextConsignor || nextConsignorPrice !== undefined ? "consignment" : "own";
+    input.ownershipType === "consignment" ||
+    nextConsignor ||
+    nextConsignorPrice !== undefined
+      ? "consignment"
+      : "own";
 
   const updated: Product = {
     ...current,
     name: input.name.trim(),
     price: parsePositiveRupiahInput(input.price),
-    minStock: parseNonNegativeIntegerInput(input.minStock),
+    minStock:
+      nextOwnershipType === "consignment"
+        ? 0
+        : parseNonNegativeIntegerInput(input.minStock),
     stock:
       input.stock !== undefined
         ? parseNonNegativeIntegerInput(input.stock)

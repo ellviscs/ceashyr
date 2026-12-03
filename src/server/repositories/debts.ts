@@ -68,16 +68,17 @@ async function listActiveProductsInsideTx(
       row.consignor_price !== null && row.consignor_price !== undefined
         ? Number(row.consignor_price)
         : undefined;
+    const ownershipType =
+      consignorName || consignorPrice !== undefined ? "consignment" : "own";
     return {
       id: String(row.id),
       name: String(row.name),
       price: Number(row.price),
       stock: Number(row.stock),
-      minStock: Number(row.min_stock ?? 5),
+      minStock: ownershipType === "consignment" ? 0 : Number(row.min_stock ?? 5),
       category: row.category ? String(row.category) : "Produk Kantin",
       imageUrl: row.image_url ? String(row.image_url) : undefined,
-      ownershipType:
-        consignorName || consignorPrice !== undefined ? "consignment" : "own",
+      ownershipType,
       consignorName,
       consignorPrice,
       isNew: Number(row.is_new ?? 0) === 1,

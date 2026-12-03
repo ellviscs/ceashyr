@@ -3,7 +3,10 @@
 import React from "react";
 import { MinusIcon, PlusIcon } from "@/components/layout/SidebarIcons";
 import type { DailyClosingRow } from "@/features/pos/hooks/useDailyClosing";
-import { getProductStockStatus } from "@/features/products/stock-status";
+import {
+  getProductStockStatus,
+  isConsignmentProduct,
+} from "@/features/products/stock-status";
 import { formatRupiah } from "@/lib/formatters";
 
 interface ClosingStockCardProps {
@@ -33,7 +36,12 @@ export function ClosingStockCard({
   } = row;
   const isOutOfStock = openingStock === 0;
   const isInputDisabled = locked || isOutOfStock;
-  const stockStatus = getProductStockStatus(openingStock, product.minStock);
+  const isConsignment = isConsignmentProduct(product);
+  const stockStatus = getProductStockStatus(
+    openingStock,
+    product.minStock,
+    isConsignment
+  );
 
   let badgeText = "0 terjual";
   let badgeClass =
@@ -84,7 +92,9 @@ export function ClosingStockCard({
             {formatRupiah(product.price, true)} / pcs
           </span>
           <span className="font-medium text-ceashyr-muted whitespace-nowrap">
-            Stok {openingStock} (Min {product.minStock})
+            {isConsignment
+              ? `Stok ${openingStock}`
+              : `Stok ${openingStock} (Min ${product.minStock})`}
           </span>
         </div>
       </div>

@@ -1,5 +1,8 @@
 import React from "react";
-import { getProductStockStatus } from "@/features/products/stock-status";
+import {
+  getProductStockStatus,
+  isConsignmentProduct,
+} from "@/features/products/stock-status";
 import { formatRupiah, formatStockLabel } from "@/lib/formatters";
 import type { Product } from "@/types";
 
@@ -32,7 +35,12 @@ export function ProductCard({
   onClick,
   disabled = false,
 }: ProductCardProps) {
-  const stockStatus = getProductStockStatus(product.stock, product.minStock);
+  const isConsignment = isConsignmentProduct(product);
+  const stockStatus = getProductStockStatus(
+    product.stock,
+    product.minStock,
+    isConsignment
+  );
 
   let autoBadge: string | undefined;
   let autoVariant: "orange" | "green" | "muted" | "amber" = "orange";
@@ -113,10 +121,15 @@ export function ProductCard({
           </div>
 
           <p className="text-xs text-ceashyr-muted truncate">
-            {product.category || "Produk Kantin"} · Min{" "}
-            <span className="font-mono tabular-nums">{product.minStock}</span>
+            {product.category || "Produk Kantin"}
+            {!isConsignment && (
+              <>
+                {" "}· Min{" "}
+                <span className="font-mono tabular-nums">{product.minStock}</span>
+              </>
+            )}
           </p>
-          {(product.ownershipType === "consignment" || product.consignorName) && (
+          {isConsignment && (
             <p className="text-xs text-ceashyr-peach-ink truncate">
               Titipan{product.consignorName ? ` · ${product.consignorName}` : ""}
             </p>
@@ -125,17 +138,10 @@ export function ProductCard({
       </div>
 
       <div className="pt-2.5 border-t border-dashed border-ceashyr-border flex items-center justify-between gap-2 w-full">
-        <div className="min-w-0">
-          <span className="font-mono tabular-nums text-sm font-medium text-ceashyr-ink block truncate">
-            {formatRupiah(product.price, true)}
-          </span>
-          {product.consignorPrice !== undefined && (
-            <span className="font-mono tabular-nums text-[11px] text-ceashyr-muted block truncate">
-              Seller {formatRupiah(product.consignorPrice, true)}
-            </span>
-          )}
-        </div>
-        <span className={`font-mono tabular-nums text-xs font-medium ${stockColorClass}`}>
+        <span className="font-mono tabular-nums text-sm font-medium text-ceashyr-ink truncate min-w-0">
+          {formatRupiah(product.price, true)}
+        </span>
+        <span className={`font-mono tabular-nums text-xs font-medium shrink-0 ${stockColorClass}`}>
           {rightSubtleLabel ?? formatStockLabel(product.stock)}
         </span>
       </div>

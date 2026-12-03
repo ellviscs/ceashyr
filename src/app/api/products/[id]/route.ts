@@ -43,13 +43,20 @@ export async function PATCH(
     );
   }
 
+  const ownershipType =
+    body.ownershipType === "own" || body.ownershipType === "consignment"
+      ? body.ownershipType
+      : undefined;
+
   const result = await updateProductDb(id, {
     name: typeof body.name === "string" ? body.name : "",
     price: typeof body.price === "string" ? body.price : String(body.price ?? ""),
     minStock:
-      typeof body.minStock === "string"
-        ? body.minStock
-        : String(body.minStock ?? "5"),
+      ownershipType === "consignment"
+        ? "0"
+        : typeof body.minStock === "string"
+          ? body.minStock
+          : String(body.minStock ?? "5"),
     stock:
       body.stock !== undefined
         ? typeof body.stock === "string"
@@ -63,10 +70,7 @@ export async function PATCH(
         : typeof body.imageUrl === "string"
           ? body.imageUrl
           : null,
-    ownershipType:
-      body.ownershipType === "own" || body.ownershipType === "consignment"
-        ? body.ownershipType
-        : undefined,
+    ownershipType,
     consignorName:
       body.consignorName === undefined
         ? undefined

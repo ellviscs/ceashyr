@@ -7,7 +7,10 @@ import {
   PencilIcon,
   TrashIcon,
 } from "@/components/layout/SidebarIcons";
-import { getProductStockStatus } from "@/features/products/stock-status";
+import {
+  getProductStockStatus,
+  isConsignmentProduct,
+} from "@/features/products/stock-status";
 import { formatRupiah } from "@/lib/formatters";
 import type { Product, StockAlertStatus } from "@/types";
 import type { ProductCatalogLayout } from "./ProductToolbar";
@@ -45,11 +48,13 @@ function StockIndicatorBadge({
   status,
   stock,
   minStock,
+  isConsignment,
   isNew,
 }: {
   status: StockAlertStatus;
   stock: number;
   minStock: number;
+  isConsignment: boolean;
   isNew?: boolean;
 }) {
   if (status === "out") {
@@ -76,9 +81,11 @@ function StockIndicatorBadge({
           Baru
         </span>
       )}
-      <span className="text-xs font-normal text-ceashyr-muted">
-        (Min {minStock})
-      </span>
+      {!isConsignment && (
+        <span className="text-xs font-normal text-ceashyr-muted">
+          (Min {minStock})
+        </span>
+      )}
     </span>
   );
 }
@@ -135,9 +142,11 @@ export function ProductCatalogSection({
         <div className="space-y-2.5">
           {products.map((product) => {
             const isSel = selectedProductId === product.id;
+            const isConsignment = isConsignmentProduct(product);
             const status = getProductStockStatus(
               product.stock,
-              product.minStock
+              product.minStock,
+              isConsignment
             );
             return (
               <div
@@ -174,19 +183,16 @@ export function ProductCatalogSection({
                       {product.name}
                     </p>
                     <p className="font-mono tabular-nums text-xs text-ceashyr-muted">
-                      {formatRupiah(product.price, true)}
-                      {product.consignorPrice !== undefined && (
-                        <span>
-                          {" "}· Seller {formatRupiah(product.consignorPrice, true)}
-                        </span>
-                      )}
-                      {" "}·{" "}
+                      {formatRupiah(product.price, true)} ·{" "}
                       <span className="font-sans">
                         {product.category || "Produk Kantin"}
                       </span>
-                      {product.consignorName && (
+                      {isConsignment && (
                         <span className="font-sans text-ceashyr-peach-ink">
-                          {" "}· Titipan {product.consignorName}
+                          {" "}· Titipan
+                          {product.consignorName
+                            ? ` ${product.consignorName}`
+                            : ""}
                         </span>
                       )}
                     </p>
@@ -198,6 +204,7 @@ export function ProductCatalogSection({
                     status={status}
                     stock={product.stock}
                     minStock={product.minStock}
+                    isConsignment={isConsignment}
                     isNew={product.isNew}
                   />
 
@@ -238,9 +245,11 @@ export function ProductCatalogSection({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {products.map((product) => {
             const isSel = selectedProductId === product.id;
+            const isConsignment = isConsignmentProduct(product);
             const status = getProductStockStatus(
               product.stock,
-              product.minStock
+              product.minStock,
+              isConsignment
             );
             return (
               <div
@@ -265,6 +274,7 @@ export function ProductCatalogSection({
                     status={status}
                     stock={product.stock}
                     minStock={product.minStock}
+                    isConsignment={isConsignment}
                     isNew={product.isNew}
                   />
                 </div>
@@ -290,15 +300,13 @@ export function ProductCatalogSection({
                     </p>
                     <p className="font-mono tabular-nums text-xs text-ceashyr-muted truncate mt-0.5">
                       {formatRupiah(product.price, true)}
-                      {product.consignorPrice !== undefined && (
-                        <span>
-                          {" "}· Seller {formatRupiah(product.consignorPrice, true)}
-                        </span>
-                      )}
                     </p>
-                    {product.consignorName && (
+                    {isConsignment && (
                       <p className="text-xs text-ceashyr-peach-ink truncate mt-0.5">
-                        Titipan · {product.consignorName}
+                        Titipan
+                        {product.consignorName
+                          ? ` · ${product.consignorName}`
+                          : ""}
                       </p>
                     )}
                   </div>

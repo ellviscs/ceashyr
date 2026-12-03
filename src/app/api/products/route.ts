@@ -31,20 +31,24 @@ export async function POST(request: Request) {
     );
   }
 
+  const ownershipType =
+    body.ownershipType === "own" || body.ownershipType === "consignment"
+      ? body.ownershipType
+      : undefined;
+
   const result = await createProductDb({
     name: typeof body.name === "string" ? body.name : "",
     price: typeof body.price === "string" ? body.price : String(body.price ?? ""),
     stock: typeof body.stock === "string" ? body.stock : String(body.stock ?? ""),
     minStock:
-      typeof body.minStock === "string"
-        ? body.minStock
-        : String(body.minStock ?? "5"),
+      ownershipType === "consignment"
+        ? "0"
+        : typeof body.minStock === "string"
+          ? body.minStock
+          : String(body.minStock ?? "5"),
     category: typeof body.category === "string" ? body.category : undefined,
     imageUrl: typeof body.imageUrl === "string" ? body.imageUrl : null,
-    ownershipType:
-      body.ownershipType === "own" || body.ownershipType === "consignment"
-        ? body.ownershipType
-        : undefined,
+    ownershipType,
     consignorName:
       typeof body.consignorName === "string" ? body.consignorName : null,
     consignorPrice:

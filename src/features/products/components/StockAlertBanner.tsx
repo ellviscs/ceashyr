@@ -8,6 +8,7 @@ import {
 import {
   getProductStockStatus,
   getStockAlertSummary,
+  isConsignmentProduct,
 } from "@/features/products/stock-status";
 import type { Product } from "@/types";
 
@@ -75,7 +76,12 @@ export function StockAlertBanner({
 
       <div className="flex flex-wrap gap-2">
         {allAlerts.map((product) => {
-          const status = getProductStockStatus(product.stock, product.minStock);
+          const isConsignment = isConsignmentProduct(product);
+          const status = getProductStockStatus(
+            product.stock,
+            product.minStock,
+            isConsignment
+          );
           const isOut = status === "out";
           return (
             <button
@@ -91,7 +97,9 @@ export function StockAlertBanner({
               <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
               <span>{product.name}</span>
               <span className="font-mono tabular-nums opacity-85">
-                (Stok {product.stock} / Min {product.minStock})
+                {isConsignment
+                  ? `(Stok ${product.stock})`
+                  : `(Stok ${product.stock} / Min ${product.minStock})`}
               </span>
             </button>
           );

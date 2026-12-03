@@ -7,7 +7,10 @@ import {
   PencilIcon,
   TrashIcon,
 } from "@/components/layout/SidebarIcons";
-import { getProductStockStatus } from "@/features/products/stock-status";
+import {
+  getProductStockStatus,
+  isConsignmentProduct,
+} from "@/features/products/stock-status";
 import { formatRupiah } from "@/lib/formatters";
 import type { DeleteProductResult, Product } from "@/types";
 
@@ -35,7 +38,12 @@ export function ProductDetailPanel({
   onDelete,
   onDeleted,
 }: ProductDetailPanelProps) {
-  const status = getProductStockStatus(product.stock, product.minStock);
+  const isConsignment = isConsignmentProduct(product);
+  const status = getProductStockStatus(
+    product.stock,
+    product.minStock,
+    isConsignment
+  );
   const [confirmDelete, setConfirmDelete] = useState(initialConfirmDelete);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -170,14 +178,16 @@ export function ProductDetailPanel({
               {product.stock} unit
             </span>
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-ceashyr-muted text-xs shrink-0">
-              Batas stok minimum
-            </span>
-            <span className="font-mono tabular-nums font-medium text-ceashyr-ink truncate min-w-0">
-              {product.minStock} unit
-            </span>
-          </div>
+          {!isConsignment && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-ceashyr-muted text-xs shrink-0">
+                Batas stok minimum
+              </span>
+              <span className="font-mono tabular-nums font-medium text-ceashyr-ink truncate min-w-0">
+                {product.minStock} unit
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="text-ceashyr-muted text-xs">Status stok</span>
             <span
@@ -198,9 +208,7 @@ export function ProductDetailPanel({
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-ceashyr-muted text-xs">Jenis produk</span>
-            {product.ownershipType === "consignment" ||
-            product.consignorName ||
-            product.consignorPrice !== undefined ? (
+            {isConsignment ? (
               <span className="px-2 py-0.5 rounded-md bg-ceashyr-peach text-ceashyr-peach-ink text-xs font-medium truncate max-w-[260px]">
                 Titipan{product.consignorName ? ` · ${product.consignorName}` : ""}
               </span>

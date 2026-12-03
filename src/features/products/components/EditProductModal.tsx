@@ -10,7 +10,11 @@ import {
 } from "@/components/layout/SidebarIcons";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { ProductImagePicker } from "@/features/products/components/ProductImagePicker";
-import { getProductStockStatus } from "@/features/products/stock-status";
+import {
+  DEFAULT_MIN_STOCK,
+  getProductStockStatus,
+  isConsignmentProduct,
+} from "@/features/products/stock-status";
 import { formatRupiah } from "@/lib/formatters";
 import {
   parseNonNegativeIntegerInput,
@@ -39,18 +43,13 @@ interface EditProductModalProps {
 }
 
 function resolveInitialOwnership(product: Product): ProductOwnershipType {
-  return (
-    product.ownershipType ??
-    (product.consignorName || product.consignorPrice !== undefined
-      ? "consignment"
-      : "own")
-  );
+  return isConsignmentProduct(product) ? "consignment" : "own";
 }
 
 /**
  * Modal Edit Produk:
- * - Otomatis terisi jenis produk (produk sendiri / titipan), nama, harga jual, harga titipan, stok minimum, dan stok saat ini
- * - Validasi input & pratinjau status stok minimum
+ * - Otomatis terisi jenis produk (produk sendiri / titipan), nama, harga jual, harga titipan, stok minimum (khusus produk sendiri), dan stok saat ini
+ * - Validasi input & pratinjau status stok
  * - Pembaruan harga hanya berlaku untuk transaksi baru (riwayat transaksi lama tetap)
  */
 export function EditProductModal({
@@ -135,7 +134,7 @@ export function EditProductModal({
     const payload: ProductUpdateInput = {
       name,
       price,
-      minStock,
+      minStock: isConsignment ? "0" : minStock,
       stock,
       ownershipType,
       consignorName: isConsignment ? consignorName.trim() : null,
@@ -187,9 +186,12 @@ export function EditProductModal({
   const marginDiff = hasMarginPreview
     ? numericPrice - numericConsignorPrice
     : 0;
-  const previewStatus =
-    Number.isFinite(parsedStock) && Number.isFinite(parsedMinStock)
-      ? getProductStockStatus(parsedStock, parsedMinStock)
+  const previewStatus = isConsignment
+    ? Number.isFinite(parsedStock)
+      ? getProductStockStatus(parsedStock, 0, true)
+      : null
+    : Number.isFinite(parsedStock) && Number.isFinite(parsedMinStock)
+      ? getProductStockStatus(parsedStock, parsedMinStock, false)
       : null;
 
   const modalContent = (
@@ -215,7 +217,9 @@ export function EditProductModal({
               Edit produk
             </h2>
             <p className="text-xs text-ceashyr-muted mt-0.5">
-              Perbarui detail produk, harga jual, atau batas minimum stok
+              {isConsignment
+                ? "Perbarui detail produk titipan, harga jual, atau stok"
+                : "Perbarui detail produk, harga jual, atau batas minimum stok"}
             </p>
           </div>
           <button
@@ -287,6 +291,9 @@ export function EditProductModal({
                 type="button"
                 onClick={() => {
                   setOwnershipType("own");
+                  if (minStock === "0" && isConsignmentProduct(product)) {
+                    setMinStock(String(DEFAULT_MIN_STOCK));
+                  }
                   setErrors((prev) => ({
                     ...prev,
                     consignorName: undefined,
@@ -306,7 +313,11 @@ export function EditProductModal({
                 type="button"
                 onClick={() => {
                   setOwnershipType("consignment");
-                  setErrors((prev) => ({ ...prev, banner: undefined }));
+                  setErrors((prev) => ({
+                    ...prev,
+                    minStock: undefined,
+                    banner: undefined,
+                  }));
                 }}
                 className={`h-8 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
                   ownershipType === "consignment"
@@ -514,43 +525,51 @@ export function EditProductModal({
           )}
 
           {/* Jumlah Minimum Stok & Stepper Stok */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-            <div>
-              <label
-                htmlFor="edit-prod-min-stock"
-                className="block text-xs font-medium text-ceashyr-ink mb-1.5"
-              >
-                Batas stok minimum
-              </label>
-              <input
-                id="edit-prod-min-stock"
-                type="text"
-                inputMode="numeric"
-                maxLength={7}
-                value={minStock}
-                onChange={(e) => {
-                  setMinStock(e.target.value);
-                  if (errors.minStock || errors.banner) {
-                    setErrors((prev) => ({
-                      ...prev,
-                      minStock: undefined,
-                      banner: undefined,
-                    }));
-                  }
-                }}
-                placeholder="5"
-                className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink focus:outline-none transition-colors duration-150 ease-ceashyr ${
-                  errors.minStock
-                    ? "border-ceashyr-red bg-ceashyr-red-soft/50"
-                    : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
-                }`}
-              />
-              {errors.minStock && (
-                <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
-                  {errors.minStock}
-                </p>
-              )}
-            </div>
+          <div
+            className={
+              isConsignment
+                ? ""
+                : "grid grid-cols-1 sm:grid-cols-2 gap-4 items-start"
+            }
+          >
+            {!isConsignment && (
+              <div>
+                <label
+                  htmlFor="edit-prod-min-stock"
+                  className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+                >
+                  Batas stok minimum
+                </label>
+                <input
+                  id="edit-prod-min-stock"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={7}
+                  value={minStock}
+                  onChange={(e) => {
+                    setMinStock(e.target.value);
+                    if (errors.minStock || errors.banner) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        minStock: undefined,
+                        banner: undefined,
+                      }));
+                    }
+                  }}
+                  placeholder="5"
+                  className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink focus:outline-none transition-colors duration-150 ease-ceashyr ${
+                    errors.minStock
+                      ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                      : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
+                  }`}
+                />
+                {errors.minStock && (
+                  <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                    {errors.minStock}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div>
               <label

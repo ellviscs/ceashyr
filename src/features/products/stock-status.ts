@@ -7,6 +7,19 @@ import type {
 export const DEFAULT_MIN_STOCK = 5;
 
 /**
+ * Menentukan apakah sebuah produk merupakan produk titipan (consignment).
+ */
+export function isConsignmentProduct(
+  product: Pick<Product, "ownershipType" | "consignorName" | "consignorPrice">
+): boolean {
+  return (
+    product.ownershipType === "consignment" ||
+    Boolean(product.consignorName) ||
+    product.consignorPrice !== undefined
+  );
+}
+
+/**
  * Menormalkan nilai batas stok minimum agar produk lama di penyimpanan lokal tetap valid.
  */
 export function normalizeMinStock(minStock?: number): number {
@@ -22,28 +35,40 @@ export function normalizeMinStock(minStock?: number): number {
 
 /**
  * Membandingkan jumlah stok aktual terhadap batas stok minimum (`US-09`).
+ * Produk titipan tidak memiliki batas stok minimum sehingga statusnya hanya `out` (stok <= 0) atau `ok` (stok > 0).
  * - `out`: stok <= 0 (habis)
- * - `low`: 0 < stok <= minStock (menipis / mencapai batas minimum)
+ * - `low`: 0 < stok <= minStock (menipis / mencapai batas minimum, khusus produk sendiri)
  * - `ok`: stok > minStock (aman)
  */
 export function getProductStockStatus(
   stock: number,
-  minStock: number
+  minStock: number,
+  isConsignment = false
 ): StockAlertStatus {
   const safeStock = Number.isFinite(stock) ? Math.floor(stock) : 0;
-  const safeMin = normalizeMinStock(minStock);
   if (safeStock <= 0) return "out";
+  if (isConsignment) return "ok";
+  const safeMin = normalizeMinStock(minStock);
   if (safeStock <= safeMin) return "low";
   return "ok";
 }
 
 /**
- * Mengembalikan `true` bila stok aktual produk sudah mencapai atau di bawah batas minimum.
+ * Mengembalikan `true` bila stok aktual produk sudah habis atau (untuk produk sendiri) mencapai/di bawah batas minimum.
  */
 export function isProductAtOrBelowMinStock(
-  product: Pick<Product, "stock" | "minStock">
+  product: Pick<
+    Product,
+    "stock" | "minStock" | "ownershipType" | "consignorName" | "consignorPrice"
+  >
 ): boolean {
-  return getProductStockStatus(product.stock, product.minStock) !== "ok";
+  return (
+    getProductStockStatus(
+      product.stock,
+      product.minStock,
+      isConsignmentProduct(product)
+    ) !== "ok"
+  );
 }
 
 export interface StockAlertSummary {
@@ -60,7 +85,11 @@ export function getStockAlertSummary(products: Product[]): StockAlertSummary {
   const lowStock: Product[] = [];
 
   for (const product of products) {
-    const status = getProductStockStatus(product.stock, product.minStock);
+    const status = getProductStockStatus(
+      product.stock,
+      product.minStock,
+      isConsignmentProduct(product)
+    );
     if (status === "out") {
       outOfStock.push(product);
     } else if (status === "low") {

@@ -146,11 +146,14 @@ function mapProductRow(row: Row): Product {
     name: String(row.name),
     price: Number(row.price),
     stock: Number(row.stock),
-    minStock: normalizeMinStock(
-      row.min_stock === null || row.min_stock === undefined
-        ? undefined
-        : Number(row.min_stock)
-    ),
+    minStock:
+      ownershipType === "consignment"
+        ? 0
+        : normalizeMinStock(
+            row.min_stock === null || row.min_stock === undefined
+              ? undefined
+              : Number(row.min_stock)
+          ),
     category: row.category ? String(row.category) : "Produk Kantin",
     imageUrl: row.image_url ? String(row.image_url) : undefined,
     ownershipType,
@@ -239,16 +242,21 @@ export async function createProductDb(
 
   const parsedPrice = parsePositiveRupiahInput(input.price);
   const parsedStock = parseNonNegativeIntegerInput(input.stock);
-  const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
   const id = `prod-${crypto.randomUUID()}`;
   const now = new Date().toISOString();
   const normalizedImageUrl = imgCheck.value ?? null;
   const normalizedConsignorName = consignorCheck.value ?? null;
   const normalizedConsignorPrice = consignorPriceCheck.value ?? null;
   const ownershipType: ProductOwnershipType =
-    normalizedConsignorName || normalizedConsignorPrice !== null
+    input.ownershipType === "consignment" ||
+    normalizedConsignorName ||
+    normalizedConsignorPrice !== null
       ? "consignment"
       : "own";
+  const parsedMinStock =
+    ownershipType === "consignment"
+      ? 0
+      : parseNonNegativeIntegerInput(input.minStock);
 
   const newProduct: Product = {
     id,
@@ -363,7 +371,6 @@ export async function updateProductDb(
     const current = mapProductRow(existingRow);
     const now = new Date().toISOString();
     const parsedPrice = parsePositiveRupiahInput(input.price);
-    const parsedMinStock = parseNonNegativeIntegerInput(input.minStock);
     const parsedStock =
       input.stock !== undefined
         ? parseNonNegativeIntegerInput(input.stock)
@@ -383,7 +390,15 @@ export async function updateProductDb(
         ? (current.consignorPrice ?? null)
         : consignorPriceCheck.value;
     const nextOwnershipType: ProductOwnershipType =
-      nextConsignorName || nextConsignorPrice !== null ? "consignment" : "own";
+      input.ownershipType === "consignment" ||
+      nextConsignorName ||
+      nextConsignorPrice !== null
+        ? "consignment"
+        : "own";
+    const parsedMinStock =
+      nextOwnershipType === "consignment"
+        ? 0
+        : parseNonNegativeIntegerInput(input.minStock);
 
     await tx.execute({
       sql: `UPDATE products

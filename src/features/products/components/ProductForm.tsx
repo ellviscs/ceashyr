@@ -58,7 +58,7 @@ export function ProductForm({
       name,
       price,
       stock,
-      minStock,
+      minStock: isConsignment ? "0" : minStock,
       category,
       ownershipType,
       consignorName: isConsignment ? consignorName.trim() : null,
@@ -136,22 +136,23 @@ export function ProductForm({
     numericPrice > 0 &&
     Number.isFinite(numericStock) &&
     numericStock >= 1 &&
-    Number.isFinite(numericMinStock) &&
-    numericMinStock >= 0 &&
-    (!isConsignment ||
-      (consignorName.trim().length > 0 &&
+    (isConsignment
+      ? consignorName.trim().length > 0 &&
         Number.isFinite(numericConsignorPrice) &&
-        numericConsignorPrice > 0));
+        numericConsignorPrice > 0
+      : Number.isFinite(numericMinStock) && numericMinStock >= 0);
 
   const resolvedStock =
     Number.isFinite(numericStock) && numericStock >= 0 ? numericStock : 0;
-  const resolvedMinStock =
-    Number.isFinite(numericMinStock) && numericMinStock >= 0
+  const resolvedMinStock = isConsignment
+    ? 0
+    : Number.isFinite(numericMinStock) && numericMinStock >= 0
       ? numericMinStock
       : DEFAULT_MIN_STOCK;
   const previewStockStatus = getProductStockStatus(
     resolvedStock,
-    resolvedMinStock
+    resolvedMinStock,
+    isConsignment
   );
 
   const previewProduct: Product = {
@@ -186,7 +187,9 @@ export function ProductForm({
             Data produk baru
           </h2>
           <p className="text-xs text-ceashyr-muted mt-1">
-            Lengkapi data produk baru beserta batas stok minimum sebelum disimpan.
+            {isConsignment
+              ? "Lengkapi data produk titipan sebelum disimpan."
+              : "Lengkapi data produk baru beserta batas stok minimum sebelum disimpan."}
           </p>
         </div>
 
@@ -264,7 +267,11 @@ export function ProductForm({
               type="button"
               onClick={() => {
                 setOwnershipType("consignment");
-                setFormErrors((prev) => ({ ...prev, banner: undefined }));
+                setFormErrors((prev) => ({
+                  ...prev,
+                  minStock: undefined,
+                  banner: undefined,
+                }));
               }}
               className={`h-8 rounded-md text-xs font-medium transition-[background-color,color] duration-150 ease-ceashyr ${
                 ownershipType === "consignment"
@@ -492,7 +499,11 @@ export function ProductForm({
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div
+          className={
+            isConsignment ? "" : "grid grid-cols-1 sm:grid-cols-2 gap-4"
+          }
+        >
           <div>
             <label
               htmlFor="prod-stock"
@@ -530,42 +541,44 @@ export function ProductForm({
             )}
           </div>
 
-          <div>
-            <label
-              htmlFor="prod-min-stock"
-              className="block text-xs font-medium text-ceashyr-ink mb-1.5"
-            >
-              Batas stok minimum
-            </label>
-            <input
-              id="prod-min-stock"
-              type="text"
-              inputMode="numeric"
-              maxLength={7}
-              value={minStock}
-              onChange={(e) => {
-                setMinStock(e.target.value);
-                if (formErrors.minStock || formErrors.banner) {
-                  setFormErrors((prev) => ({
-                    ...prev,
-                    minStock: undefined,
-                    banner: undefined,
-                  }));
-                }
-              }}
-              placeholder="5"
-              className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink placeholder:font-sans placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
-                formErrors.minStock
-                  ? "border-ceashyr-red bg-ceashyr-red-soft/50"
-                  : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
-              }`}
-            />
-            {formErrors.minStock && (
-              <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
-                {formErrors.minStock}
-              </p>
-            )}
-          </div>
+          {!isConsignment && (
+            <div>
+              <label
+                htmlFor="prod-min-stock"
+                className="block text-xs font-medium text-ceashyr-ink mb-1.5"
+              >
+                Batas stok minimum
+              </label>
+              <input
+                id="prod-min-stock"
+                type="text"
+                inputMode="numeric"
+                maxLength={7}
+                value={minStock}
+                onChange={(e) => {
+                  setMinStock(e.target.value);
+                  if (formErrors.minStock || formErrors.banner) {
+                    setFormErrors((prev) => ({
+                      ...prev,
+                      minStock: undefined,
+                      banner: undefined,
+                    }));
+                  }
+                }}
+                placeholder="5"
+                className={`w-full h-10 px-3.5 rounded-lg border font-mono tabular-nums text-sm text-ceashyr-ink placeholder:font-sans placeholder:text-ceashyr-muted focus:outline-none transition-colors duration-150 ease-ceashyr ${
+                  formErrors.minStock
+                    ? "border-ceashyr-red bg-ceashyr-red-soft/50"
+                    : "border-ceashyr-border bg-ceashyr-field/70 focus:bg-ceashyr-cream focus:border-ceashyr-orange"
+                }`}
+              />
+              {formErrors.minStock && (
+                <p className="mt-1.5 text-xs font-medium text-ceashyr-red">
+                  {formErrors.minStock}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         <ProductImagePicker
@@ -629,7 +642,7 @@ export function ProductForm({
           }
         />
 
-        {stock.trim() !== "" && previewStockStatus !== "ok" && (
+        {!isConsignment && stock.trim() !== "" && previewStockStatus !== "ok" && (
           <StatusBanner variant="warning" className="text-xs py-2.5">
             <div className="flex items-start gap-2">
               <AlertTriangleIcon className="w-4 h-4 mt-0.5 shrink-0" />
@@ -657,7 +670,11 @@ export function ProductForm({
           </p>
           <p>Nama produk wajib diisi (tidak boleh kosong)</p>
           <p>Harga jual wajib berupa angka positif (&gt; Rp 0)</p>
-          <p>Stok awal minimal 1 unit dan batas minimum angka bulat (≥ 0)</p>
+          <p>
+            {isConsignment
+              ? "Stok awal minimal 1 unit (produk titipan tanpa batas stok minimum)"
+              : "Stok awal minimal 1 unit dan batas minimum angka bulat (≥ 0)"}
+          </p>
         </div>
       </SurfaceCard>
     </div>
